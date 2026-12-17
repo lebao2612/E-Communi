@@ -121,9 +121,34 @@ const validatePostIdParam = (req, res, next) => {
     next();
 };
 
+const validateUpdatePostBody = (req, res, next) => {
+    const { content, privacy } = req.body;
+
+    if (content === undefined && privacy === undefined) {
+        return next(createHttpError('Vui lòng cung cấp nội dung hoặc quyền riêng tư cần cập nhật', 400));
+    }
+
+    if (content !== undefined && typeof content !== 'string') {
+        return next(createHttpError('content must be a string', 400));
+    }
+
+    if (privacy !== undefined && !['public', 'followers'].includes(privacy)) {
+        return next(createHttpError('privacy must be public or followers', 400));
+    }
+
+    req.validated = {
+        ...(req.validated || {}),
+        content,
+        privacy,
+    };
+
+    next();
+};
+
 module.exports = {
     validateGetNewsFeedQuery,
     validateGetPostsByUserQuery,
     validateCreatePostBody,
+    validateUpdatePostBody,
     validatePostIdParam,
 };

@@ -10,6 +10,7 @@ interface AuthState {
   initializing: boolean;
   initializeAuth: () => Promise<void>;
   fetchUser: () => Promise<void>;
+  setUser: (user: User | null) => void;
   logout: () => Promise<void>;
   markLoggedIn: () => void;
 }
@@ -30,6 +31,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ user: null });
     }
   },
+
+  setUser: (user) => set({ user }),
 
   initializeAuth: async () => {
     const { initialized, initializing, fetchUser } = get();

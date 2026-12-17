@@ -20,6 +20,8 @@ interface FeedStoreState {
   fetchNextPage: () => Promise<void>;
   refreshFeed: () => Promise<void>;
   prependNewPost: (post: Post) => void;
+  updatePostInFeed: (updatedPost: Post) => void;
+  removePostFromFeed: (postId: string) => void;
 }
 
 let activeRequestId = 0;
@@ -146,5 +148,15 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
   prependNewPost: (post) =>
     set((state) => ({
       allPosts: [post, ...state.allPosts.filter((p) => p._id !== post._id)],
+    })),
+
+  updatePostInFeed: (updatedPost) =>
+    set((state) => ({
+      allPosts: state.allPosts.map((p) => (p._id === updatedPost._id ? { ...p, ...updatedPost } : p)),
+    })),
+
+  removePostFromFeed: (postId) =>
+    set((state) => ({
+      allPosts: state.allPosts.filter((p) => p._id !== postId),
     })),
 }));

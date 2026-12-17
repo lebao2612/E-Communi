@@ -1,10 +1,14 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./home.scss";
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import images from "../../assets/images/index";
+import api from "../../api/axios";
 import { useHomeLogic } from '../../scripts/home';
 import CreatePostModal from '../../components/CreatePostModal/CreatePostModal';
 import Post from '../../components/Post/Post';
 import { usePresenceStore } from '../../stores/presenceStore';
+import { useAuthStore } from '../../stores/authStore';
 
 
 const Home = () => {
@@ -26,6 +30,47 @@ const Home = () => {
     } = useHomeLogic();
 
     const onlineUserIds = usePresenceStore((state) => state.onlineUserIds);
+    const setAuthUser = useAuthStore((state) => state.setUser);
+    const navigate = useNavigate();
+    const [followBusyIds, setFollowBusyIds] = useState<Record<string, boolean>>({});
+
+    const followingIdSet = useMemo(() => {
+        const list = user?.following || [];
+        return new Set(
+            list.map((item: any) => (typeof item === 'string' ? item : item?._id)).filter(Boolean)
+        );
+    }, [user?.following]);
+
+    const suggestedUsers = useMemo(() => {
+        if (!user) return [];
+        const notFollowing = allUsers.filter((u) => u._id !== user._id && !followingIdSet.has(u._id));
+        const base = notFollowing.length > 0 ? notFollowing : allUsers.filter((u) => u._id !== user._id);
+        return base.slice(0, 4);
+    }, [allUsers, user, followingIdSet]);
+
+    const handleQuickToggleFollow = async (targetUserId: string) => {
+        if (!user || followBusyIds[targetUserId]) return;
+        const currentlyFollowing = followingIdSet.has(targetUserId);
+        setFollowBusyIds((prev) => ({ ...prev, [targetUserId]: true }));
+
+        try {
+            if (currentlyFollowing) {
+                await api.post(`/api/users/unfollow/${targetUserId}`);
+                const nextFollowing = (user.following || []).filter(
+                    (item: any) => (typeof item === 'string' ? item : item?._id) !== targetUserId
+                );
+                setAuthUser({ ...user, following: nextFollowing });
+            } else {
+                await api.post(`/api/users/follow/${targetUserId}`);
+                const nextFollowing = [...(user.following || []), targetUserId];
+                setAuthUser({ ...user, following: nextFollowing });
+            }
+        } catch (err) {
+            console.error('Quick follow toggle failed:', err);
+        } finally {
+            setFollowBusyIds((prev) => ({ ...prev, [targetUserId]: false }));
+        }
+    };
 
     return (
         <div className="home">
@@ -65,67 +110,65 @@ const Home = () => {
                             </div>
 
                             <div className="features">
-                                <h2 className="head">Skills</h2>
-                                <ul className="list-skill">
-                                    <li className="item">UX Designer</li>
-                                    <li className="item">Front End and Back End developer</li>
-                                    <li className="item">JS Coder</li>
-                                    <li className="item">Hacker</li>
-                                    <li className="item">Scammer</li>
-                                </ul>
+                                <h2 className="head">Gợi ý theo dõi</h2>
+                                {suggestedUsers.length === 0 ? (
+                                    <p className="emptySuggestions">Bạn đã theo dõi tất cả thành viên!</p>
+                                ) : (
+                                    <ul className="suggestedList">
+                                        {suggestedUsers.map((candidate) => {
+                                            const isFollowing = followingIdSet.has(candidate._id);
+                                            const isBusy = Boolean(followBusyIds[candidate._id]);
+                                            return (
+                                                <li className="suggestedItem" key={candidate._id}>
+                                                    <div
+                                                        className="suggestedIdentity"
+                                                        onClick={() => navigate(`/${candidate.username}`)}
+                                                    >
+                                                        <img
+                                                            src={candidate.avatar || images.avaFriend}
+                                                            alt={candidate.fullname}
+                                                            className="suggestedAva"
+                                                        />
+                                                        <div className="suggestedMeta">
+                                                            <p className="suggestedName">{candidate.fullname}</p>
+                                                            <p className="suggestedHandle">@{candidate.username}</p>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className={`quickFollowBtn ${isFollowing ? 'following' : ''}`}
+                                                        disabled={isBusy}
+                                                        onClick={() => void handleQuickToggleFollow(candidate._id)}
+                                                    >
+                                                        {isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
                             </div>
 
                             <div className="features">
-                                <h2 className="head">Communities</h2>
-                                <ul className="list-coms">
-                                    <li className="com-item">
-                                        <img src={images.avaCom} alt="AvaCom" className="img-com" />
-                                        <div className="com-info">
-                                            <p className="com-name">UX Designer community</p>
-                                            <p className="com-more">
-                                                <i className="fa-solid fa-circle dot" />
-                                                32 your friends are in
-                                            </p>
-                                        </div>
+                                <h2 className="head">Lối tắt nhanh</h2>
+                                <ul className="quickLinksList">
+                                    <li className="quickLinkItem" onClick={() => navigate('/changeprofile')}>
+                                        <i className="fa-solid fa-user-pen"></i>
+                                        <span>Chỉnh sửa hồ sơ</span>
                                     </li>
-                                    <li className="com-item">
-                                        <img src={images.avaCom} alt="AvaCom" className="img-com" />
-                                        <div className="com-info">
-                                            <p className="com-name">UX Designer community</p>
-                                            <p className="com-more">
-                                                <i className="fa-solid fa-circle dot" />
-                                                32 your friends are in
-                                            </p>
-                                        </div>
+                                    <li className="quickLinkItem" onClick={() => navigate('/message')}>
+                                        <i className="fa-solid fa-comments"></i>
+                                        <span>Tin nhắn & Cuộc gọi</span>
                                     </li>
-                                    <li className="com-item">
-                                        <img src={images.avaCom} alt="AvaCom" className="img-com" />
-                                        <div className="com-info">
-                                            <p className="com-name">UX Designer community</p>
-                                            <p className="com-more">
-                                                <i className="fa-solid fa-circle dot" />
-                                                32 your friends are in
-                                            </p>
-                                        </div>
+                                    <li className="quickLinkItem" onClick={() => navigate('/setting')}>
+                                        <i className="fa-solid fa-gear"></i>
+                                        <span>Cài đặt & Bảo mật</span>
                                     </li>
                                 </ul>
                             </div>
                         </div>
 
                         <div className="content-container">
-                            <ul className="listStr">
-                                <li className="strItem">
-                                    <img src={images.avaFriend} alt="avaFriend" className="friendStr" />
-                                </li>
-                                <li className="strItem">
-                                    <img src={images.avaFriend} alt="avaFriend" className="friendStr" />
-                                </li>
-                                <li className="strItem">
-                                    <img src={images.avaFriend} alt="avaFriend" className="friendStr" />
-                                </li>
-
-                            </ul>
-
                             <div className="statusPost">
                                 <img src={user.avatar} alt="avatar" className="imgPost" />
                                 <input
@@ -227,7 +270,12 @@ const Home = () => {
                             <p className="contact-head">Contacts</p>
                             <div className="friendList">
                                 {allUsers.map(friend => (
-                                    <div key={friend._id} className="eachFriend">
+                                    <div
+                                        key={friend._id}
+                                        className="eachFriend"
+                                        onClick={() => navigate(`/message/${friend._id}`)}
+                                        title={`Nhắn tin với ${friend.fullname}`}
+                                    >
                                         <div className="ava-wrapper">
                                             <img src={friend.avatar || images.friend1} alt="avaFriend" className="ava_eachFriend" />
                                             <span className={`online-indicator ${onlineUserIds.has(friend._id) ? 'online' : 'offline'}`}></span>

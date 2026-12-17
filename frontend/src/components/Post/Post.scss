@@ -65,8 +65,87 @@
                     color: $text-gray-primary;
                 }
 
+                .clickableDate {
+                    cursor: pointer;
+
+                    &:hover {
+                        color: $highlight-yellow;
+                        text-decoration: underline;
+                    }
+                }
+
                 .privacyIcon i {
                     color: $text-gray-secondary;
+                }
+            }
+        }
+
+        .postOwnerActions {
+            margin-left: auto;
+            position: relative;
+
+            .postMenuTrigger {
+                background: transparent;
+                border: none;
+                color: $text-gray-secondary;
+                width: 34px;
+                height: 34px;
+                border-radius: 50%;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition: all 0.2s ease;
+
+                &:hover {
+                    background: rgba(255, 255, 255, 0.08);
+                    color: $text-white;
+                }
+            }
+
+            .postOwnerDropdown {
+                position: absolute;
+                right: 0;
+                top: calc(100% + 6px);
+                min-width: 190px;
+                background: $bg-card;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 12px;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+                padding: 6px;
+                z-index: 30;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+
+                button {
+                    width: 100%;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 9px 12px;
+                    border: none;
+                    border-radius: 8px;
+                    background: transparent;
+                    color: $text-white;
+                    font-size: 0.88rem;
+                    font-weight: 500;
+                    cursor: pointer;
+                    text-align: left;
+                    transition: background 0.15s ease;
+
+                    &:hover {
+                        background: rgba(255, 255, 255, 0.08);
+                    }
+
+                    &.dangerAction {
+                        color: #fca5a5;
+
+                        &:hover {
+                            background: rgba(239, 68, 68, 0.16);
+                            color: #f87171;
+                        }
+                    }
                 }
             }
         }
@@ -81,6 +160,10 @@
             color: #E2E8F0;
             margin-bottom: 1rem;
             white-space: pre-wrap;
+
+            &.clickableContent {
+                cursor: pointer;
+            }
         }
     }
 
@@ -223,12 +306,23 @@
                 }
             }
 
-            .comment_icon {
+            .comment_icon,
+            .share_icon {
                 color: $text-gray-primary;
             }
 
-            &:hover .comment_icon {
+            &:hover .comment_icon,
+            &:hover .share_icon {
                 color: $accent-primary;
+            }
+
+            &.share-action.copied {
+                background-color: rgba(34, 197, 94, 0.14);
+
+                .share_icon,
+                .interact-count {
+                    color: #4ade80;
+                }
             }
         }
     }
@@ -248,10 +342,22 @@
             padding: 8px 0;
         }
 
+        .comment-thread {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            &.nested-thread {
+                margin-top: 10px;
+                padding-left: 12px;
+                border-left: 2px solid rgba(255, 255, 255, 0.08);
+            }
+        }
+
         .commentItem {
             display: flex;
-            gap: 12px;
-            margin-bottom: 12px;
+            align-items: flex-start;
+            gap: 10px;
 
             .commentAva {
                 width: 34px;
@@ -259,89 +365,259 @@
                 border-radius: 50%;
                 object-fit: cover;
                 flex-shrink: 0;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                margin-top: 2px;
+            }
+
+            &.nested .commentAva {
+                width: 28px;
+                height: 28px;
+            }
+
+            .commentBodyColumn {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
             }
 
             .commentBubble {
-                background: rgba(30, 41, 59, 0.7);
-                border: 1px solid rgba(255, 255, 255, 0.05);
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(255, 255, 255, 0.07);
                 padding: 10px 14px;
                 border-radius: 14px;
                 color: $text-white;
-                flex-grow: 1;
                 width: 100%;
+                box-sizing: border-box;
                 display: flex;
-                justify-content: space-between;
+                flex-direction: column;
+                gap: 5px;
 
-                .commentAuthor {
-                    font-weight: 700;
-                    font-size: 0.88rem;
-                    color: $text-white;
-                    margin: 0 0 4px 0;
+                .commentHeader {
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 8px;
+
+                    .commentAuthor {
+                        font-weight: 700;
+                        font-size: 0.88rem;
+                        color: $text-white;
+                        margin: 0;
+                    }
+
+                    .reply-to-label {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        font-size: 0.74rem;
+                        font-weight: 600;
+                        color: $highlight-yellow;
+                        background: rgba(234, 179, 8, 0.12);
+                        padding: 2px 7px;
+                        border-radius: 999px;
+                    }
+
+                    .commentTime {
+                        font-size: 0.75rem;
+                        color: $text-gray-secondary;
+                    }
                 }
 
                 .commentContent {
                     font-size: 0.92rem;
+                    line-height: 1.5;
                     color: #E2E8F0;
                     margin: 0;
                     white-space: pre-wrap;
-                }
-            }
-
-            .commentOptions {
-                position: relative;
-                display: flex;
-                align-items: center;
-                opacity: 0;
-                transition: opacity 0.2s;
-
-                .optionIcon {
-                    color: $text-gray-primary;
-                    cursor: pointer;
-                    padding: 6px;
-                    border-radius: 50%;
-
-                    &:hover {
-                        background-color: rgba(255, 255, 255, 0.1);
-                        color: $text-white;
-                    }
+                    word-break: break-word;
                 }
 
-                .optionsMenu {
-                    display: none;
-                    position: absolute;
-                    right: 0;
-                    top: 100%;
-                    background-color: #161D2C;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
-                    border-radius: 8px;
-                    padding: 0.4rem;
-                    z-index: 10;
-                    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+                .commentActions {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    margin-top: 4px;
 
-                    button {
-                        background: none;
+                    .comment-like-btn,
+                    .reply-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 5px;
+                        background: transparent;
                         border: none;
-                        color: $highlight-red;
-                        cursor: pointer;
-                        padding: 0.5rem 1rem;
-                        font-size: 0.85rem;
+                        color: $text-gray-secondary;
+                        font-size: 0.78rem;
                         font-weight: 600;
-                        border-radius: 6px;
-                        white-space: nowrap;
+                        cursor: pointer;
+                        padding: 4px 8px;
+                        border-radius: 8px;
+                        transition: all 0.15s ease;
+                    }
 
+                    .comment-like-btn {
                         &:hover {
-                            background-color: rgba(244, 63, 94, 0.15);
+                            color: $highlight-red;
+                            background: rgba(255, 77, 79, 0.12);
+                        }
+
+                        &.liked {
+                            color: $highlight-red;
                         }
                     }
-                }
 
-                &:hover .optionsMenu {
-                    display: block;
+                    .reply-btn {
+                        &:hover {
+                            color: $highlight-yellow;
+                            background: rgba(234, 179, 8, 0.12);
+                        }
+                    }
+
+                    .commentOptions {
+                        margin-left: auto;
+                        position: relative;
+                        display: flex;
+                        align-items: center;
+                        opacity: 0.55;
+                        transition: opacity 0.2s ease;
+
+                        .optionIcon {
+                            color: $text-gray-primary;
+                            cursor: pointer;
+                            padding: 4px 6px;
+                            border-radius: 8px;
+
+                            &:hover {
+                                background-color: rgba(255, 255, 255, 0.1);
+                                color: $text-white;
+                            }
+                        }
+
+                        .optionsMenu {
+                            display: none;
+                            position: absolute;
+                            right: 0;
+                            top: 100%;
+                            background-color: $bg-card;
+                            border: 1px solid rgba(255, 255, 255, 0.12);
+                            border-radius: 8px;
+                            padding: 4px;
+                            z-index: 20;
+                            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+
+                            button {
+                                background: none;
+                                border: none;
+                                color: $highlight-red;
+                                cursor: pointer;
+                                padding: 6px 14px;
+                                font-size: 0.82rem;
+                                font-weight: 600;
+                                border-radius: 6px;
+                                white-space: nowrap;
+
+                                &:hover {
+                                    background-color: rgba(244, 63, 94, 0.15);
+                                }
+                            }
+                        }
+
+                        &:hover .optionsMenu {
+                            display: block;
+                        }
+                    }
                 }
             }
 
             &:hover .commentOptions {
                 opacity: 1;
+            }
+
+            .reply-input-container {
+                display: flex;
+                align-items: flex-start;
+                gap: 8px;
+                margin-top: 8px;
+                padding: 8px 10px;
+                border-radius: 12px;
+                background: rgba(0, 0, 0, 0.22);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+
+                .avaUser {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 50%;
+                    object-fit: cover;
+                    flex-shrink: 0;
+                    margin-top: 4px;
+                }
+
+                .reply-input-wrapper {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+
+                    .reply-input {
+                        width: 100%;
+                        box-sizing: border-box;
+                        background: $bg-main;
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        border-radius: 10px;
+                        padding: 8px 12px;
+                        color: $text-white;
+                        font-size: 0.86rem;
+                        outline: none;
+
+                        &::placeholder {
+                            color: $text-gray-secondary;
+                        }
+
+                        &:focus {
+                            border-color: $highlight-yellow;
+                        }
+                    }
+
+                    .reply-input-actions {
+                        display: flex;
+                        align-items: center;
+                        justify-content: flex-end;
+                        gap: 8px;
+
+                        .cancel-btn {
+                            background: transparent;
+                            border: 1px solid rgba(255, 255, 255, 0.14);
+                            color: $text-gray-primary;
+                            border-radius: 8px;
+                            padding: 5px 12px;
+                            font-size: 0.8rem;
+                            font-weight: 600;
+                            cursor: pointer;
+
+                            &:hover {
+                                color: $text-white;
+                                background: rgba(255, 255, 255, 0.06);
+                            }
+                        }
+
+                        .reply-submit-btn {
+                            background: $highlight-yellow;
+                            color: #1A1A1A;
+                            border: none;
+                            border-radius: 8px;
+                            padding: 5px 14px;
+                            font-size: 0.8rem;
+                            font-weight: 700;
+                            cursor: pointer;
+
+                            &:disabled {
+                                opacity: 0.5;
+                                cursor: not-allowed;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -622,6 +898,175 @@
                 opacity: 1;
                 border-color: $highlight-yellow;
                 transform: scale(1.06);
+            }
+        }
+    }
+}
+
+.postActionModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+
+    .postActionModal {
+        width: 100%;
+        max-width: 480px;
+        background: $bg-card;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 18px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+
+        .postActionModalHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+            h3 {
+                margin: 0;
+                font-size: 1.05rem;
+                color: $text-white;
+            }
+
+            button {
+                background: rgba(255, 255, 255, 0.06);
+                border: none;
+                color: $text-gray-primary;
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                font-size: 1.3rem;
+                line-height: 1;
+                cursor: pointer;
+
+                &:hover {
+                    color: $text-white;
+                    background: rgba(255, 255, 255, 0.14);
+                }
+            }
+        }
+
+        .postActionModalBody {
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+
+            .editPostTextarea {
+                width: 100%;
+                background: $bg-main;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 12px;
+                padding: 12px 14px;
+                color: $text-white;
+                font-size: 0.95rem;
+                line-height: 1.5;
+                resize: vertical;
+                outline: none;
+                box-sizing: border-box;
+
+                &:focus {
+                    border-color: $highlight-yellow;
+                }
+            }
+
+            .editPostToolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+
+                .editPrivacySelect {
+                    background: $bg-main;
+                    color: $text-white;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-radius: 10px;
+                    padding: 7px 12px;
+                    font-size: 0.85rem;
+                    outline: none;
+                    cursor: pointer;
+
+                    &:focus {
+                        border-color: $highlight-yellow;
+                    }
+                }
+            }
+
+            .editPostError {
+                margin: 0;
+                color: #fca5a5;
+                font-size: 0.85rem;
+            }
+
+            .confirmDeleteText {
+                margin: 0;
+                color: $text-gray-primary;
+                font-size: 0.92rem;
+                line-height: 1.55;
+            }
+        }
+
+        .postActionModalFooter {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+            .modalCancelBtn {
+                background: transparent;
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                color: $text-gray-primary;
+                border-radius: 10px;
+                padding: 9px 16px;
+                font-size: 0.9rem;
+                font-weight: 600;
+                cursor: pointer;
+
+                &:hover {
+                    color: $text-white;
+                    background: rgba(255, 255, 255, 0.06);
+                }
+            }
+
+            .modalPrimaryBtn {
+                background: $highlight-yellow;
+                border: none;
+                color: #1A1A1A;
+                border-radius: 10px;
+                padding: 9px 18px;
+                font-size: 0.9rem;
+                font-weight: 700;
+                cursor: pointer;
+
+                &:disabled {
+                    opacity: 0.55;
+                    cursor: not-allowed;
+                }
+            }
+
+            .modalDangerBtn {
+                background: linear-gradient(135deg, #f43f5e, #e11d48);
+                border: none;
+                color: #fff;
+                border-radius: 10px;
+                padding: 9px 18px;
+                font-size: 0.9rem;
+                font-weight: 700;
+                cursor: pointer;
+
+                &:disabled {
+                    opacity: 0.55;
+                    cursor: not-allowed;
+                }
             }
         }
     }

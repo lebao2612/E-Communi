@@ -28,6 +28,10 @@ const commentSchema = new mongoose.Schema({
         ref: 'User',
         default: null,
     },
+    likes: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+    }],
     createdAt: {
         type: Date,
         default: Date.now,

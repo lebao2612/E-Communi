@@ -96,6 +96,7 @@ function Header() {
             case 'like':
                 return <i className="fa-solid fa-heart icon-like"></i>;
             case 'comment':
+            case 'reply_comment':
                 return <i className="fa-solid fa-comment icon-comment"></i>;
             case 'follow':
                 return <i className="fa-solid fa-user-plus icon-follow"></i>;
@@ -113,6 +114,8 @@ function Header() {
                 return <><strong>{senderName}</strong> đã thích bài viết của bạn.</>;
             case 'comment':
                 return <><strong>{senderName}</strong> đã bình luận về bài viết của bạn.</>;
+            case 'reply_comment':
+                return <><strong>{senderName}</strong> đã trả lời bình luận của bạn.</>;
             case 'follow':
                 return <><strong>{senderName}</strong> đã bắt đầu theo dõi bạn.</>;
             case 'missed_call':

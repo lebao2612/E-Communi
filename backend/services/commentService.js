@@ -41,10 +41,9 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
 
     await newComment.save();
 
-    if (!parentId) {
-        post.comments.push(newComment._id);
-        await post.save();
-    }
+    await Post.findByIdAndUpdate(postId, {
+        $addToSet: { comments: newComment._id },
+    });
 
     await newComment.populate('user', 'username fullname avatar');
     if (replyTo) {
@@ -166,11 +165,9 @@ const deleteComment = async ({ commentId, userId }) => {
 
     await Comment.deleteMany({ _id: { $in: allIdsToDelete } });
 
-    if (!comment.parentId) {
-        await Post.findByIdAndUpdate(comment.postId, {
-            $pull: { comments: commentId }
-        });
-    }
+    await Post.findByIdAndUpdate(comment.postId, {
+        $pull: { comments: { $in: allIdsToDelete } },
+    });
 
     return {
         message: 'Comment deleted successfully',
@@ -178,8 +175,37 @@ const deleteComment = async ({ commentId, userId }) => {
     };
 };
 
+const toggleLikeComment = async ({ commentId, userId }) => {
+    ensureObjectId(commentId, 'commentId');
+    ensureObjectId(userId, 'userId');
+
+    const comment = await Comment.findById(commentId).select('likes');
+    if (!comment) {
+        throw createHttpError('Comment not found', 404);
+    }
+
+    const alreadyLiked = (comment.likes || []).some(
+        (id) => id.toString() === userId.toString()
+    );
+
+    const updateOp = alreadyLiked
+        ? { $pull: { likes: userId } }
+        : { $addToSet: { likes: userId } };
+
+    const updated = await Comment.findByIdAndUpdate(commentId, updateOp, {
+        new: true,
+    }).select('likes');
+
+    return {
+        message: alreadyLiked ? 'Comment unliked successfully' : 'Comment liked successfully',
+        isLiked: !alreadyLiked,
+        likes: updated ? updated.likes : [],
+    };
+};
+
 module.exports = {
     addComment,
     getCommentsByPost,
     deleteComment,
+    toggleLikeComment,
 };

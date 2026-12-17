@@ -7,6 +7,7 @@ export interface Comment {
     postId: string;
     parentId?: string | null;
     replyTo?: User | null;
+    likes?: string[];
     replies?: Comment[];
     createdAt: string;
     updatedAt?: string;

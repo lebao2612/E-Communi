@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Post as PostType } from '../../types/post';
 import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
@@ -7,11 +8,14 @@ import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPick
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
+import { useFeedStore } from '../../stores/feedStore';
 
 interface PostProps {
     post: PostType;
     currentUserAvatar?: string;
     lastPostElementRef?: (node: HTMLDivElement) => void;
+    onPostUpdated?: (updatedPost: PostType) => void;
+    onPostDeleted?: (postId: string) => void;
 }
 
 const MAX_REPLY_DEPTH = 3;
@@ -22,8 +26,9 @@ interface CommentThreadProps {
     currentUser: User | null | undefined;
     currentUserAvatar?: string;
     onDeleteComment: (commentId: string) => Promise<void>;
+    onToggleLikeComment: (commentId: string) => Promise<void>;
     onAddReply: (parentComment: Comment, content: string) => Promise<void>;
-        onReplyClick: (comment: Comment) => void;
+    onReplyClick: (comment: Comment) => void;
     replyingTo: Comment | null | undefined;
     onCancelReply: () => void;
     depth?: number;
@@ -35,6 +40,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
     currentUser,
     currentUserAvatar,
     onDeleteComment,
+    onToggleLikeComment,
     onAddReply,
     onReplyClick,
     replyingTo,
@@ -44,46 +50,77 @@ const CommentThread: React.FC<CommentThreadProps> = ({
     if (depth >= MAX_REPLY_DEPTH) return null;
 
     return (
-        <div className='comment-thread' style={{ marginLeft: depth > 0 ? (depth * 24) + 'px' : 0 }}>
+        <div className={depth > 0 ? 'comment-thread nested-thread' : 'comment-thread'}>
             {comments.map(comment => (
                 <div key={comment._id} className={depth > 0 ? 'commentItem nested' : 'commentItem'}>
                     <img src={comment.user?.avatar} alt='ava' className='commentAva' />
-                    <div className='commentBubble'>
-                        <div className='commentHeader'>
-                            <p className='commentAuthor'>{comment.user?.fullname}</p>
-                            {comment.replyTo && (
-                                <span className='reply-to-label'>
-                                    <i className='fa-solid fa-reply'></i>
-                                    Replying to @{comment.replyTo.username}
-                                </span>
-                            )}
-                            <span className='commentTime'>{formatTimeAgo(comment.createdAt)}</span>
-                        </div>
-                        <p className='commentContent'>{comment.content}</p>
-                        <div className='commentActions'>
-                            <button
-                                className='reply-btn'
-                                onClick={() => onReplyClick(comment)}
-                                disabled={depth >= MAX_REPLY_DEPTH - 1}
-                            >
-                                <i className='fa-solid fa-reply'></i> Reply
-                            </button>
-                            {(() => {
-                                const isCommentAuthor = comment.user?._id === currentUser?._id;
-                                const isPostOwner = post.user?._id === currentUser?._id;
-                                if (isCommentAuthor || isPostOwner) {
-                                    return (
-                                        <div className='commentOptions'>
-                                            <i className='fa-solid fa-ellipsis optionIcon'></i>
-                                            <div className='optionsMenu'>
-                                                <button onClick={() => onDeleteComment(comment._id)}>Delete</button>
-                                            </div>
-                                        </div>
+                    <div className='commentBodyColumn'>
+                        <div className='commentBubble'>
+                            <div className='commentHeader'>
+                                <p className='commentAuthor'>{comment.user?.fullname}</p>
+                                {comment.replyTo && (
+                                    <span className='reply-to-label'>
+                                        <i className='fa-solid fa-reply'></i>
+                                        @{comment.replyTo.username}
+                                    </span>
+                                )}
+                                <span className='commentTime'>{formatTimeAgo(comment.createdAt)}</span>
+                            </div>
+                            <p className='commentContent'>{comment.content}</p>
+                            <div className='commentActions'>
+                                {(() => {
+                                    const commentLikes = comment.likes || [];
+                                    const isCommentLiked = Boolean(
+                                        currentUser?._id && commentLikes.includes(currentUser._id)
                                     );
-                                }
-                                return null;
-                            })()}
+                                    return (
+                                        <button
+                                            type='button'
+                                            className={`comment-like-btn ${isCommentLiked ? 'liked' : ''}`}
+                                            onClick={() => void onToggleLikeComment(comment._id)}
+                                        >
+                                            <i className={`${isCommentLiked ? 'fa-solid' : 'fa-regular'} fa-heart`}></i>
+                                            <span>{commentLikes.length > 0 ? commentLikes.length : 'Thích'}</span>
+                                        </button>
+                                    );
+                                })()}
+                                {depth < MAX_REPLY_DEPTH - 1 && (
+                                    <button
+                                        type='button'
+                                        className='reply-btn'
+                                        onClick={() => onReplyClick(comment)}
+                                    >
+                                        <i className='fa-solid fa-reply'></i>
+                                        <span>Trả lời</span>
+                                    </button>
+                                )}
+                                {(() => {
+                                    const isCommentAuthor = comment.user?._id === currentUser?._id;
+                                    const isPostOwner = post.user?._id === currentUser?._id;
+                                    if (isCommentAuthor || isPostOwner) {
+                                        return (
+                                            <div className='commentOptions'>
+                                                <i className='fa-solid fa-ellipsis optionIcon'></i>
+                                                <div className='optionsMenu'>
+                                                    <button type='button' onClick={() => onDeleteComment(comment._id)}>Xóa</button>
+                                                </div>
+                                            </div>
+                                        );
+                                    }
+                                    return null;
+                                })()}
+                            </div>
                         </div>
+
+                        {replyingTo?._id === comment._id && (
+                            <ReplyInput
+                                parentComment={comment}
+                                currentUserAvatar={currentUserAvatar}
+                                onSubmit={onAddReply}
+                                onCancel={onCancelReply}
+                            />
+                        )}
+
                         {comment.replies && comment.replies.length > 0 && (
                             <CommentThread
                                 comments={comment.replies}
@@ -91,19 +128,12 @@ const CommentThread: React.FC<CommentThreadProps> = ({
                                 currentUser={currentUser}
                                 currentUserAvatar={currentUserAvatar}
                                 onDeleteComment={onDeleteComment}
+                                onToggleLikeComment={onToggleLikeComment}
                                 onAddReply={onAddReply}
                                 onReplyClick={onReplyClick}
                                 replyingTo={replyingTo}
                                 onCancelReply={onCancelReply}
                                 depth={depth + 1}
-                            />
-                        )}
-                        {replyingTo?._id === comment._id && (
-                            <ReplyInput
-                                parentComment={comment}
-                                currentUserAvatar={currentUserAvatar}
-                                onSubmit={onAddReply}
-                                onCancel={onCancelReply}
                             />
                         )}
                     </div>
@@ -168,13 +198,14 @@ const ReplyInput: React.FC<ReplyInputProps> = ({
                             insertEmojiAtCursor(replyInputRef.current, replyContent, emoji, setReplyContent)
                         }
                     />
-                    <button className='cancel-btn' onClick={onCancel}>Cancel</button>
+                    <button type='button' className='cancel-btn' onClick={onCancel}>Hủy</button>
                     <button
+                        type='button'
                         className='sendButton reply-submit-btn'
                         onClick={handleSubmit}
                         disabled={!replyContent.trim() || isSubmitting}
                     >
-                        {isSubmitting ? 'Replying...' : 'Reply'}
+                        {isSubmitting ? 'Đang gửi...' : 'Gửi'}
                     </button>
                 </div>
             </div>
@@ -185,12 +216,39 @@ const ReplyInput: React.FC<ReplyInputProps> = ({
 const Post: React.FC<PostProps> = ({
     post,
     currentUserAvatar,
-    lastPostElementRef
+    lastPostElementRef,
+    onPostUpdated,
+    onPostDeleted,
 }) => {
     const { user } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const updatePostInFeed = useFeedStore((state) => state.updatePostInFeed);
+    const removePostFromFeed = useFeedStore((state) => state.removePostFromFeed);
+    const [copiedLink, setCopiedLink] = useState(false);
+
+    const [displayContent, setDisplayContent] = useState<string>(post.content || '');
+    const [displayPrivacy, setDisplayPrivacy] = useState<string>(post.privacy || 'public');
+    const [isDeletedLocally, setIsDeletedLocally] = useState<boolean>(false);
+
+    // Owner action menu + Edit / Delete modal states (Task 5.1)
+    const [showOwnerMenu, setShowOwnerMenu] = useState(false);
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editContent, setEditContent] = useState<string>(post.content || '');
+    const [editPrivacy, setEditPrivacy] = useState<string>(post.privacy || 'public');
+    const [editError, setEditError] = useState<string | null>(null);
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [isDeletingPost, setIsDeletingPost] = useState(false);
+    const ownerMenuRef = useRef<HTMLDivElement>(null);
+    const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+
     const [isLiked, setIsLiked] = useState<boolean>(post.likes?.includes(user?._id || '') || false);
     const [likesCount, setLikesCount] = useState<number>(post.likes?.length || 0);
     const [comments, setComments] = useState<Comment[]>([]);
+    const [commentsCount, setCommentsCount] = useState<number>(
+        typeof post.commentsCount === 'number' ? post.commentsCount : (post.comments?.length || 0)
+    );
     const [showComments, setShowComments] = useState(false);
     const [commentInput, setCommentInput] = useState('');
     const commentInputRef = useRef<HTMLInputElement>(null);
@@ -198,7 +256,77 @@ const Post: React.FC<PostProps> = ({
     const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+    const isPostOwner = Boolean(user?._id && post.user?._id === user._id);
     const postImages = post.images?.length ? post.images : (post.image ? [post.image] : []);
+
+    useEffect(() => {
+        setDisplayContent(post.content || '');
+        setDisplayPrivacy(post.privacy || 'public');
+    }, [post.content, post.privacy]);
+
+    useEffect(() => {
+        if (!showOwnerMenu) return;
+        const handleOutsideClick = (e: MouseEvent) => {
+            if (ownerMenuRef.current && !ownerMenuRef.current.contains(e.target as Node)) {
+                setShowOwnerMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutsideClick);
+        return () => document.removeEventListener('mousedown', handleOutsideClick);
+    }, [showOwnerMenu]);
+
+    const handleOpenEditModal = () => {
+        setEditContent(displayContent);
+        setEditPrivacy(displayPrivacy);
+        setEditError(null);
+        setShowOwnerMenu(false);
+        setIsEditModalOpen(true);
+    };
+
+    const handleSaveEditPost = async () => {
+        if (!editContent.trim() && postImages.length === 0) {
+            setEditError('Nội dung bài viết không được để trống.');
+            return;
+        }
+
+        setIsSavingEdit(true);
+        setEditError(null);
+        try {
+            const res = await api.patch(`/api/posts/${post._id}`, {
+                content: editContent.trim(),
+                privacy: editPrivacy,
+            });
+            const updated: PostType = res.data.post || {
+                ...post,
+                content: editContent.trim(),
+                privacy: editPrivacy,
+            };
+            setDisplayContent(updated.content || '');
+            setDisplayPrivacy(updated.privacy || editPrivacy);
+            updatePostInFeed(updated);
+            onPostUpdated?.(updated);
+            setIsEditModalOpen(false);
+        } catch (err: any) {
+            setEditError(err?.response?.data?.error || 'Không thể cập nhật bài viết. Vui lòng thử lại.');
+        } finally {
+            setIsSavingEdit(false);
+        }
+    };
+
+    const handleConfirmDeletePost = async () => {
+        setIsDeletingPost(true);
+        try {
+            await api.delete(`/api/posts/${post._id}`);
+            removePostFromFeed(post._id);
+            onPostDeleted?.(post._id);
+            setIsDeleteModalOpen(false);
+            setIsDeletedLocally(true);
+        } catch (err) {
+            console.error('Failed to delete post:', err);
+        } finally {
+            setIsDeletingPost(false);
+        }
+    };
 
     useEffect(() => {
         if (lightboxIndex === null) return;
@@ -227,12 +355,21 @@ const Post: React.FC<PostProps> = ({
         }
     };
 
+    const countCommentsInTree = (tree: Comment[]): number => {
+        return tree.reduce(
+            (total, item) => total + 1 + (item.replies ? countCommentsInTree(item.replies) : 0),
+            0
+        );
+    };
+
     const handleToggleComments = async () => {
         if (!showComments) {
             setIsLoadingComments(true);
             try {
                 const res = await api.get('/api/comments/post/' + post._id);
-                setComments(res.data.data);
+                const fetchedTree: Comment[] = res.data.data || [];
+                setComments(fetchedTree);
+                setCommentsCount(countCommentsInTree(fetchedTree));
             } catch (err) {
                 console.error('Failed to fetch comments', err);
             } finally {
@@ -247,6 +384,7 @@ const Post: React.FC<PostProps> = ({
         try {
             const res = await api.post('/api/comments/post/' + post._id, { content: commentInput });
             setComments(prev => [...prev, res.data.data]);
+            setCommentsCount(prev => prev + 1);
             setCommentInput('');
         } catch (err) {
             console.error('Failed to submit comment', err);
@@ -268,6 +406,7 @@ const Post: React.FC<PostProps> = ({
                 parentId: parentComment._id
             });
             setComments(prev => updateCommentTree(prev, parentComment._id, res.data.data));
+            setCommentsCount(prev => prev + 1);
             setReplyingTo(null);
         } catch (err) {
             console.error('Failed to submit reply', err);
@@ -276,10 +415,61 @@ const Post: React.FC<PostProps> = ({
 
     const handleDeleteComment = async (commentId: string) => {
         try {
-            await api.delete('/api/comments/' + commentId);
+            const res = await api.delete('/api/comments/' + commentId);
+            const removedCount = typeof res.data?.deletedCount === 'number' ? res.data.deletedCount : 1;
             setComments(prev => removeCommentFromTree(prev, commentId));
+            setCommentsCount(prev => Math.max(0, prev - removedCount));
         } catch (err) {
             console.error('Failed to delete comment', err);
+        }
+    };
+
+    const updateCommentLikesInTree = (tree: Comment[], commentId: string, likes: string[]): Comment[] => {
+        return tree.map((comment) => {
+            if (comment._id === commentId) {
+                return { ...comment, likes };
+            }
+            if (comment.replies && comment.replies.length > 0) {
+                return {
+                    ...comment,
+                    replies: updateCommentLikesInTree(comment.replies, commentId, likes),
+                };
+            }
+            return comment;
+        });
+    };
+
+    const toggleCommentLikeOptimistic = (tree: Comment[], commentId: string, uid: string): Comment[] => {
+        return tree.map((comment) => {
+            if (comment._id === commentId) {
+                const currentLikes = comment.likes || [];
+                const alreadyLiked = currentLikes.includes(uid);
+                const nextLikes = alreadyLiked
+                    ? currentLikes.filter((id) => id !== uid)
+                    : [...currentLikes, uid];
+                return { ...comment, likes: nextLikes };
+            }
+            if (comment.replies && comment.replies.length > 0) {
+                return {
+                    ...comment,
+                    replies: toggleCommentLikeOptimistic(comment.replies, commentId, uid),
+                };
+            }
+            return comment;
+        });
+    };
+
+    const handleToggleLikeComment = async (commentId: string) => {
+        if (!user?._id) return;
+        setComments((prev) => toggleCommentLikeOptimistic(prev, commentId, user._id));
+        try {
+            const res = await api.put(`/api/comments/${commentId}/like`);
+            if (Array.isArray(res.data?.likes)) {
+                setComments((prev) => updateCommentLikesInTree(prev, commentId, res.data.likes));
+            }
+        } catch (err) {
+            console.error('Failed to toggle comment like', err);
+            setComments((prev) => toggleCommentLikeOptimistic(prev, commentId, user._id));
         }
     };
 
@@ -354,19 +544,70 @@ const Post: React.FC<PostProps> = ({
         );
     };
 
+    const handleCopyPostLink = async () => {
+        const postUrl = `${window.location.origin}/post/${post._id}`;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(postUrl);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = postUrl;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            setCopiedLink(true);
+            setTimeout(() => setCopiedLink(false), 2200);
+        } catch (err) {
+            console.error('Failed to copy link:', err);
+        }
+    };
+
+    const handleOpenPostDetail = () => {
+        const targetPath = `/post/${post._id}`;
+        if (location.pathname !== targetPath) {
+            navigate(targetPath);
+        }
+    };
+
+    if (isDeletedLocally) return null;
+
     return (
         <div className='friendPost' ref={lastPostElementRef}>
             <div className='ownerPost'>
-                <img src={post.user?.avatar} alt='ownerAva' className='ownerAva' />
+                <img
+                    src={post.user?.avatar}
+                    alt='ownerAva'
+                    className='ownerAva'
+                    onClick={() => post.user?.username && navigate(`/${post.user.username}`)}
+                    style={{ cursor: post.user?.username ? 'pointer' : 'default' }}
+                />
                 <div className='ownerInfo'>
-                    <p className='ownerTag'>@{post.user?.username}</p>
+                    <p
+                        className='ownerTag'
+                        onClick={() => post.user?.username && navigate(`/${post.user.username}`)}
+                        style={{ cursor: post.user?.username ? 'pointer' : 'default' }}
+                    >
+                        @{post.user?.username}
+                    </p>
                     <div className='ownerMeta'>
-                        <p className='ownerName'>{post.user?.fullname}</p>
-                        <span className='postDate'>
+                        <p
+                            className='ownerName'
+                            onClick={() => post.user?.username && navigate(`/${post.user.username}`)}
+                            style={{ cursor: post.user?.username ? 'pointer' : 'default' }}
+                        >
+                            {post.user?.fullname}
+                        </p>
+                        <span
+                            className='postDate clickableDate'
+                            onClick={handleOpenPostDetail}
+                            title='Xem chi tiết bài viết'
+                        >
                             {post.createdAt ? formatTimeAgo(post.createdAt) : ''}
                         </span>
                         <span className='privacyIcon'>
-                            {post.privacy === 'public' ? (
+                            {displayPrivacy === 'public' ? (
                                 <i className='fa-solid fa-globe' title='Public'></i>
                             ) : (
                                 <i className='fa-solid fa-users' title='Followers'></i>
@@ -374,25 +615,70 @@ const Post: React.FC<PostProps> = ({
                         </span>
                     </div>
                 </div>
+
+                {isPostOwner && (
+                    <div className='postOwnerActions' ref={ownerMenuRef}>
+                        <button
+                            type='button'
+                            className='postMenuTrigger'
+                            aria-label='Tùy chọn bài viết'
+                            onClick={() => setShowOwnerMenu((prev) => !prev)}
+                        >
+                            <i className='fa-solid fa-ellipsis'></i>
+                        </button>
+                        {showOwnerMenu && (
+                            <div className='postOwnerDropdown'>
+                                <button type='button' onClick={handleOpenEditModal}>
+                                    <i className='fa-regular fa-pen-to-square'></i>
+                                    <span>Chỉnh sửa bài viết</span>
+                                </button>
+                                <button
+                                    type='button'
+                                    className='dangerAction'
+                                    onClick={() => {
+                                        setShowOwnerMenu(false);
+                                        setIsDeleteModalOpen(true);
+                                    }}
+                                >
+                                    <i className='fa-regular fa-trash-can'></i>
+                                    <span>Xóa bài viết</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div className='contentPost'>
-                <p className='des_content'> {post.content} </p>
+                <p
+                    className='des_content clickableContent'
+                    onClick={handleOpenPostDetail}
+                    title='Xem chi tiết bài viết'
+                >
+                    {displayContent}
+                </p>
                 {renderPostImages(postImages)}
             </div>
 
             <div className='interactPost'>
-                <div className='interact-action'>
+                <div className='interact-action' onClick={handleLikeClick}>
                     <i
                         className={isLiked ? 'fa-heart love_icon fa-solid is_loved' : 'fa-heart love_icon fa-regular'}
-                        onClick={handleLikeClick}
                     >
                     </i>
                     <span className='interact-count'>{likesCount}</span>
                 </div>
                 <div className='interact-action' onClick={handleToggleComments}>
                     <i className='fa-regular fa-comment comment_icon'></i>
-                    <span className='interact-count'>{post.comments?.length || comments.length || 0}</span>
+                    <span className='interact-count'>{commentsCount}</span>
+                </div>
+                <div
+                    className={`interact-action share-action ${copiedLink ? 'copied' : ''}`}
+                    onClick={() => void handleCopyPostLink()}
+                    title='Sao chép liên kết bài viết'
+                >
+                    <i className={`fa-solid ${copiedLink ? 'fa-check' : 'fa-share-nodes'} share_icon`}></i>
+                    <span className='interact-count'>{copiedLink ? 'Đã sao chép!' : 'Chia sẻ'}</span>
                 </div>
             </div>
 
@@ -409,6 +695,7 @@ const Post: React.FC<PostProps> = ({
                             currentUser={user}
                             currentUserAvatar={currentUserAvatar}
                             onDeleteComment={handleDeleteComment}
+                            onToggleLikeComment={handleToggleLikeComment}
                             onAddReply={handleAddReply}
                             onReplyClick={handleReplyClick}
                             replyingTo={replyingTo}
@@ -502,6 +789,95 @@ const Post: React.FC<PostProps> = ({
                             ))}
                         </div>
                     )}
+                </div>
+            )}
+
+            {isEditModalOpen && (
+                <div className='postActionModalOverlay' onClick={() => setIsEditModalOpen(false)}>
+                    <div className='postActionModal' onClick={(e) => e.stopPropagation()}>
+                        <div className='postActionModalHeader'>
+                            <h3>Chỉnh sửa bài viết</h3>
+                            <button type='button' onClick={() => setIsEditModalOpen(false)}>×</button>
+                        </div>
+                        <div className='postActionModalBody'>
+                            <textarea
+                                ref={editTextareaRef}
+                                className='editPostTextarea'
+                                rows={4}
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                placeholder='Nội dung bài viết...'
+                            />
+                            <div className='editPostToolbar'>
+                                <EmojiPickerButton
+                                    placement='top-left'
+                                    ariaLabel='Chèn emoji khi sửa bài'
+                                    onSelect={(emoji) =>
+                                        insertEmojiAtCursor(editTextareaRef.current, editContent, emoji, setEditContent)
+                                    }
+                                />
+                                <select
+                                    className='editPrivacySelect'
+                                    value={editPrivacy}
+                                    onChange={(e) => setEditPrivacy(e.target.value)}
+                                >
+                                    <option value='public'>Công khai</option>
+                                    <option value='followers'>Chỉ người theo dõi</option>
+                                </select>
+                            </div>
+                            {editError && <p className='editPostError'>{editError}</p>}
+                        </div>
+                        <div className='postActionModalFooter'>
+                            <button
+                                type='button'
+                                className='modalCancelBtn'
+                                onClick={() => setIsEditModalOpen(false)}
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type='button'
+                                className='modalPrimaryBtn'
+                                disabled={isSavingEdit}
+                                onClick={() => void handleSaveEditPost()}
+                            >
+                                {isSavingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isDeleteModalOpen && (
+                <div className='postActionModalOverlay' onClick={() => setIsDeleteModalOpen(false)}>
+                    <div className='postActionModal confirmDeleteModal' onClick={(e) => e.stopPropagation()}>
+                        <div className='postActionModalHeader'>
+                            <h3>Xóa bài viết?</h3>
+                            <button type='button' onClick={() => setIsDeleteModalOpen(false)}>×</button>
+                        </div>
+                        <div className='postActionModalBody'>
+                            <p className='confirmDeleteText'>
+                                Hành động này không thể hoàn tác. Toàn bộ bình luận thuộc bài viết này cũng sẽ bị xóa.
+                            </p>
+                        </div>
+                        <div className='postActionModalFooter'>
+                            <button
+                                type='button'
+                                className='modalCancelBtn'
+                                onClick={() => setIsDeleteModalOpen(false)}
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type='button'
+                                className='modalDangerBtn'
+                                disabled={isDeletingPost}
+                                onClick={() => void handleConfirmDeletePost()}
+                            >
+                                {isDeletingPost ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

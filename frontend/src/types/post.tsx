@@ -10,4 +10,5 @@ export interface Post {
     createdAt?: string;
     likes?: string[];
     comments?: string[] | any[];
+    commentsCount?: number;
 }

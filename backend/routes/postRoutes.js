@@ -6,6 +6,7 @@ const {
 	validateGetNewsFeedQuery,
 	validateGetPostsByUserQuery,
 	validateCreatePostBody,
+	validateUpdatePostBody,
 	validatePostIdParam,
 } = require('../middleware/postValidation');
 
@@ -20,5 +21,7 @@ router.get('/feed', authMiddleware, validateGetNewsFeedQuery, postController.get
 
 router.get('/detail/:id', validatePostIdParam, postController.getSinglePost);
 router.put('/:id/like', authMiddleware, validatePostIdParam, postController.toggleLike);
+router.patch('/:id', authMiddleware, validatePostIdParam, validateUpdatePostBody, postController.updatePost);
+router.delete('/:id', authMiddleware, validatePostIdParam, postController.deletePost);
 
 module.exports = router;

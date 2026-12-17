@@ -385,6 +385,7 @@
         }
 
         .actionButtons {
+
           .messageFriend,
           .followBtn,
           .unfollowBtn {
@@ -399,4 +400,191 @@
       grid-template-columns: 320px 1fr;
     }
   }
-}
+}
+
+.profilePage .clickableStat {
+  cursor: pointer;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: $highlight-yellow;
+    text-decoration: underline;
+  }
+}
+
+.followModalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+
+  .followModal {
+    width: 100%;
+    max-width: 440px;
+    max-height: 76vh;
+    background: $bg-card;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .followModalHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 10px;
+
+      .followModalTabs {
+        display: flex;
+        gap: 6px;
+        flex: 1;
+
+        button {
+          flex: 1;
+          background: transparent;
+          border: none;
+          border-radius: 10px;
+          padding: 9px 10px;
+          color: $text-gray-primary;
+          font-size: 0.88rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+
+          &:hover {
+            color: $text-white;
+            background: rgba(255, 255, 255, 0.05);
+          }
+
+          &.active {
+            background: rgba(234, 179, 8, 0.16);
+            color: $highlight-yellow;
+            box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.35);
+          }
+        }
+      }
+
+      .followModalClose {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.06);
+        color: $text-gray-primary;
+        font-size: 1.3rem;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.14);
+          color: $text-white;
+        }
+      }
+    }
+
+    .followModalBody {
+      padding: 12px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+
+      .followModalEmpty {
+        text-align: center;
+        color: $text-gray-secondary;
+        font-size: 0.9rem;
+        padding: 28px 12px;
+        margin: 0;
+      }
+
+      .followModalUserRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.03);
+
+        .memberIdentity {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          min-width: 0;
+          flex: 1;
+          cursor: pointer;
+
+          .memberAva {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+          }
+
+          .memberMeta {
+            min-width: 0;
+
+            .memberName {
+              margin: 0;
+              color: $text-white;
+              font-weight: 600;
+              font-size: 0.92rem;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+
+            .memberUsername {
+              margin: 0;
+              color: $text-gray-secondary;
+              font-size: 0.8rem;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+          }
+
+          &:hover .memberName {
+            color: $highlight-yellow;
+          }
+        }
+
+        .memberFollowBtn {
+          background: $highlight-yellow;
+          color: #1A1A1A;
+          border: none;
+          border-radius: 999px;
+          padding: 7px 14px;
+          font-size: 0.8rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          flex-shrink: 0;
+
+          &.following {
+            background: rgba(255, 255, 255, 0.08);
+            color: $text-gray-primary;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+          }
+
+          &:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+          }
+        }
+      }
+    }
+  }
+}

@@ -45,3 +45,21 @@ exports.getSinglePost = asyncHandler(async (req, res) => {
     const result = await postService.getSinglePostById(req.validated.postId);
     res.status(200).json(result);
 });
+
+exports.updatePost = asyncHandler(async (req, res) => {
+    const result = await postService.updatePost({
+        postId: req.validated.postId,
+        userId: req.userId,
+        content: req.validated.content,
+        privacy: req.validated.privacy,
+    });
+    res.status(200).json(result);
+});
+
+exports.deletePost = asyncHandler(async (req, res) => {
+    const result = await postService.deletePost({
+        postId: req.validated.postId,
+        userId: req.userId,
+    });
+    res.status(200).json(result);
+});

@@ -10,6 +10,7 @@ const {
 
 router.post('/post/:id', authMiddleware, validatePostIdParam, validateCommentBody, commentController.addComment);
 router.get('/post/:id', validatePostIdParam, commentController.getCommentsByPost);
+router.put('/:id/like', authMiddleware, validateCommentIdParam, commentController.toggleLikeComment);
 router.delete('/:id', authMiddleware, validateCommentIdParam, commentController.deleteComment);
 
 module.exports = router;

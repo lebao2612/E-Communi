@@ -6,6 +6,7 @@ exports.addComment = asyncHandler(async (req, res) => {
         postId: req.validated.postId,
         userId: req.userId,
         content: req.validated.content,
+        parentId: req.validated.parentId,
     });
 
     res.status(201).json(result);
@@ -18,6 +19,15 @@ exports.getCommentsByPost = asyncHandler(async (req, res) => {
 
 exports.deleteComment = asyncHandler(async (req, res) => {
     const result = await commentService.deleteComment({
+        commentId: req.validated.commentId,
+        userId: req.userId,
+    });
+
+    res.status(200).json(result);
+});
+
+exports.toggleLikeComment = asyncHandler(async (req, res) => {
+    const result = await commentService.toggleLikeComment({
         commentId: req.validated.commentId,
         userId: req.userId,
     });
