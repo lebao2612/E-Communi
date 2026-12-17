@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-10-08  
+> **Cập nhật gần nhất**: 2026-12-17  
 
 ---
 
@@ -67,12 +67,15 @@ graph TD
    * **Hạn chế**: Nếu mở rộng cuộc gọi nhóm trên 3-4 người, băng thông của từng client sẽ bị quá tải (mỗi client phải gửi video cho N-1 người còn lại).
    * **Giải pháp Senior**: Cần tích hợp Media Server dạng SFU (Selective Forwarding Unit) như **Mediasoup**, **Janus**, hoặc **LiveKit** nếu muốn làm cuộc gọi nhóm.
 
-2. **Chưa Có Xử Lý Timeout Cuộc Gọi (Missed Call / Cuộc gọi nhỡ)**:
-   * Nếu người gọi bấm gọi nhưng người nhận không có ở đó và không bấm "Từ chối", cuộc gọi sẽ bị treo vô thời hạn ở trạng thái `calling`.
-   * Cần đặt timer tự động hủy sau 30-45 giây không có phản hồi và tạo bản ghi "Cuộc gọi nhỡ" trong danh sách thông báo.
+2. ~~**Chưa Có Xử Lý Timeout Cuộc Gọi (Missed Call / Cuộc gọi nhỡ)**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.3):**
+   * Server `realtimeService.js` duy trì `pendingCalls` Map với timer **40 giây** đồng bộ với client fallback timer.
+   * Khi hết 40s không phản hồi: phát `call_missed` cho cả 2 phía, tạo `Notification` (`type: 'missed_call'`) + push realtime `new_notification`, đồng thời lưu tin nhắn hệ thống (`messageType: 'system'`) vào lịch sử chat.
+   * Giao diện Header hiển thị thông báo cuộc gọi nhỡ (bấm vào mở thẳng khung chat với người gọi).
 
-3. **Chưa Có Tính Năng Chia Sẻ Màn Hình (Screen Sharing)**:
-   * Chưa có nút Screen Share cho phép người dùng chia sẻ màn hình máy tính trong lúc gọi video.
+3. ~~**Chưa Có Tính Năng Chia Sẻ Màn Hình (Screen Sharing)**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.4):**
+   * Sử dụng `navigator.mediaDevices.getDisplayMedia()` + `RTCRtpSender.replaceTrack()` chuyển đổi mượt giữa Camera và Màn hình **không ngắt kết nối P2P**.
+   * Bắt sự kiện `screenTrack.onended` để tự khôi phục Camera khi người dùng bấm "Stop sharing" trên thanh trình duyệt.
+   * Signaling `screen_share_started` / `screen_share_stopped` giúp giao diện người xem tự bật chế độ `object-fit: contain` và hiện badge *"Đang chia sẻ màn hình"*.
 
 4. **Quản Lý Băng Thông & Tự Động Điều Chỉnh Chất Lượng (Adaptive Bitrate)**:
    * Khi đường truyền mạng yếu, cuộc gọi dễ bị giật giật hoặc mất kết nối mà chưa có cơ chế giảm resolution video hoặc chuyển tự động sang Audio-only mode.

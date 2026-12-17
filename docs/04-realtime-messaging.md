@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-10-08  
+> **Cập nhật gần nhất**: 2026-12-17  
 
 ---
 
@@ -71,12 +71,14 @@ graph TD
    * **Rủi ro**: Khi triển khai nhiều instance Backend (dùng Load Balancer / Kubernetes), các Socket Client thuộc các server khác nhau sẽ **KHÔNG THỂ** gửi tin nhắn realtime cho nhau.
    * **Giải pháp Senior**: Cần bắt buộc cài đặt **`@socket.io/redis-adapter`** và chuyển Presence State sang **Redis Pub/Sub & Redis Hashes**.
 
-2. **Chưa Hỗ Trợ Đính Kèm File / Ảnh Trong Chat**:
-   * Tin nhắn hiện tại chỉ chứa văn bản `content: String`.
-   * Chưa hỗ trợ gửi ảnh, file tài liệu (PDF, DOCX), tin nhắn thoại (Voice message).
+2. ~~**Chưa Hỗ Trợ Đính Kèm File / Ảnh Trong Chat**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.1):**
+   * Schema `Message` bổ sung `attachments: [{ url, type, name, size, mimeType }]` và `messageType: 'text' | 'media' | 'system'`.
+   * Endpoint `POST /api/uploads/chat` hỗ trợ upload tối đa 5 tệp (≤ 10MB/tệp: ảnh + PDF/Word/Excel/PPT/TXT/ZIP), ảnh đi qua **Sightengine AI Moderation** trước khi lưu Cloudinary.
+   * UI MessagePage hỗ trợ preview trước khi gửi, Lightbox phóng to ảnh, thẻ tải file đính kèm, và tích hợp `EmojiPickerButton`.
 
-3. **Chưa Có Typing Indicator (Đang nhập tin nhắn...)**:
-   * Thiếu sự kiện `typing` / `stop_typing` để người dùng biết người kia đang gõ phản hồi.
+3. ~~**Chưa Có Typing Indicator (Đang nhập tin nhắn...)**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.2):**
+   * Socket events `typing` / `stop_typing` → `user_typing` / `user_stop_typing` kèm tự hủy khi ngắt kết nối (`disconnect`) và safety timeout 5s phía client.
+   * Hiệu ứng bong bóng 3 chấm nảy chuẩn BChat + dòng *"Đang nhập tin nhắn..."* trên header hội thoại.
 
 4. **Chưa Có Mã Hóa Đầu Đọc (End-to-End Encryption - E2EE)**:
    * Tin nhắn lưu dạng plain text trong MongoDB. Cần cân nhắc mã hóa dữ liệu nhạy cảm ở mức database.

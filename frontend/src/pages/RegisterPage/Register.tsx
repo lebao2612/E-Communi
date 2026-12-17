@@ -1,4 +1,4 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import images from "../../assets/images/index";
 import api, { setAccessToken } from '../../api/axios';
@@ -45,13 +45,32 @@ const Register = () => {
     defaultInfo: any;
   } | null>(null);
 
-  // Hỗ trợ nhận redirect từ Login nếu tài khoản chưa kích hoạt
+  const autoResentEmailRef = useRef<string | null>(null);
+
+  // Hỗ trợ nhận redirect từ Login nếu tài khoản chưa kích hoạt -> tự động gửi mã OTP mới
   useEffect(() => {
-    if (location.state?.step === 'VERIFY_OTP' && location.state?.email) {
+    const redirectEmail = location.state?.email;
+    if (location.state?.step === 'VERIFY_OTP' && redirectEmail) {
       setStep('VERIFY_OTP');
-      setTargetEmail(location.state.email);
-      setCountdown(60);
-      setSuccessMessage('Vui lòng nhập mã OTP để kích hoạt tài khoản của bạn.');
+      setTargetEmail(redirectEmail);
+
+      if (autoResentEmailRef.current === redirectEmail) return;
+      autoResentEmailRef.current = redirectEmail;
+
+      setResendLoading(true);
+      setError(null);
+      api.post('/api/users/resend-verification-otp', { email: redirectEmail })
+        .then(() => {
+          setCountdown(60);
+          setSuccessMessage('Mã xác thực OTP mới đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.');
+        })
+        .catch((err: any) => {
+          setCountdown(0);
+          setError(err.response?.data?.error || 'Không thể tự động gửi mã OTP. Vui lòng bấm "Gửi lại mã ngay".');
+        })
+        .finally(() => {
+          setResendLoading(false);
+        });
     }
   }, [location.state]);
 

@@ -13,11 +13,13 @@ const {
     validateForgotPasswordBody,
     validateVerifyOtpBody,
     validateResetPasswordBody,
+    validateChangePasswordBody,
 } = require('../middleware/userValidation');
 
 router.get('/me', authMiddleware, userController.getMe);
 router.patch('/me', authMiddleware, validateUpdateUserBody, userController.updateUser);
 router.put('/update', authMiddleware, validateUpdateUserBody, userController.updateUser);
+router.patch('/change-password', authMiddleware, authLimiter, validateChangePasswordBody, userController.changePassword);
 
 // GET /api/users/
 router.get('/', userController.getAllUsers);

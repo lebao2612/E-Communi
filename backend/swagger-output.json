@@ -449,6 +449,19 @@
     "/api/users/google-complete": {
       "post": {
         "description": "",
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/users/verify-email": {
+      "post": {
+        "description": "",
         "parameters": [
           {
             "name": "body",
@@ -456,16 +469,10 @@
             "schema": {
               "type": "object",
               "properties": {
-                "googleSetupToken": {
+                "email": {
                   "example": "any"
                 },
-                "username": {
-                  "example": "any"
-                },
-                "fullname": {
-                  "example": "any"
-                },
-                "bio": {
+                "otp": {
                   "example": "any"
                 }
               }
@@ -473,8 +480,35 @@
           }
         ],
         "responses": {
-          "201": {
-            "description": "Created"
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/users/resend-verification-otp": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "email": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
           }
         },
         "tags": [
@@ -781,6 +815,9 @@
               "properties": {
                 "content": {
                   "example": "any"
+                },
+                "parentId": {
+                  "example": "any"
                 }
               }
             }
@@ -907,8 +944,31 @@
           }
         ],
         "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/uploads/multiple": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
           "200": {
             "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
           }
         },
         "tags": [

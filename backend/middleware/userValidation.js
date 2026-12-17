@@ -177,6 +177,39 @@ const validateResetPasswordBody = (req, res, next) => {
     next();
 };
 
+const validateChangePasswordBody = (req, res, next) => {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        return next(createHttpError('Vui lòng điền đầy đủ tất cả các trường', 400));
+    }
+
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || typeof confirmPassword !== 'string') {
+        return next(createHttpError('Dữ liệu mật khẩu không hợp lệ', 400));
+    }
+
+    if (newPassword.length < 6) {
+        return next(createHttpError('Mật khẩu mới phải có ít nhất 6 ký tự', 400));
+    }
+
+    if (newPassword !== confirmPassword) {
+        return next(createHttpError('Mật khẩu xác nhận không khớp', 400));
+    }
+
+    if (newPassword === currentPassword) {
+        return next(createHttpError('Mật khẩu mới không được trùng với mật khẩu hiện tại', 400));
+    }
+
+    req.validated = {
+        ...(req.validated || {}),
+        currentPassword,
+        newPassword,
+        confirmPassword,
+    };
+
+    next();
+};
+
 module.exports = {
     validateUsernameParam,
     validateRegisterBody,
@@ -187,4 +220,5 @@ module.exports = {
     validateForgotPasswordBody,
     validateVerifyOtpBody,
     validateResetPasswordBody,
+    validateChangePasswordBody,
 };

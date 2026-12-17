@@ -12,6 +12,10 @@ const Home = () => {
     const {
         allUsers,
         allPosts,
+        feedType,
+        setFeedType,
+        hasMore,
+        refreshFeed,
         user,
         handleProfileButtonClick,
         isModalOpen,
@@ -142,6 +146,37 @@ const Home = () => {
                                 onPostCreated={handlePostCreated}
                             />
 
+                            <div className="feedTabsBar">
+                                <div className="feedTabs">
+                                    <button
+                                        type="button"
+                                        className={`feedTabBtn ${feedType === 'all' ? 'active' : ''}`}
+                                        onClick={() => void setFeedType('all')}
+                                    >
+                                        <i className="fa-solid fa-compass"></i>
+                                        <span>Khám phá</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`feedTabBtn ${feedType === 'following' ? 'active' : ''}`}
+                                        onClick={() => void setFeedType('following')}
+                                    >
+                                        <i className="fa-solid fa-user-group"></i>
+                                        <span>Đang theo dõi</span>
+                                    </button>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="feedRefreshBtn"
+                                    onClick={() => void refreshFeed()}
+                                    disabled={isLoadingPosts}
+                                    title="Làm mới bảng tin"
+                                    aria-label="Làm mới bảng tin"
+                                >
+                                    <i className={`fa-solid fa-rotate-right ${isLoadingPosts ? 'fa-spin' : ''}`}></i>
+                                </button>
+                            </div>
+
                             <div className="newfeed">
                                 {
                                     allPosts.map((post, index) => {
@@ -156,7 +191,34 @@ const Home = () => {
                                         )
                                     })
                                 }
-                                {isLoadingPosts && <div style={{ color: 'white', textAlign: 'center', padding: '20px' }}>Loading...</div>}
+                                {!isLoadingPosts && allPosts.length === 0 && (
+                                    <div className="feedEmptyState">
+                                        <i className="fa-regular fa-newspaper"></i>
+                                        <h4>
+                                            {feedType === 'following'
+                                                ? 'Chưa có bài viết từ người bạn đang theo dõi'
+                                                : 'Chưa có bài viết nào'}
+                                        </h4>
+                                        <p>
+                                            {feedType === 'following'
+                                                ? 'Hãy theo dõi thêm bạn bè hoặc chuyển sang tab Khám phá để xem các bài viết mới nhất.'
+                                                : 'Hãy là người đầu tiên chia sẻ khoảnh khắc hôm nay!'}
+                                        </p>
+                                        {feedType === 'following' && (
+                                            <button
+                                                type="button"
+                                                className="exploreSwitchBtn"
+                                                onClick={() => void setFeedType('all')}
+                                            >
+                                                Chuyển sang Khám phá
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                {isLoadingPosts && <div className="feedStatusText">Đang tải bài viết...</div>}
+                                {!isLoadingPosts && !hasMore && allPosts.length > 0 && (
+                                    <div className="feedStatusText">Bạn đã xem hết bài viết ✨</div>
+                                )}
 
                             </div>
                         </div>

@@ -1,8 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Post as PostType } from '../../types/post';
 import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
 import { formatTimeAgo } from '../../utils/dateUtils';
+import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
@@ -127,6 +128,7 @@ const ReplyInput: React.FC<ReplyInputProps> = ({
 }) => {
     const [replyContent, setReplyContent] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const replyInputRef = useRef<HTMLInputElement>(null);
 
     const handleSubmit = async () => {
         if (!replyContent.trim() || isSubmitting) return;
@@ -144,6 +146,7 @@ const ReplyInput: React.FC<ReplyInputProps> = ({
             <img src={currentUserAvatar} alt='avatar' className='avaUser' />
             <div className='reply-input-wrapper'>
                 <input
+                    ref={replyInputRef}
                     type='text'
                     placeholder={'Reply to @' + (parentComment.user?.username || '') + '...'}
                     className='inputComment reply-input'
@@ -158,6 +161,13 @@ const ReplyInput: React.FC<ReplyInputProps> = ({
                     autoFocus
                 />
                 <div className='reply-input-actions'>
+                    <EmojiPickerButton
+                        placement='top-right'
+                        ariaLabel='Chèn emoji vào câu trả lời'
+                        onSelect={(emoji) =>
+                            insertEmojiAtCursor(replyInputRef.current, replyContent, emoji, setReplyContent)
+                        }
+                    />
                     <button className='cancel-btn' onClick={onCancel}>Cancel</button>
                     <button
                         className='sendButton reply-submit-btn'
@@ -183,8 +193,27 @@ const Post: React.FC<PostProps> = ({
     const [comments, setComments] = useState<Comment[]>([]);
     const [showComments, setShowComments] = useState(false);
     const [commentInput, setCommentInput] = useState('');
+    const commentInputRef = useRef<HTMLInputElement>(null);
     const [isLoadingComments, setIsLoadingComments] = useState(false);
     const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+    const postImages = post.images?.length ? post.images : (post.image ? [post.image] : []);
+
+    useEffect(() => {
+        if (lightboxIndex === null) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setLightboxIndex(null);
+            } else if (e.key === 'ArrowRight' && postImages.length > 1) {
+                setLightboxIndex(prev => prev !== null ? (prev + 1) % postImages.length : null);
+            } else if (e.key === 'ArrowLeft' && postImages.length > 1) {
+                setLightboxIndex(prev => prev !== null ? (prev - 1 + postImages.length) % postImages.length : null);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [lightboxIndex, postImages.length]);
 
     const handleLikeClick = async () => {
         setIsLiked(!isLiked);
@@ -286,48 +315,70 @@ const Post: React.FC<PostProps> = ({
             });
     };
 
-    const renderPostImages = (postImages: string[]) => {
-        if (!postImages || postImages.length === 0) return null;
-        if (postImages.length === 1) {
-            return <img src={postImages[0]} alt='Post' className='img_content' />;
+    const renderPostImages = (imagesList: string[]) => {
+        if (!imagesList || imagesList.length === 0) return null;
+        if (imagesList.length === 1) {
+            return (
+                <img
+                    src={imagesList[0]}
+                    alt='Post'
+                    className='img_content clickable-post-img'
+                    onClick={() => setLightboxIndex(0)}
+                />
+            );
         }
-        if (postImages.length === 2) {
+        if (imagesList.length === 2) {
             return (
                 <div className='post-images-grid-2'>
-                    <img src={postImages[0]} alt='Post 1' />
-                    <img src={postImages[1]} alt='Post 2' />
+                    <img src={imagesList[0]} alt='Post 1' onClick={() => setLightboxIndex(0)} />
+                    <img src={imagesList[1]} alt='Post 2' onClick={() => setLightboxIndex(1)} />
                 </div>
             );
         }
+        const remainingCount = imagesList.length - 3;
         return (
             <div className='post-images-grid-3'>
-                <img src={postImages[0]} alt='Post 1' />
+                <img src={imagesList[0]} alt='Post 1' onClick={() => setLightboxIndex(0)} />
                 <div className='side-images'>
-                    <img src={postImages[1]} alt='Post 2' />
-                    <img src={postImages[2]} alt='Post 3' />
+                    <img src={imagesList[1]} alt='Post 2' onClick={() => setLightboxIndex(1)} />
+                    {remainingCount > 0 ? (
+                        <div className='more-images-container' onClick={() => setLightboxIndex(2)}>
+                            <img src={imagesList[2]} alt='Post 3' />
+                            <div className='overlay'>+{remainingCount}</div>
+                        </div>
+                    ) : (
+                        <img src={imagesList[2]} alt='Post 3' onClick={() => setLightboxIndex(2)} />
+                    )}
                 </div>
             </div>
         );
     };
 
     return (
-        <div className='post' ref={lastPostElementRef}>
-            <div className='headerPost'>
-                <div className='avtPost'>
-                    <img src={post.user?.avatar} alt='Avatar' className='img_ava' />
-                </div>
-                <div className='inforPost'>
-                    <div className='namePost'>
-                        <p className='name'>{post.user?.fullname}</p>
-                        <p className='username'>@{post.user?.username}</p>
+        <div className='friendPost' ref={lastPostElementRef}>
+            <div className='ownerPost'>
+                <img src={post.user?.avatar} alt='ownerAva' className='ownerAva' />
+                <div className='ownerInfo'>
+                    <p className='ownerTag'>@{post.user?.username}</p>
+                    <div className='ownerMeta'>
+                        <p className='ownerName'>{post.user?.fullname}</p>
+                        <span className='postDate'>
+                            {post.createdAt ? formatTimeAgo(post.createdAt) : ''}
+                        </span>
+                        <span className='privacyIcon'>
+                            {post.privacy === 'public' ? (
+                                <i className='fa-solid fa-globe' title='Public'></i>
+                            ) : (
+                                <i className='fa-solid fa-users' title='Followers'></i>
+                            )}
+                        </span>
                     </div>
-                    <p className='timePost'>{formatTimeAgo(post.createdAt)}</p>
                 </div>
             </div>
 
             <div className='contentPost'>
                 <p className='des_content'> {post.content} </p>
-                {renderPostImages(post.images || (post.image ? [post.image] : []))}
+                {renderPostImages(postImages)}
             </div>
 
             <div className='interactPost'>
@@ -370,6 +421,7 @@ const Post: React.FC<PostProps> = ({
             <div className='writeComment'>
                 <img src={currentUserAvatar} alt='avatar' className='avaUser' />
                 <input
+                    ref={commentInputRef}
                     type='text'
                     placeholder='Write your comment...'
                     className='inputComment'
@@ -379,8 +431,79 @@ const Post: React.FC<PostProps> = ({
                         if (e.key === 'Enter') handleCommentSubmit();
                     }}
                 />
+                <EmojiPickerButton
+                    placement='top-right'
+                    ariaLabel='Chèn emoji vào bình luận'
+                    onSelect={(emoji) =>
+                        insertEmojiAtCursor(commentInputRef.current, commentInput, emoji, setCommentInput)
+                    }
+                />
                 <i className='fa-regular fa-paper-plane sendButton' onClick={handleCommentSubmit}></i>
             </div>
+
+            {lightboxIndex !== null && postImages.length > 0 && (
+                <div className='post-lightbox-overlay' onClick={() => setLightboxIndex(null)}>
+                    <div className='post-lightbox-topbar' onClick={e => e.stopPropagation()}>
+                        <span className='lightbox-counter'>
+                            {lightboxIndex + 1} / {postImages.length}
+                        </span>
+                        <button
+                            type='button'
+                            className='lightbox-close-btn'
+                            aria-label='Đóng xem ảnh'
+                            onClick={() => setLightboxIndex(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
+
+                    <div className='post-lightbox-stage' onClick={e => e.stopPropagation()}>
+                        {postImages.length > 1 && (
+                            <button
+                                type='button'
+                                className='lightbox-nav-btn prev'
+                                aria-label='Ảnh trước'
+                                onClick={() =>
+                                    setLightboxIndex((lightboxIndex - 1 + postImages.length) % postImages.length)
+                                }
+                            >
+                                ‹
+                            </button>
+                        )}
+
+                        <img
+                            src={postImages[lightboxIndex]}
+                            alt={`Ảnh ${lightboxIndex + 1}`}
+                            className='lightbox-main-img'
+                        />
+
+                        {postImages.length > 1 && (
+                            <button
+                                type='button'
+                                className='lightbox-nav-btn next'
+                                aria-label='Ảnh tiếp theo'
+                                onClick={() => setLightboxIndex((lightboxIndex + 1) % postImages.length)}
+                            >
+                                ›
+                            </button>
+                        )}
+                    </div>
+
+                    {postImages.length > 1 && (
+                        <div className='post-lightbox-thumbs' onClick={e => e.stopPropagation()}>
+                            {postImages.map((imgUrl, idx) => (
+                                <img
+                                    key={`${imgUrl}-${idx}`}
+                                    src={imgUrl}
+                                    alt={`Thumbnail ${idx + 1}`}
+                                    className={idx === lightboxIndex ? 'thumb active' : 'thumb'}
+                                    onClick={() => setLightboxIndex(idx)}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

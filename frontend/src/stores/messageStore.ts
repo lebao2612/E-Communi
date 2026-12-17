@@ -10,6 +10,7 @@ interface MessageStoreState {
   hasMoreByFriendId: Record<string, boolean>;
   loadingOlderByFriendId: Record<string, boolean>;
   unreadCountByFriendId: Record<string, number>;
+  typingByFriendId: Record<string, boolean>;
   inputText: string;
   friendSearch: string;
   setAllUsers: (users: User[]) => void;
@@ -24,6 +25,7 @@ interface MessageStoreState {
   resetUnreadCount: (friendId: string) => void;
   setUnreadCountByFriendId: (data: Record<string, number>) => void;
   resetAllUnreadCounts: () => void;
+  setFriendTyping: (friendId: string, isTyping: boolean) => void;
 }
 
 export const useMessageStore = create<MessageStoreState>((set) => ({
@@ -34,6 +36,7 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
   hasMoreByFriendId: {},
   loadingOlderByFriendId: {},
   unreadCountByFriendId: {},
+  typingByFriendId: {},
   inputText: '',
   friendSearch: '',
 
@@ -66,12 +69,18 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
     })),
 
   appendMessage: (friendId, message) =>
-    set((state) => ({
-      messagesByFriendId: {
-        ...state.messagesByFriendId,
-        [friendId]: [...(state.messagesByFriendId[friendId] || []), message],
-      },
-    })),
+    set((state) => {
+      const existing = state.messagesByFriendId[friendId] || [];
+      if (message._id && existing.some((m) => m._id === message._id)) {
+        return state;
+      }
+      return {
+        messagesByFriendId: {
+          ...state.messagesByFriendId,
+          [friendId]: [...existing, message],
+        },
+      };
+    }),
 
   prependOlderMessages: (friendId, olderMessages, nextCursor, hasMore) =>
     set((state) => ({
@@ -118,4 +127,12 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
 
   resetAllUnreadCounts: () =>
     set({ unreadCountByFriendId: {} }),
+
+  setFriendTyping: (friendId, isTyping) =>
+    set((state) => ({
+      typingByFriendId: {
+        ...state.typingByFriendId,
+        [friendId]: isTyping,
+      },
+    })),
 }));

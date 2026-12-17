@@ -25,7 +25,8 @@ exports.upPost = asyncHandler(async (req, res) => {
 exports.getNewsFeed = asyncHandler(async (req, res) => {
     const result = await postService.getNewsFeedForUser({
         userId: req.validated.userId,
-        page: req.validated.page,
+        cursor: req.validated.cursor,
+        feed: req.validated.feed,
         limit: req.validated.limit,
     });
     res.status(200).json(result);

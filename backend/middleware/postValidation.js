@@ -25,6 +25,30 @@ const validateGetNewsFeedQuery = (req, res, next) => {
         return next(createHttpError('limit must be a positive integer and <= 50', 400));
     }
 
+    const feed = req.query.feed ? String(req.query.feed).trim().toLowerCase() : 'all';
+    if (!['all', 'following'].includes(feed)) {
+        return next(createHttpError('feed must be "all" or "following"', 400));
+    }
+
+    let cursor = null;
+    if (req.query.cursor !== undefined && String(req.query.cursor).trim() !== '') {
+        const rawCursor = String(req.query.cursor).trim();
+        const separatorIdx = rawCursor.lastIndexOf('_');
+        if (separatorIdx <= 0) {
+            return next(createHttpError('Invalid cursor format', 400));
+        }
+
+        const datePart = rawCursor.slice(0, separatorIdx);
+        const idPart = rawCursor.slice(separatorIdx + 1);
+        const parsedDate = new Date(datePart);
+
+        if (Number.isNaN(parsedDate.getTime()) || !mongoose.Types.ObjectId.isValid(idPart)) {
+            return next(createHttpError('Invalid cursor value', 400));
+        }
+
+        cursor = rawCursor;
+    }
+
     const userId = req.query.userId || req.userId;
     if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
         return next(createHttpError('Invalid userId', 400));
@@ -34,6 +58,8 @@ const validateGetNewsFeedQuery = (req, res, next) => {
         ...(req.validated || {}),
         page,
         limit,
+        feed,
+        cursor,
         userId,
     };
 

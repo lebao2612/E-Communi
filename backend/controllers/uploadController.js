@@ -29,7 +29,25 @@ const uploadMultipleImages = asyncHandler(async (req, res) => {
     });
 });
 
+const uploadChatAttachments = asyncHandler(async (req, res) => {
+    const files = req.files;
+
+    if (!files || files.length === 0) {
+        return res.status(400).json({ message: 'No files uploaded' });
+    }
+
+    const attachments = await Promise.all(
+        files.map((file) => uploadService.uploadChatFile({ file, userId: req.userId }))
+    );
+
+    res.status(200).json({
+        message: 'Chat attachments uploaded successfully',
+        attachments,
+    });
+});
+
 module.exports = {
     uploadImage,
     uploadMultipleImages,
+    uploadChatAttachments,
 };

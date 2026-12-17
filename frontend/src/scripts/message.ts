@@ -1,14 +1,24 @@
-import { useRef, useEffect, ChangeEvent, useMemo, useCallback, UIEvent } from 'react';
+import { useRef, useEffect, useState, ChangeEvent, useMemo, useCallback, UIEvent } from 'react';
 import { useParams } from "react-router-dom";
 import api from "../api/axios";
 import { User } from '../types/user';
-import { Message } from '../types/message';
+import { Message, MessageAttachment } from '../types/message';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useMessageStore } from '../stores/messageStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
 
 const PAGE_SIZE = 20;
+const MAX_CHAT_FILES = 5;
+const MAX_CHAT_FILE_SIZE = 10 * 1024 * 1024; // 10MB for images/docs
+const MAX_CHAT_VIDEO_SIZE = 25 * 1024 * 1024; // 25MB for video
+
+export interface PendingChatFile {
+    file: File;
+    isImage: boolean;
+    isVideo: boolean;
+    previewUrl?: string;
+}
 
 export const useMessageLogic = () => {
     const navigate = useNavigate();
@@ -23,6 +33,7 @@ export const useMessageLogic = () => {
     const messagesByFriendId = useMessageStore((state) => state.messagesByFriendId);
     const hasMoreByFriendId = useMessageStore((state) => state.hasMoreByFriendId);
     const loadingOlderByFriendId = useMessageStore((state) => state.loadingOlderByFriendId);
+    const typingByFriendId = useMessageStore((state) => state.typingByFriendId);
     const inputText = useMessageStore((state) => state.inputText);
     const friendSearch = useMessageStore((state) => state.friendSearch);
     const setAllUsers = useMessageStore((state) => state.setAllUsers);
@@ -34,6 +45,7 @@ export const useMessageLogic = () => {
     const prependOlderMessages = useMessageStore((state) => state.prependOlderMessages);
     const setLoadingOlder = useMessageStore((state) => state.setLoadingOlder);
     const resetUnreadCount = useMessageStore((state) => state.resetUnreadCount);
+    const setFriendTyping = useMessageStore((state) => state.setFriendTyping);
 
     const chatEndRef = useRef<HTMLDivElement | null>(null);
     const chatContainerRef = useRef<HTMLDivElement | null>(null);
@@ -41,6 +53,15 @@ export const useMessageLogic = () => {
     const activeFriendIdRef = useRef<string | null>(null);
     const shouldAutoScrollRef = useRef(false);
     const scrollBehaviorRef = useRef<'auto' | 'smooth'>('smooth');
+
+    const [pendingFiles, setPendingFiles] = useState<PendingChatFile[]>([]);
+    const [isUploadingFiles, setIsUploadingFiles] = useState(false);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+
+    const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const lastTypingEmitRef = useRef<number>(0);
+    const isCurrentlyTypingRef = useRef<boolean>(false);
+    const remoteTypingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
     const userChoosen = useMemo(
         () => allUsers.find((user) => user._id === selectedFriendId),
@@ -52,6 +73,45 @@ export const useMessageLogic = () => {
     );
     const isLoadingOlderMessages = selectedFriendId ? Boolean(loadingOlderByFriendId[selectedFriendId]) : false;
     const hasMoreMessages = selectedFriendId ? (hasMoreByFriendId[selectedFriendId] ?? true) : true;
+    const isFriendTyping = selectedFriendId ? Boolean(typingByFriendId[selectedFriendId]) : false;
+
+    const emitStopTyping = useCallback((targetFriendId?: string | null) => {
+        const receiverId = targetFriendId ?? activeFriendIdRef.current;
+        if (typingStopTimerRef.current) {
+            clearTimeout(typingStopTimerRef.current);
+            typingStopTimerRef.current = null;
+        }
+        if (isCurrentlyTypingRef.current && socket && receiverId) {
+            socket.emit('stop_typing', { receiverId });
+        }
+        isCurrentlyTypingRef.current = false;
+    }, [socket]);
+
+    const handleInputTextChange = useCallback((nextText: string) => {
+        setInputText(nextText);
+
+        const receiverId = activeFriendIdRef.current;
+        if (!socket || !receiverId) return;
+
+        if (!nextText.trim()) {
+            emitStopTyping(receiverId);
+            return;
+        }
+
+        const now = Date.now();
+        if (!isCurrentlyTypingRef.current || now - lastTypingEmitRef.current > 1500) {
+            socket.emit('typing', { receiverId });
+            isCurrentlyTypingRef.current = true;
+            lastTypingEmitRef.current = now;
+        }
+
+        if (typingStopTimerRef.current) {
+            clearTimeout(typingStopTimerRef.current);
+        }
+        typingStopTimerRef.current = setTimeout(() => {
+            emitStopTyping(receiverId);
+        }, 2500);
+    }, [socket, setInputText, emitStopTyping]);
 
     const scrollToBottom = useCallback((smooth = true) => {
         const container = chatContainerRef.current;
@@ -183,14 +243,48 @@ export const useMessageLogic = () => {
                 shouldAutoScrollRef.current = true;
                 scrollBehaviorRef.current = 'smooth';
             }
+            if (message.user1) {
+                setFriendTyping(message.user1, false);
+            }
+        };
+
+        const handleUserTyping = (data: { senderId?: string }) => {
+            const senderId = data?.senderId;
+            if (!senderId) return;
+            setFriendTyping(senderId, true);
+
+            if (remoteTypingTimersRef.current[senderId]) {
+                clearTimeout(remoteTypingTimersRef.current[senderId]);
+            }
+            // Safety fallback: auto-clear after 5s if stop_typing packet is lost
+            remoteTypingTimersRef.current[senderId] = setTimeout(() => {
+                setFriendTyping(senderId, false);
+                delete remoteTypingTimersRef.current[senderId];
+            }, 5000);
+        };
+
+        const handleUserStopTyping = (data: { senderId?: string }) => {
+            const senderId = data?.senderId;
+            if (!senderId) return;
+            if (remoteTypingTimersRef.current[senderId]) {
+                clearTimeout(remoteTypingTimersRef.current[senderId]);
+                delete remoteTypingTimersRef.current[senderId];
+            }
+            setFriendTyping(senderId, false);
         };
 
         socket.on("receiveMessage", handleReceiveMessage);
+        socket.on("user_typing", handleUserTyping);
+        socket.on("user_stop_typing", handleUserStopTyping);
 
         return () => {
             socket.off("receiveMessage", handleReceiveMessage);
+            socket.off("user_typing", handleUserTyping);
+            socket.off("user_stop_typing", handleUserStopTyping);
+            Object.values(remoteTypingTimersRef.current).forEach(clearTimeout);
+            remoteTypingTimersRef.current = {};
         };
-    }, [currentUser, socket]);
+    }, [currentUser, socket, setFriendTyping]);
 
     // 📥 Fetch all users
     useEffect(() => {
@@ -225,6 +319,9 @@ export const useMessageLogic = () => {
 
 
     const handleChooseFriend = (friend: User) => {
+        if (activeFriendIdRef.current && activeFriendIdRef.current !== friend._id) {
+            emitStopTyping(activeFriendIdRef.current);
+        }
         window.history.pushState({}, "", `/message/${friend._id}`);
         shouldAutoScrollRef.current = true;
         scrollBehaviorRef.current = 'auto';
@@ -232,33 +329,120 @@ export const useMessageLogic = () => {
         fetchMessages(friend._id);
     };
 
-    const handleSendMessage = () => {
-        if (!inputText.trim() || !userChoosen || !currentUser) return;
+    const handleFileSelect = useCallback((files: FileList | null) => {
+        if (!files || files.length === 0) return;
+        setUploadError(null);
+
+        const incoming = Array.from(files);
+        const remainingSlots = MAX_CHAT_FILES - pendingFiles.length;
+        if (remainingSlots <= 0) {
+            setUploadError(`Chỉ có thể đính kèm tối đa ${MAX_CHAT_FILES} tệp mỗi tin nhắn.`);
+            return;
+        }
+
+        const accepted: PendingChatFile[] = [];
+        for (const file of incoming.slice(0, remainingSlots)) {
+            const isImage = file.type.startsWith('image/');
+            const isVideo = file.type.startsWith('video/');
+            const maxAllowed = isVideo ? MAX_CHAT_VIDEO_SIZE : MAX_CHAT_FILE_SIZE;
+            if (file.size > maxAllowed) {
+                setUploadError(
+                    isVideo
+                        ? `Video "${file.name}" vượt quá giới hạn 25MB.`
+                        : `Tệp "${file.name}" vượt quá giới hạn 10MB.`
+                );
+                continue;
+            }
+            accepted.push({
+                file,
+                isImage,
+                isVideo,
+                previewUrl: isImage || isVideo ? URL.createObjectURL(file) : undefined,
+            });
+        }
+
+        if (accepted.length > 0) {
+            setPendingFiles(prev => [...prev, ...accepted]);
+        }
+    }, [pendingFiles.length]);
+
+    const handleRemovePendingFile = useCallback((index: number) => {
+        setPendingFiles(prev => {
+            const target = prev[index];
+            if (target?.previewUrl) {
+                URL.revokeObjectURL(target.previewUrl);
+            }
+            return prev.filter((_, i) => i !== index);
+        });
+        setUploadError(null);
+    }, []);
+
+    const clearPendingFiles = useCallback(() => {
+        setPendingFiles(prev => {
+            prev.forEach(item => {
+                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+            });
+            return [];
+        });
+        setUploadError(null);
+    }, []);
+
+    const handleSendMessage = async () => {
+        if ((!inputText.trim() && pendingFiles.length === 0) || !userChoosen || !currentUser || isUploadingFiles) {
+            return;
+        }
+
+        setUploadError(null);
+        let uploadedAttachments: MessageAttachment[] = [];
+
+        if (pendingFiles.length > 0) {
+            setIsUploadingFiles(true);
+            try {
+                const formData = new FormData();
+                pendingFiles.forEach(item => {
+                    formData.append('files', item.file);
+                });
+                const uploadRes = await api.post('/api/uploads/chat', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                uploadedAttachments = uploadRes.data.attachments || [];
+            } catch (err: any) {
+                setUploadError(err?.response?.data?.error || err?.response?.data?.message || 'Tải tệp lên thất bại. Vui lòng thử lại.');
+                setIsUploadingFiles(false);
+                return;
+            }
+        }
 
         const newMessage: Message = {
             user1: currentUser._id,
             user2: userChoosen._id,
             content: inputText.trim(),
+            attachments: uploadedAttachments,
+            messageType: uploadedAttachments.length > 0 ? 'media' : 'text',
         };
 
-        // Gửi lên server
-        api.post('/api/messages/send', newMessage)
-            .then(res => {
-                const savedMessage = res.data.data;
-                appendMessage(userChoosen._id, savedMessage);
+        try {
+            const res = await api.post('/api/messages/send', newMessage);
+            const savedMessage = res.data.data;
+            appendMessage(userChoosen._id, savedMessage);
 
-                // Gửi socket tới người nhận
-                if (socket) {
-                    socket.emit("sendMessage", {
-                        ...savedMessage,
-                        receiverId: userChoosen._id,
-                    });
-                }
+            if (socket) {
+                socket.emit("sendMessage", {
+                    ...savedMessage,
+                    receiverId: userChoosen._id,
+                });
+            }
 
-                setInputText('');
-                shouldAutoScrollRef.current = true;
-                scrollBehaviorRef.current = 'smooth';
-            });
+            setInputText('');
+            emitStopTyping(userChoosen._id);
+            clearPendingFiles();
+            shouldAutoScrollRef.current = true;
+            scrollBehaviorRef.current = 'smooth';
+        } catch (err: any) {
+            setUploadError(err?.response?.data?.error || 'Gửi tin nhắn thất bại. Vui lòng thử lại.');
+        } finally {
+            setIsUploadingFiles(false);
+        }
     };
 
     const handleSearchFriend = (e: ChangeEvent<HTMLInputElement>) => {
@@ -303,6 +487,13 @@ export const useMessageLogic = () => {
         handleChatScroll,
         filterFriends,
         chatContainerRef,
-        chatEndRef
+        chatEndRef,
+        pendingFiles,
+        isUploadingFiles,
+        uploadError,
+        handleFileSelect,
+        handleRemovePendingFile,
+        isFriendTyping,
+        handleInputTextChange,
     };
 };

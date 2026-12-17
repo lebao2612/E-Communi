@@ -6,6 +6,8 @@ const sendMessage = asyncHandler(async (req, res) => {
     user1: req.validated.user1,
     user2: req.validated.user2,
     content: req.validated.content,
+    attachments: req.validated.attachments,
+    messageType: req.validated.messageType,
   });
 
   res.status(201).json(result);

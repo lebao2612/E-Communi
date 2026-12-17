@@ -81,7 +81,9 @@ function Header() {
         }
         setIsNotifOpen(false);
 
-        if (notif.type === 'follow') {
+        if (notif.type === 'missed_call' && notif.sender?._id) {
+            navigate(`/message/${notif.sender._id}`);
+        } else if (notif.type === 'follow') {
             navigate(`/${notif.sender.username}`);
         } else if (notif.post) {
             const targetPostId = typeof notif.post === 'object' ? notif.post._id : notif.post;
@@ -97,6 +99,8 @@ function Header() {
                 return <i className="fa-solid fa-comment icon-comment"></i>;
             case 'follow':
                 return <i className="fa-solid fa-user-plus icon-follow"></i>;
+            case 'missed_call':
+                return <i className="fa-solid fa-phone-slash icon-like"></i>;
             default:
                 return <i className="fa-solid fa-bell icon-default"></i>;
         }
@@ -111,6 +115,8 @@ function Header() {
                 return <><strong>{senderName}</strong> đã bình luận về bài viết của bạn.</>;
             case 'follow':
                 return <><strong>{senderName}</strong> đã bắt đầu theo dõi bạn.</>;
+            case 'missed_call':
+                return <><strong>{senderName}</strong> đã gọi nhỡ cho bạn.</>;
             default:
                 return <><strong>{senderName}</strong> đã tương tác với bạn.</>;
         }

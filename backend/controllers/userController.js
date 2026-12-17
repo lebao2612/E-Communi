@@ -213,4 +213,22 @@ exports.resendVerificationOtp = asyncHandler(async (req, res) => {
   res.json(result);
 });
 
+// [PATCH] /api/users/change-password (Đổi mật khẩu trong Cài đặt - Task 4.2)
+exports.changePassword = asyncHandler(async (req, res) => {
+  const result = await authService.changePassword({
+    userId: req.userId,
+    currentPassword: req.validated.currentPassword,
+    newPassword: req.validated.newPassword,
+    confirmPassword: req.validated.confirmPassword,
+  });
+
+  // Cập nhật refreshToken mới vào httpOnly cookie (thu hồi phiên cũ trên thiết bị khác)
+  res.cookie('refreshToken', result.refreshToken, getRefreshTokenCookieOptions());
+
+  res.json({
+    message: result.message,
+    accessToken: result.accessToken,
+  });
+});
+
 

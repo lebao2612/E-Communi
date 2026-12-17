@@ -8,6 +8,28 @@ const allowedImageMimeTypes = new Set([
     'image/gif',
 ]);
 
+const allowedVideoMimeTypes = new Set([
+    'video/mp4',
+    'video/webm',
+    'video/quicktime',
+    'video/ogg',
+]);
+
+const allowedChatFileMimeTypes = new Set([
+    ...allowedImageMimeTypes,
+    ...allowedVideoMimeTypes,
+    'application/pdf',
+    'text/plain',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+]);
+
 const hasValidImageSignature = (buffer, mimetype) => {
     if (!buffer || buffer.length < 4) {
         return false;
@@ -71,10 +93,21 @@ const upload = multer({
     },
 });
 
-const uploadToCloudinary = (fileBuffer, folder = 'e-community') => {
+const chatUpload = multer({
+    storage: storage,
+    limits: { fileSize: 25 * 1024 * 1024 }, // Up to 25MB for video (images/docs validated <= 10MB)
+    fileFilter: (req, file, cb) => {
+        if (!allowedChatFileMimeTypes.has(file.mimetype)) {
+            return cb(new Error('Định dạng tệp không được hỗ trợ (hỗ trợ ảnh, video MP4/WebM/MOV, PDF, Word, Excel, PowerPoint, TXT, ZIP)'));
+        }
+        cb(null, true);
+    },
+});
+
+const uploadToCloudinary = (fileBuffer, folder = 'e-community', options = {}) => {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
-            { folder: folder },
+            { folder, ...options },
             (error, result) => {
                 if (error) {
                     return reject(error);
@@ -88,6 +121,9 @@ const uploadToCloudinary = (fileBuffer, folder = 'e-community') => {
 
 module.exports = {
     upload,
+    chatUpload,
+    allowedImageMimeTypes,
+    allowedVideoMimeTypes,
     uploadToCloudinary,
     hasValidImageSignature,
 };

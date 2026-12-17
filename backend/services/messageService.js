@@ -3,12 +3,13 @@ const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 
-const sendMessage = async ({ user1, user2, content }) => {
+const sendMessage = async ({ user1, user2, content = '', attachments = [], messageType = 'text' }) => {
     ensureObjectId(user1, 'user1');
     ensureObjectId(user2, 'user2');
 
     const normalizedContent = typeof content === 'string' ? content.trim() : '';
-    if (!normalizedContent) {
+    const normalizedAttachments = Array.isArray(attachments) ? attachments : [];
+    if (!normalizedContent && normalizedAttachments.length === 0) {
         throw createHttpError('Missing required fields', 400);
     }
 
@@ -16,6 +17,8 @@ const sendMessage = async ({ user1, user2, content }) => {
         user1,
         user2,
         content: normalizedContent,
+        attachments: normalizedAttachments,
+        messageType: messageType || (normalizedAttachments.length > 0 ? 'media' : 'text'),
     });
 
     return {

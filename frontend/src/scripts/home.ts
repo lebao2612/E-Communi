@@ -12,9 +12,12 @@ export const useHomeLogic = () => {
 
     const allUsers = useFeedStore((state) => state.allUsers);
     const allPosts = useFeedStore((state) => state.allPosts);
+    const feedType = useFeedStore((state) => state.feedType);
     const hasMore = useFeedStore((state) => state.hasMore);
     const isLoadingPosts = useFeedStore((state) => state.isLoadingPosts);
+    const hasLoadedOnce = useFeedStore((state) => state.hasLoadedOnce);
     const fetchSuggestedUsers = useFeedStore((state) => state.fetchSuggestedUsers);
+    const setFeedType = useFeedStore((state) => state.setFeedType);
     const fetchNextPage = useFeedStore((state) => state.fetchNextPage);
     const refreshFeed = useFeedStore((state) => state.refreshFeed);
 
@@ -44,12 +47,10 @@ export const useHomeLogic = () => {
 
     // Initial Load of Posts
     useEffect(() => {
-        if (user) {
-            if (allPosts.length === 0 && hasMore) {
-                void fetchPosts();
-            }
+        if (user && !hasLoadedOnce && !isLoadingPosts) {
+            void fetchPosts();
         }
-    }, [user, fetchPosts, hasMore, allPosts]);
+    }, [user, hasLoadedOnce, isLoadingPosts, fetchPosts]);
 
 
     const lastPostElementRef = useCallback((node: HTMLDivElement) => {
@@ -80,6 +81,10 @@ export const useHomeLogic = () => {
     return {
         allUsers,
         allPosts,
+        feedType,
+        setFeedType,
+        hasMore,
+        refreshFeed,
         user,
         postContent,
         setPostContent,

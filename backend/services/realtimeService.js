@@ -4,6 +4,9 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
 const VALID_CALL_TYPES = new Set(['audio', 'video']);
+const CALL_TIMEOUT_MS = 40000; // 40 seconds timeout for unanswered calls (Task 3.3)
+const Notification = require('../models/Notification');
+const Message = require('../models/Message');
 let ioInstance = null;
 
 const isValidObjectId = (value) => {
@@ -49,6 +52,64 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
 
     // Presence tracking: userId -> Set(socketId)
     const onlineUsers = new Map();
+
+    // Pending ringing calls tracking: `${callerId}_${receiverId}` -> { timeoutId, callerId, receiverId, type }
+    const pendingCalls = new Map();
+
+    const clearPendingCall = (callerId, receiverId) => {
+        const key = `${callerId}_${receiverId}`;
+        const existing = pendingCalls.get(key);
+        if (existing) {
+            clearTimeout(existing.timeoutId);
+            pendingCalls.delete(key);
+        }
+        return existing;
+    };
+
+    const handleMissedCallTimeout = async ({ callerId, receiverId, type }) => {
+        const key = `${callerId}_${receiverId}`;
+        pendingCalls.delete(key);
+
+        io.to(callerId).emit('call_missed', {
+            callerId,
+            receiverId,
+            type,
+            reason: 'timeout',
+        });
+        io.to(receiverId).emit('call_missed', {
+            callerId,
+            receiverId,
+            type,
+            reason: 'timeout',
+        });
+
+        try {
+            // 1. Create missed_call Notification for receiver
+            const notification = new Notification({
+                recipient: receiverId,
+                sender: callerId,
+                type: 'missed_call',
+            });
+            await notification.save();
+            await notification.populate('sender', 'username fullname avatar');
+            io.to(receiverId).emit('new_notification', notification);
+
+            // 2. Save a system message in chat history and push to both users
+            const label = type === 'video' ? '📹 Cuộc gọi video nhỡ' : '📞 Cuộc gọi thoại nhỡ';
+            const systemMsg = await Message.create({
+                user1: callerId,
+                user2: receiverId,
+                content: label,
+                messageType: 'system',
+            });
+            io.to(callerId).emit('receiveMessage', systemMsg);
+            io.to(receiverId).emit('receiveMessage', systemMsg);
+        } catch (err) {
+            console.error('⚠️ Failed to persist missed call notification/message:', err.message);
+        }
+
+        console.log(`⏱️ Call timed out (40s) from ${callerId} to ${receiverId}`);
+    };
 
     io.use((socket, next) => {
         const token = extractSocketToken(socket);
@@ -106,6 +167,23 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
             console.log(`📨 Message sent to ${receiverId}`);
         });
 
+        // Typing Indicator (Task 3.2)
+        socket.typingTargets = new Set();
+
+        socket.on('typing', (data) => {
+            const receiverId = data?.receiverId;
+            if (!isValidObjectId(receiverId) || receiverId === socket.userId) return;
+            socket.typingTargets.add(receiverId);
+            io.to(receiverId).emit('user_typing', { senderId: socket.userId });
+        });
+
+        socket.on('stop_typing', (data) => {
+            const receiverId = data?.receiverId;
+            if (!isValidObjectId(receiverId)) return;
+            socket.typingTargets.delete(receiverId);
+            io.to(receiverId).emit('user_stop_typing', { senderId: socket.userId });
+        });
+
         socket.on('request_call', (data) => {
             const receiverId = data?.receiverId;
             const type = data?.type;
@@ -131,6 +209,24 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
                 type,
                 callerId: socket.userId,
             };
+
+            // Reset any existing pending timeout for this caller-receiver pair
+            clearPendingCall(socket.userId, receiverId);
+            const timeoutId = setTimeout(() => {
+                void handleMissedCallTimeout({
+                    callerId: socket.userId,
+                    receiverId,
+                    type,
+                });
+            }, CALL_TIMEOUT_MS);
+
+            pendingCalls.set(`${socket.userId}_${receiverId}`, {
+                timeoutId,
+                callerId: socket.userId,
+                receiverId,
+                type,
+            });
+
             io.to(payload.receiverId).emit('incoming_call', payload);
             console.log(`📞 Call requested from ${payload.callerId} to ${payload.receiverId}`);
         });
@@ -141,6 +237,8 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
                 emitPayloadError(socket, 'accept_call', 'callerId is invalid');
                 return;
             }
+
+            clearPendingCall(callerId, socket.userId);
 
             const payload = {
                 ...data,
@@ -159,6 +257,8 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
                 return;
             }
 
+            clearPendingCall(callerId, socket.userId);
+
             const payload = {
                 ...data,
                 callerId,
@@ -176,12 +276,45 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
                 return;
             }
 
+            clearPendingCall(socket.userId, toUserId);
+            clearPendingCall(toUserId, socket.userId);
+
             io.to(toUserId).emit('call_ended', { by: socket.userId });
             console.log(`🛑 Call ended for ${toUserId}`);
         });
 
+        // Screen Sharing signaling (Task 3.4)
+        socket.on('screen_share_started', (data) => {
+            const toUserId = data?.toUserId;
+            if (!isValidObjectId(toUserId)) return;
+            io.to(toUserId).emit('partner_screen_share_started', { by: socket.userId });
+        });
+
+        socket.on('screen_share_stopped', (data) => {
+            const toUserId = data?.toUserId;
+            if (!isValidObjectId(toUserId)) return;
+            io.to(toUserId).emit('partner_screen_share_stopped', { by: socket.userId });
+        });
+
         socket.on('disconnect', () => {
             console.log('❌ User disconnected:', socket.id);
+
+            // Clear any active typing indicators for this socket
+            if (socket.typingTargets && socket.typingTargets.size > 0) {
+                socket.typingTargets.forEach((targetId) => {
+                    io.to(targetId).emit('user_stop_typing', { senderId: socket.userId });
+                });
+                socket.typingTargets.clear();
+            }
+
+            // Cancel any ringing calls initiated by this disconnected user
+            for (const [key, callInfo] of pendingCalls.entries()) {
+                if (callInfo.callerId === socket.userId) {
+                    clearTimeout(callInfo.timeoutId);
+                    pendingCalls.delete(key);
+                    io.to(callInfo.receiverId).emit('call_ended', { by: socket.userId });
+                }
+            }
 
             // Presence: Remove socket from user's active set
             const userSockets = onlineUsers.get(socket.userId);

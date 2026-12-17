@@ -12,24 +12,44 @@ interface WebRTCStoreState {
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   receivingCall: boolean;
+  isCalling: boolean;
   callerEnv: CallData | null;
   callAccepted: boolean;
+  activeCallType: 'audio' | 'video' | null;
   currentPartnerId: string | null;
+  callStatusMessage: string | null;
+  isMuted: boolean;
+  isCameraOff: boolean;
+  isScreenSharing: boolean;
+  isPartnerScreenSharing: boolean;
   setLocalStream: (stream: MediaStream | null) => void;
   setRemoteStream: (stream: MediaStream | null) => void;
   setIncomingCall: (callData: CallData) => void;
+  setOutgoingCall: (partnerId: string, type: 'audio' | 'video') => void;
   setCallAccepted: (accepted: boolean) => void;
   setCurrentPartnerId: (partnerId: string | null) => void;
-  resetCallState: () => void;
+  setCallStatusMessage: (msg: string | null) => void;
+  setIsMuted: (muted: boolean) => void;
+  setIsCameraOff: (cameraOff: boolean) => void;
+  setIsScreenSharing: (sharing: boolean) => void;
+  setIsPartnerScreenSharing: (sharing: boolean) => void;
+  resetCallState: (statusMessage?: string | null) => void;
 }
 
 export const useWebRTCStore = create<WebRTCStoreState>((set) => ({
   localStream: null,
   remoteStream: null,
   receivingCall: false,
+  isCalling: false,
   callerEnv: null,
   callAccepted: false,
+  activeCallType: null,
   currentPartnerId: null,
+  callStatusMessage: null,
+  isMuted: false,
+  isCameraOff: false,
+  isScreenSharing: false,
+  isPartnerScreenSharing: false,
 
   setLocalStream: (stream) => set({ localStream: stream }),
 
@@ -38,21 +58,55 @@ export const useWebRTCStore = create<WebRTCStoreState>((set) => ({
   setIncomingCall: (callData) =>
     set({
       receivingCall: true,
+      isCalling: false,
       callerEnv: callData,
+      activeCallType: callData.type,
       currentPartnerId: callData.callerId,
+      callStatusMessage: null,
     }),
 
-  setCallAccepted: (accepted) => set({ callAccepted: accepted }),
+  setOutgoingCall: (partnerId, type) =>
+    set({
+      isCalling: true,
+      receivingCall: false,
+      activeCallType: type,
+      currentPartnerId: partnerId,
+      callStatusMessage: null,
+    }),
+
+  setCallAccepted: (accepted) =>
+    set({
+      callAccepted: accepted,
+      isCalling: false,
+      receivingCall: false,
+    }),
 
   setCurrentPartnerId: (partnerId) => set({ currentPartnerId: partnerId }),
 
-  resetCallState: () =>
+  setCallStatusMessage: (msg) => set({ callStatusMessage: msg }),
+
+  setIsMuted: (muted) => set({ isMuted: muted }),
+
+  setIsCameraOff: (cameraOff) => set({ isCameraOff: cameraOff }),
+
+  setIsScreenSharing: (sharing) => set({ isScreenSharing: sharing }),
+
+  setIsPartnerScreenSharing: (sharing) => set({ isPartnerScreenSharing: sharing }),
+
+  resetCallState: (statusMessage = null) =>
     set({
       localStream: null,
       remoteStream: null,
       receivingCall: false,
+      isCalling: false,
       callerEnv: null,
       callAccepted: false,
+      activeCallType: null,
       currentPartnerId: null,
+      isMuted: false,
+      isCameraOff: false,
+      isScreenSharing: false,
+      isPartnerScreenSharing: false,
+      callStatusMessage: statusMessage,
     }),
 }));

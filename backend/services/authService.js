@@ -628,6 +628,57 @@ const resendVerificationOtp = async ({ email }) => {
     };
 };
 
+/**
+ * Đổi mật khẩu cho người dùng đang đăng nhập (Task 4.2)
+ */
+const changePassword = async ({ userId, currentPassword, newPassword, confirmPassword }) => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        throw createHttpError('Vui lòng điền đầy đủ tất cả các trường', 400);
+    }
+
+    if (newPassword.length < 6) {
+        throw createHttpError('Mật khẩu mới phải có ít nhất 6 ký tự', 400);
+    }
+
+    if (newPassword !== confirmPassword) {
+        throw createHttpError('Mật khẩu xác nhận không khớp', 400);
+    }
+
+    if (newPassword === currentPassword) {
+        throw createHttpError('Mật khẩu mới không được trùng với mật khẩu hiện tại', 400);
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+        throw createHttpError('Tài khoản không tồn tại', 404);
+    }
+
+    const isCurrentMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isCurrentMatch) {
+        if (user.authProvider === 'google') {
+            throw createHttpError(
+                'Tài khoản đăng nhập bằng Google chưa có mật khẩu riêng. Vui lòng dùng tính năng "Quên mật khẩu" để đặt mật khẩu mới.',
+                400
+            );
+        }
+        throw createHttpError('Mật khẩu hiện tại không chính xác', 400);
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const newAccessToken = generateAccessToken(user._id);
+    const newRefreshToken = generateRefreshToken(user._id);
+
+    user.password = hashedPassword;
+    user.refreshToken = newRefreshToken;
+    await user.save();
+
+    return {
+        message: 'Đổi mật khẩu thành công! Các phiên đăng nhập trên thiết bị khác đã được thu hồi.',
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
+    };
+};
+
 module.exports = {
     register,
     login,
@@ -640,4 +691,5 @@ module.exports = {
     googleCompleteRegistration,
     verifyEmailOtp,
     resendVerificationOtp,
+    changePassword,
 };

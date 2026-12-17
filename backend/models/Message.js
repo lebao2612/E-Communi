@@ -15,7 +15,21 @@ const messageSchema = new mongoose.Schema({
 
   content: {
     type: String,
-    required: true,
+    default: '',
+  },
+
+  attachments: [{
+    url: { type: String, required: true },
+    type: { type: String, enum: ['image', 'video', 'file'], required: true },
+    name: { type: String, default: '' },
+    size: { type: Number, default: 0 },
+    mimeType: { type: String, default: '' },
+  }],
+
+  messageType: {
+    type: String,
+    enum: ['text', 'media', 'system'],
+    default: 'text',
   },
 
   isRead: {

@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-10-08  
+> **Cập nhật gần nhất**: 2026-12-17  
 
 ---
 
@@ -29,12 +29,13 @@ graph TD
 ### 2.1 Backend Services & Data Schema
 
 * **Model Schema (`backend/models/Post.js`)**:
-  * `author` (ObjectId `User`, Required, Index): Người tạo bài viết.
+  * `user` (ObjectId `User`, Required, Index): Người tạo bài viết.
   * `content` (String, Required): Nội dung văn bản bài viết.
-  * `image` (String): URL hình ảnh đính kèm bài viết.
+  * `images` (`[String]`): Danh sách URL hình ảnh đính kèm bài viết (hỗ trợ Album nhiều ảnh).
+  * `privacy` (Enum: `'public' | 'followers'`, Default: `'public'`).
   * `likes` (Array of ObjectId `User`): Danh sách người dùng đã thả tim bài viết.
   * `comments` (Array of ObjectId `Comment`): Danh sách bình luận liên quan.
-  * `createdAt`, `updatedAt` (Timestamps).
+  * `createdAt` (Date).
 
 * **AI Content Moderation Service (`backend/services/contentModerationService.js`)**:
   * Kiểm duyệt ảnh tự động qua Sightengine API.
@@ -44,7 +45,7 @@ graph TD
 * **API Endpoints (`backend/routes/postRoutes.js`)**:
   | Method | Endpoint | Auth Required | Mô Tả |
   | :--- | :--- | :---: | :--- |
-  | `GET` | `/api/posts` | Yes | Lấy danh sách bài viết trên Newsfeed (phân trang page/limit). |
+  | `GET` | `/api/posts/feed` | Yes | Lấy Newsfeed hỗ trợ `feed=all\|following` và **Composite Cursor Pagination** (`cursor=<createdAt>_<_id>&limit=10`), trả về `{ data, nextCursor, hasMore }`. |
   | `POST` | `/api/posts` | Yes | Tạo bài viết mới (hỗ trợ multipart upload ảnh + kiểm duyệt AI). |
   | `GET` | `/api/posts/:id` | Yes | Lấy chi tiết 1 bài viết kèm danh sách comment & author. |
   | `PUT` | `/api/posts/:id` | Yes | Chỉnh sửa bài viết (chỉ tác giả có quyền). |
@@ -54,11 +55,12 @@ graph TD
 ### 2.2 Frontend Integration
 
 * **Feed Store (`frontend/src/stores/feedStore.ts`)**:
-  * Quản lý state danh sách bài viết, phân trang cursor/page.
-  * Cập nhật thời gian thực khi có ai thả tim hoặc xóa bài viết.
+  * Quản lý state danh sách bài viết, chế độ tab (`feedType: 'all' | 'following'`), phân trang **Composite Cursor** (`nextCursor`, `hasMore`), chống race condition khi chuyển tab nhanh.
+  * Cập nhật thời gian thực khi có ai thả tim, đăng bài mới hoặc bấm làm mới Feed.
 * **UI Components**:
-  * `CreatePostModal`: Modal tạo bài viết mượt mà với xem trước ảnh chọn, báo lỗi ngay lập tức nếu ảnh vi phạm tiêu chuẩn cộng đồng.
-  * `Post`: Card bài viết hỗ trợ xem ảnh phóng to, thả tim mượt mà, định dạng thời gian tương đối (`moment` / `date-fns`).
+  * `CreatePostModal`: Modal tạo bài viết mượt mà hỗ trợ chọn & upload **nhiều ảnh cùng lúc**, **Emoji Picker** chèn biểu tượng ngay vị trí con trỏ, báo lỗi ngay lập tức nếu ảnh vi phạm tiêu chuẩn cộng đồng.
+  * `Post`: Card bài viết hỗ trợ hiển thị **Album Grid (1 / 2 / 3+ ảnh kèm badge `+N`)**, bấm vào ảnh mở **Lightbox / Carousel** (lướt nút Prev/Next, phím mũi tên, ESC, dải thumbnail), **Emoji Picker** cho bình luận & trả lời bình luận con, thả tim mượt mà và bình luận lồng nhau.
+  * `EmojiPickerButton` (`frontend/src/components/EmojiPicker/`): Component dùng chung 0-dependency, hỗ trợ tìm kiếm tiếng Việt/Anh, lưu danh sách dùng gần đây (`localStorage`), Dark/Gold theme BChat.
 
 ---
 
@@ -67,30 +69,24 @@ graph TD
 > [!WARNING]
 > Các vấn đề kiến trúc cần nâng cấp để ứng dụng chịu tải tốt khi lượng bài viết lớn.
 
-1. **Thuật Toán Feed Hiện Tại Còn Đơn Giản (Unoptimized Timeline Feed)**:
-   * **Hiện trạng**: API `/api/posts` đang trả về toàn bộ bài viết mới nhất sắp xếp theo `createdAt: -1` mà chưa lọc theo danh sách người dùng được `following`.
-   * **Hạn chế**: Khi có hàng ngàn user đăng bài, feed sẽ bị loãng và không cá nhân hóa cho từng user.
-   * **Giải pháp Senior**: Cần triển khai Fan-out on Write hoặc Fan-out on Read (dựa trên Redis Timeline Cache) chỉ lấy bài viết từ người mình đã follow + gợi ý bài viết xu hướng.
+1. ~~**Thuật Toán Feed Hiện Tại Còn Đơn Giản**~~ ✅ **Đã triển khai Tab "Đang theo dõi" (`feed=following`) & "Khám phá" (`feed=all`)** tại `HomePage` kèm nút làm mới và trạng thái rỗng.
 
-2. **Chưa Hỗ Trợ Đa Phương Tiện Nâng Cao (Multiple Images & Video)**:
-   * Hiện tại mỗi bài viết chỉ hỗ trợ tối đa **1 ảnh duy nhất** (`image: String`).
-   * Chưa hỗ trợ đăng nhiều ảnh (Carousel/Grid layout), chưa hỗ trợ video / GIF.
+2. **Đa Phương Tiện Nâng Cao (Video / GIF)**:
+   * ~~Hiện tại mỗi bài viết chỉ hỗ trợ tối đa 1 ảnh duy nhất.~~ ✅ **Đã nâng cấp hỗ trợ Album nhiều ảnh (`images: [String]`, Grid + `+N` overlay + Lightbox Carousel).**
+   * Chưa hỗ trợ tải lên video / GIF.
 
 3. **Chưa Có Lọc Văn Bản Rác / Từ Cấm (Text Moderation)**:
    * Dịch vụ Moderation hiện mới chỉ kiểm duyệt hình ảnh qua Sightengine.
    * Văn bản bài viết chưa được kiểm duyệt các từ ngữ tục tĩu, vi phạm pháp luật hoặc spam link độc hại.
 
-4. **Vấn Đề Phân Trang (Offset Pagination Bottleneck)**:
-   * Hiện đang dùng `skip((page - 1) * limit).limit(limit)`.
-   * Khi số lượng bài viết lên đến hàng triệu bản ghi, lệnh `skip()` trong MongoDB sẽ rất chậm (O(N)).
-   * Cần chuyển sang **Cursor-Based Pagination** (`createdAt < lastSeenId`).
+4. ~~**Vấn Đề Phân Trang (Offset Pagination Bottleneck)**~~ ✅ **Đã nâng cấp lên Composite Cursor-Based Pagination (`createdAt` + `_id`)** kết hợp compound index `{ createdAt: -1, _id: -1 }` và `{ user: 1, createdAt: -1, _id: -1 }`, loại bỏ `skip()` và `countDocuments()`.
 
 ---
 
 ## 4. Kế Hoạch Cải Tiến & Roadmap (Senior Dev Recommendations)
 
-- [ ] **Task 1**: Chuyển API Feed sang Cursor-Based Pagination dùng `_id` / `createdAt` làm cursor.
-- [ ] **Task 2**: Triển khai thuật toán Personal Newsfeed (chỉ hiển thị bài viết của chính mình + những người mình follow).
-- [ ] **Task 3**: Mở rộng Post Model hỗ trợ mảng ảnh `images: [String]` và bố cục Grid trên Frontend.
+- [x] **Task 1 (Task 2.4)**: Chuyển API Feed sang **Composite Cursor-Based Pagination** (`createdAt` + `_id`) kèm compound index MongoDB.
+- [x] **Task 2 (Task 2.4)**: Triển khai Tab **Đang theo dõi (Following Feed)** và **Khám phá (Explore Feed)** trên HomePage.
+- [x] **Task 3 (Task 2.1)**: Mở rộng Post Model hỗ trợ mảng ảnh `images: [String]`, upload nhiều ảnh, bố cục Grid `+N` và Lightbox Carousel trên Frontend.
 - [ ] **Task 4**: Tích hợp thư viện lọc từ cấm văn bản (Bad-words filter / OpenAI Text Moderation API).
 - [ ] **Task 5**: Thêm tính năng Bookmark / Lưu bài viết yêu thích.

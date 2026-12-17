@@ -15,7 +15,7 @@ const parseLimit = (value, fallback = 20) => {
 };
 
 const validateSendMessageBody = (req, res, next) => {
-    const { user2, content } = req.body;
+    const { user2, content = '', attachments = [], messageType } = req.body;
 
     if (!req.userId || !mongoose.Types.ObjectId.isValid(req.userId)) {
         return next(createHttpError('Invalid user IDs', 400));
@@ -25,15 +25,49 @@ const validateSendMessageBody = (req, res, next) => {
         return next(createHttpError('Invalid user IDs', 400));
     }
 
-    if (typeof content !== 'string' || !content.trim()) {
+    if (typeof content !== 'string') {
+        return next(createHttpError('content must be a string', 400));
+    }
+
+    if (!Array.isArray(attachments)) {
+        return next(createHttpError('attachments must be an array', 400));
+    }
+
+    const sanitizedAttachments = [];
+    for (const item of attachments.slice(0, 5)) {
+        if (!item || typeof item.url !== 'string' || !item.url.trim()) {
+            return next(createHttpError('Invalid attachment URL', 400));
+        }
+        if (!['image', 'video', 'file'].includes(item.type)) {
+            return next(createHttpError('Attachment type must be image, video, or file', 400));
+        }
+        sanitizedAttachments.push({
+            url: item.url.trim(),
+            type: item.type,
+            name: typeof item.name === 'string' ? item.name.slice(0, 200) : '',
+            size: typeof item.size === 'number' && item.size >= 0 ? item.size : 0,
+            mimeType: typeof item.mimeType === 'string' ? item.mimeType.slice(0, 120) : '',
+        });
+    }
+
+    if (!content.trim() && sanitizedAttachments.length === 0) {
         return next(createHttpError('Missing required fields', 400));
     }
+
+    const validMessageTypes = ['text', 'media', 'system'];
+    const normalizedType = validMessageTypes.includes(messageType)
+        ? messageType
+        : sanitizedAttachments.length > 0
+            ? 'media'
+            : 'text';
 
     req.validated = {
         ...(req.validated || {}),
         user1: req.userId,
         user2,
         content,
+        attachments: sanitizedAttachments,
+        messageType: normalizedType,
     };
 
     next();

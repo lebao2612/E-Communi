@@ -106,12 +106,14 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       const isMessagePage = currentPath.startsWith('/message');
       const isActiveConversation = isMessagePage && selectedFriendId === conversationFriendId;
 
-      if (!isActiveConversation) {
+      if (!isActiveConversation && message.user1 !== currentUserId) {
         useMessageStore.getState().incrementUnreadCount(conversationFriendId);
       }
 
-      // Play notification sound regardless of which page user is on
-      playNotificationSound(0.3);
+      // Play notification sound only for messages from other users
+      if (message.user1 !== currentUserId) {
+        playNotificationSound(0.3);
+      }
     });
 
     activeSocket = socket;

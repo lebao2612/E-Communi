@@ -6,7 +6,7 @@
   "scripts": {
     "swagger:generate": "node swagger-generator.js",
     "predev": "npm run swagger:generate",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest --runInBand --forceExit",
     "start": "node server.js",
     "dev": "nodemon server.js"
   },
@@ -28,6 +28,7 @@
     "multer": "^2.0.2",
     "nodemailer": "^10.2.1",
     "peer": "^1.0.2",
+    "sharp": "^0.35.6",
     "socket.io": "^4.8.1",
     "swagger-autogen": "^2.23.7",
     "swagger-jsdoc": "^6.2.8",
@@ -35,6 +36,8 @@
     "twilio": "^5.8.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "jest": "^30.5.2",
+    "nodemon": "^3.1.10",
+    "supertest": "^7.3.2"
   }
 }

@@ -1,7 +1,7 @@
 import { User } from './user';
 import { Post } from './post';
 
-export type NotificationType = 'like' | 'comment' | 'follow';
+export type NotificationType = 'like' | 'comment' | 'follow' | 'missed_call';
 
 export interface AppNotification {
   _id: string;

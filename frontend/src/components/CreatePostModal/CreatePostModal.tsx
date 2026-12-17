@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import api from '../../api/axios';
 import { CreatePostModalProps } from './types';
+import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
 import './createPostModal.scss';
 
 const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user, onPostCreated }) => {
@@ -10,6 +11,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
     const [privacy, setPrivacy] = useState('public');
     const [isLoading, setIsLoading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     if (!isOpen) return null;
 
@@ -99,6 +101,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                 </div>
 
                 <textarea
+                    ref={textareaRef}
                     className="post-input"
                     placeholder={`What's on your mind, ${user?.fullname}?`}
                     value={content}
@@ -117,18 +120,27 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                 )}
 
                 <div className="modal-footer">
-                    <div className="upload-btn">
-                        <label htmlFor="image-upload">
-                            <i className="fa-regular fa-image"></i>
-                        </label>
-                        <input
-                            type="file"
-                            id="image-upload"
-                            multiple
-                            accept="image/*"
-                            style={{ display: 'none' }}
-                            onChange={handleImageChange}
-                            ref={fileInputRef}
+                    <div className="footer-tools">
+                        <div className="upload-btn">
+                            <label htmlFor="image-upload">
+                                <i className="fa-regular fa-image"></i>
+                            </label>
+                            <input
+                                type="file"
+                                id="image-upload"
+                                multiple
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={handleImageChange}
+                                ref={fileInputRef}
+                            />
+                        </div>
+                        <EmojiPickerButton
+                            placement="top-left"
+                            ariaLabel="Chèn emoji vào bài viết"
+                            onSelect={(emoji) =>
+                                insertEmojiAtCursor(textareaRef.current, content, emoji, setContent)
+                            }
                         />
                     </div>
                     <button

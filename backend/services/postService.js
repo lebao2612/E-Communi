@@ -30,54 +30,75 @@ const getAllPosts = async () => {
     };
 };
 
-const getNewsFeedForUser = async ({ userId, page = DEFAULT_PAGE, limit = DEFAULT_LIMIT }) => {
-    const skip = (page - 1) * limit;
+const encodeCursor = (post) => {
+    if (!post || !post.createdAt || !post._id) return null;
+    return `${new Date(post.createdAt).toISOString()}_${post._id.toString()}`;
+};
 
-    const currentUser = await User.findById(userId);
+const buildCursorFilter = (cursor) => {
+    if (!cursor) return null;
+    const separatorIdx = cursor.lastIndexOf('_');
+    if (separatorIdx <= 0) return null;
 
-    if (!currentUser) {
-        const query = { privacy: 'public' };
-        const [publicPosts, totalPublicPosts] = await Promise.all([
-            Post.find(query)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limit)
-                .populate('user', 'username fullname avatar'),
-            Post.countDocuments(query),
-        ]);
-
-        return {
-            message: 'Get public posts successfully',
-            data: publicPosts,
-            page,
-            totalPages: Math.ceil(totalPublicPosts / limit),
-        };
+    const cursorDate = new Date(cursor.slice(0, separatorIdx));
+    const cursorId = cursor.slice(separatorIdx + 1);
+    if (Number.isNaN(cursorDate.getTime()) || !mongoose.Types.ObjectId.isValid(cursorId)) {
+        return null;
     }
 
-    const followingIds = currentUser.following || [];
-
-    const query = {
+    const cursorObjectId = new mongoose.Types.ObjectId(cursorId);
+    return {
         $or: [
-            { user: { $in: followingIds } },
-            { user: new mongoose.Types.ObjectId(userId) },
-            { privacy: 'public', user: { $nin: followingIds } },
-        ]
+            { createdAt: { $lt: cursorDate } },
+            { createdAt: cursorDate, _id: { $lt: cursorObjectId } },
+        ],
     };
+};
 
-    const [posts, totalPosts] = await Promise.all([
-        Post.find(query)
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .populate('user', 'username fullname avatar'),
-        Post.countDocuments(query),
-    ]);
+const getNewsFeedForUser = async ({ userId, cursor = null, feed = 'all', limit = DEFAULT_LIMIT }) => {
+    const currentUser = await User.findById(userId).select('following');
+    const cursorFilter = buildCursorFilter(cursor);
+
+    let baseQuery;
+    if (!currentUser) {
+        baseQuery = { privacy: 'public' };
+    } else {
+        const followingIds = currentUser.following || [];
+        const userObjectId = new mongoose.Types.ObjectId(userId);
+
+        if (feed === 'following') {
+            baseQuery = {
+                user: { $in: [...followingIds, userObjectId] },
+            };
+        } else {
+            baseQuery = {
+                $or: [
+                    { user: { $in: followingIds } },
+                    { user: userObjectId },
+                    { privacy: 'public' },
+                ],
+            };
+        }
+    }
+
+    const finalQuery = cursorFilter ? { $and: [baseQuery, cursorFilter] } : baseQuery;
+
+    // Fetch limit + 1 to determine hasMore without running an expensive countDocuments()
+    const docs = await Post.find(finalQuery)
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(limit + 1)
+        .populate('user', 'username fullname avatar');
+
+    const hasMore = docs.length > limit;
+    const posts = hasMore ? docs.slice(0, limit) : docs;
+    const nextCursor = hasMore && posts.length > 0 ? encodeCursor(posts[posts.length - 1]) : null;
 
     return {
-        message: 'Get news feed successfully',
+        message: feed === 'following' ? 'Get following feed successfully' : 'Get news feed successfully',
+        feed,
         data: posts,
-        page,
-        totalPages: Math.ceil(totalPosts / limit),
+        nextCursor,
+        hasMore,
     };
 };
 

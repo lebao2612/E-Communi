@@ -1,6 +1,6 @@
 const multer = require('multer');
 
-const { upload, hasValidImageSignature } = require('./uploadMiddleware');
+const { upload, chatUpload, allowedImageMimeTypes, allowedVideoMimeTypes, hasValidImageSignature } = require('./uploadMiddleware');
 const { createHttpError } = require('../utils/errorHelpers');
 
 const uploadSingleImage = (req, res, next) => {
@@ -58,9 +58,57 @@ const validateUploadedImages = (req, res, next) => {
     next();
 };
 
+const uploadChatAttachments = (req, res, next) => {
+    chatUpload.array('files', 5)(req, res, (error) => {
+        if (!error) {
+            return next();
+        }
+
+        if (error instanceof multer.MulterError) {
+            return next(createHttpError(error.message, 400));
+        }
+
+        return next(createHttpError(error.message || 'Invalid chat upload payload', 400));
+    });
+};
+
+const validateChatAttachments = (req, res, next) => {
+    if (!req.files || req.files.length === 0) {
+        return next(createHttpError('No files uploaded', 400));
+    }
+
+    const MAX_IMAGE_OR_RAW_BYTES = 10 * 1024 * 1024;
+    const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+
+    for (const file of req.files) {
+        const isVideo = allowedVideoMimeTypes.has(file.mimetype);
+        const maxAllowed = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_OR_RAW_BYTES;
+        if (file.size > maxAllowed) {
+            return next(
+                createHttpError(
+                    isVideo
+                        ? 'Video vượt quá giới hạn 25MB'
+                        : 'Ảnh hoặc tệp tài liệu vượt quá giới hạn 10MB',
+                    400
+                )
+            );
+        }
+
+        if (allowedImageMimeTypes.has(file.mimetype)) {
+            if (!hasValidImageSignature(file.buffer, file.mimetype)) {
+                return next(createHttpError(`Nội dung ảnh không hợp lệ: ${file.originalname}`, 400));
+            }
+        }
+    }
+
+    next();
+};
+
 module.exports = {
     uploadSingleImage,
     uploadMultipleImages,
     validateUploadedImage,
     validateUploadedImages,
+    uploadChatAttachments,
+    validateChatAttachments,
 };

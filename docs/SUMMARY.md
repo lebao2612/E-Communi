@@ -2,7 +2,7 @@
 
 > **Dự án**: E-Community (BChat) - Mạng Xã Hội & Nền Tảng Trò Chuyện Trực Tuyến  
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
-> **Cập nhật gần nhất**: 2026-11-16  
+> **Cập nhật gần nhất**: 2026-12-17  
 > **Thư mục tài liệu**: [d:/Project/E-Community/docs/](file:///d:/Project/E-Community/docs/)  
 
 ---
@@ -26,10 +26,10 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | STT | Tài Liệu Mô-đun | Tóm Tắt Nội Dung | Trạng Thái |
 | :---: | :--- | :--- | :---: |
 | 01 | [01-auth-user-management.md](file:///d:/Project/E-Community/docs/01-auth-user-management.md) | Đăng ký, Đăng nhập, Dual JWT, Quên mật khẩu OTP Email qua Resend, Rate Limiting, Trang cá nhân, Follow/Unfollow. | 🟢 Hoàn thiện 100% |
-| 02 | [02-post-feed-system.md](file:///d:/Project/E-Community/docs/02-post-feed-system.md) | Đăng bài viết, Thả tim, Phân trang Feed, Tích hợp Sightengine AI Moderation. | 🟢 Hoàn thiện 80% |
+| 02 | [02-post-feed-system.md](file:///d:/Project/E-Community/docs/02-post-feed-system.md) | Đăng bài viết Album nhiều ảnh (Grid + Lightbox), Emoji Picker, Tab Following Feed & Cursor Pagination, Sightengine AI Moderation. | 🟢 Hoàn thiện 100% |
 | 03 | [03-comment-system.md](file:///d:/Project/E-Community/docs/03-comment-system.md) | Bình luận bài viết, Thả tim bình luận, Xóa bình luận, **Nested Replies (Reply to Comment)**. | 🟢 Hoàn thiện 85% |
-| 04 | [04-realtime-messaging.md](file:///d:/Project/E-Community/docs/04-realtime-messaging.md) | Nhắn tin 1-1, Trạng thái bạn bè Online/Offline thời gian thực, Lịch sử hội thoại. | 🟢 Hoàn thiện 85% |
-| 05 | [05-webrtc-audio-video-call.md](file:///d:/Project/E-Community/docs/05-webrtc-audio-video-call.md) | Gọi thoại & Video call WebRTC P2P, Signaling qua Socket.io, Twilio TURN/STUN. | 🟢 Hoàn thiện 80% |
+| 04 | [04-realtime-messaging.md](file:///d:/Project/E-Community/docs/04-realtime-messaging.md) | Nhắn tin 1-1, Đính kèm Ảnh/File, Emoji Picker, Typing Indicator, Trạng thái Online/Offline, Lịch sử hội thoại. | 🟢 Hoàn thiện 95% |
+| 05 | [05-webrtc-audio-video-call.md](file:///d:/Project/E-Community/docs/05-webrtc-audio-video-call.md) | Gọi thoại & Video call WebRTC P2P, Timeout 40s + Cuộc gọi nhỡ, Chia sẻ màn hình (Screen Sharing), Twilio TURN/STUN. | 🟢 Hoàn thiện 95% |
 | 06 | [06-notification-system.md](file:///d:/Project/E-Community/docs/06-notification-system.md) | Thông báo tương tác (Like, Comment, Follow, Message) lưu DB & Push Socket. | 🟢 Hoàn thiện 75% |
 | 07 | [07-search-discovery.md](file:///d:/Project/E-Community/docs/07-search-discovery.md) | Tìm kiếm toàn cục Người dùng và Bài viết, Lọc kết quả, Debounce tìm kiếm. | 🟡 Hoàn thiện 70% |
 | 08 | [08-upload-media-storage.md](file:///d:/Project/E-Community/docs/08-upload-media-storage.md) | Multer Memory Storage, Upload Cloudinary Cloud Storage. | 🟢 Hoàn thiện 85% |
@@ -64,15 +64,18 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 - [x] **Thông báo thời gian thực (Notifications)**: Đẩy thông báo tức thì khi có người thả tim, bình luận, follow.
 - [x] **Tìm kiếm toàn cục**: Tìm người dùng & bài viết có debounce.
 - [x] **Kiểm toán mã nguồn tự động**: Tích hợp Graphify Knowledge Graph hỗ trợ phát hiện điểm nghẽn kiến trúc và AI context traversal.
-- [x] **Nested Comments (Reply to Comment)**: Hỗ trợ trả lời bình luận phân cấp đa cấp (max 3 cấp), cascading delete, notification cho người được reply.
+- [x] **Album nhiều ảnh (Task 2.1)**: Upload nhiều ảnh cho bài viết (`Post.images: [String]`), hiển thị Grid 1/2/3+ ảnh kèm badge `+N`, xem ảnh phóng to dạng Lightbox Carousel có thumbnail & phím điều hướng.
+- [x] **Nested Comments (Task 2.2)**: Hỗ trợ trả lời bình luận phân cấp đa cấp (max 3 cấp), cascading delete, notification cho người được reply.
+- [x] **Emoji Picker (Task 2.3)**: Component `EmojiPickerButton` dùng chung 0-dependency (6 danh mục, tìm kiếm tiếng Việt/Anh, lưu gần đây `localStorage`, chèn đúng vị trí con trỏ) tích hợp cho Tạo bài viết, Bình luận và Trả lời bình luận.
+- [x] **Following Feed & Composite Cursor Pagination (Task 2.4)**: 2 tab Khám phá / Đang theo dõi trên Home Feed, phân trang bằng Composite Cursor (`createdAt` + `_id`) + compound index MongoDB (`O(log N)`), loại bỏ `skip()` và `countDocuments()`.
 
 ### 3.2 Các Hạn Chế & Tính Năng Còn Thiếu Cần Cải Thiện (Gaps & Tech Debt Audit)
 
 #### A. Trải Nghiệm Bài Viết & Bình Luận (Post & Comment UX - Nhóm 2)
-1. **Một ảnh duy nhất**: Bài viết mới chỉ hỗ trợ 1 ảnh, chưa hỗ trợ album ảnh (Carousel/Grid) hoặc video (Task 2.1).
+1. ~~**Một ảnh duy nhất**: Bài viết mới chỉ hỗ trợ 1 ảnh, chưa hỗ trợ album ảnh (Carousel/Grid) hoặc video (Task 2.1).~~ ✅ **ĐÃ HOÀN THIỆN** (Upload nhiều ảnh, Grid `+N` & Lightbox Carousel; video/GIF để sau).
 2. ~~**Bình luận phẳng (1-level)**: Chưa hỗ trợ bình luận phân cấp (Nested Replies / Trả lời bình luận con với `parentId`) (Task 2.2).~~ ✅ **ĐÃ HOÀN THIỆN 2026-11-16**
-3. **Emoji & Tương tác**: Chưa có Emoji Picker cho ô đăng bài và bình luận (Task 2.3).
-4. **Thuật toán Feed đơn giản**: Chưa có trang New Feed lọc riêng bài viết của những người mình đang `following`, chưa hỗ trợ phân trang Cursor-based (Task 2.4).
+3. ~~**Emoji & Tương tác**: Chưa có Emoji Picker cho ô đăng bài và bình luận (Task 2.3).~~ ✅ **ĐÃ HOÀN THIỆN** (Component `EmojiPickerButton` 0-dependency, tìm kiếm song ngữ, lưu gần đây).
+4. ~~**Thuật toán Feed đơn giản**: Chưa có trang New Feed lọc riêng bài viết của những người mình đang `following`, chưa hỗ trợ phân trang Cursor-based (Task 2.4).~~ ✅ **ĐÃ HOÀN THIỆN** (Tab Khám phá / Đang theo dõi + Composite Cursor `createdAt` + `_id`).
 
 #### C. Trò Chuyện & WebRTC (Realtime & Call)
 1. **Đính kèm file trong Chat**: Chưa hỗ trợ gửi hình ảnh, video, hoặc tài liệu trong khung chat 1-1.
@@ -97,18 +100,18 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 - [x] Xác thực Email khi Đăng ký mới (Verify Email OTP) & Tự động kích hoạt đăng nhập (Task 1.4).
 
 ### 🎯 Giai Đoạn 2: Nâng Cấp Trải Nghiệm Bài Viết & Bình Luận (Tuần tiếp theo)
-- [ ] Nâng cấp Schema `Post` và UI hỗ trợ Album nhiều ảnh (Carousel / Grid).
+- [x] Nâng cấp Schema `Post` và UI hỗ trợ Album nhiều ảnh (Upload nhiều ảnh, Grid `+N` & Lightbox Carousel) (Task 2.1).
 - [x] Triển khai Nested Comments (Bình luận phân cấp cha - con với `parentId`) - **HOÀN THIỆN 2026-11-16**.
-- [ ] Tích hợp Emoji Picker cho ô soạn thảo bài viết và bình luận.
-- [ ] Xây dựng tab Feed "Đang theo dõi" (Following Feed) dùng Cursor Pagination.
+- [x] Tích hợp Emoji Picker cho ô soạn thảo bài viết và bình luận (Task 2.3).
+- [x] Xây dựng tab Feed "Đang theo dõi" (Following Feed) dùng Composite Cursor Pagination (Task 2.4).
 
 ### 🎯 Giai Đoạn 3: Nâng Cấp Chat Realtime & WebRTC Call
-- [ ] Cho phép gửi ảnh và file đính kèm trong khung Chat.
-- [ ] Thêm Socket event `typing` / `stop-typing` hiển thị trạng thái đang soạn thảo.
-- [ ] Bổ sung bộ đếm timeout 40s cho cuộc gọi và phát sinh thông báo "Cuộc gọi nhỡ".
-- [ ] Tính năng Chia sẻ màn hình (Screen Sharing) trong cuộc gọi WebRTC.
+- [x] Cho phép gửi ảnh và file đính kèm trong khung Chat + Emoji Picker (Task 3.1).
+- [x] Thêm Socket event `typing` / `stop_typing` hiển thị trạng thái đang soạn thảo (Task 3.2).
+- [x] Bổ sung bộ đếm timeout 40s cho cuộc gọi và phát sinh thông báo "Cuộc gọi nhỡ" + tin nhắn hệ thống (Task 3.3).
+- [x] Tính năng Chia sẻ màn hình (Screen Sharing) trong cuộc gọi WebRTC dùng `replaceTrack` (Task 3.4).
 
 ### 🎯 Giai Đoạn 4: Tối Ưu Hiệu Năng & DevOps
-- [ ] Tích hợp `sharp` nén ảnh tự động trước khi upload Cloudinary.
-- [ ] Cấu hình Web Push Notification (FCM / Web Push API).
-- [ ] Viết Unit Test / Integration Test với Jest & Supertest.
+- [x] Tích hợp `sharp` nén ảnh tự động sang WebP (q=80, max 1920px) trước khi upload Cloudinary + Code Splitting (`React.lazy` + `Suspense`) trên Frontend (Task 4.1).
+- [x] Đổi mật khẩu trong trang Cài đặt (`PATCH /api/users/change-password` + thu hồi phiên thiết bị khác) (Task 4.2).
+- [x] Viết Unit Test / Integration Test với Jest & Supertest (12 test cases) + GitHub Actions CI/CD (`.github/workflows/ci.yml`) (Task 4.3).
