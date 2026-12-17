@@ -290,6 +290,7 @@ const Post: React.FC<PostProps> = ({
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
     const isPostOwner = Boolean(user?._id && post.user?._id === user._id);
+    const isOriginalOwner = Boolean(user?._id && repostTarget.user?._id === user._id);
     const postImages = post.images?.length ? post.images : (post.image ? [post.image] : []);
 
     useEffect(() => {
@@ -377,7 +378,9 @@ const Post: React.FC<PostProps> = ({
             if (res.data?.post) {
                 prependNewPost(res.data.post);
             }
-            setRepostCount((prev) => prev + 1);
+            if (!isOriginalOwner) {
+                setRepostCount((prev) => prev + 1);
+            }
             setIsQuoteModalOpen(false);
         } catch (err: any) {
             setQuoteError(err?.response?.data?.error || 'Không thể tạo bài trích dẫn. Vui lòng thử lại.');
@@ -919,21 +922,23 @@ const Post: React.FC<PostProps> = ({
                     </div>
                     {showRepostMenu && (
                         <div className='repostDropdown'>
-                            <button
-                                type='button'
-                                disabled={isRepostBusy || (isPureRepost && !populatedOriginal)}
-                                onClick={() => void handleToggleRepost()}
-                            >
-                                <i className='fa-solid fa-retweet'></i>
-                                <span>{isReposted ? 'Hủy đăng lại' : 'Đăng lại ngay'}</span>
-                            </button>
+                            {!isOriginalOwner && (
+                                <button
+                                    type='button'
+                                    disabled={isRepostBusy || (isPureRepost && !populatedOriginal)}
+                                    onClick={() => void handleToggleRepost()}
+                                >
+                                    <i className='fa-solid fa-retweet'></i>
+                                    <span>{isReposted ? 'Hủy đăng lại' : 'Đăng lại ngay'}</span>
+                                </button>
+                            )}
                             <button
                                 type='button'
                                 disabled={isPureRepost && !populatedOriginal}
                                 onClick={handleOpenQuoteModal}
                             >
                                 <i className='fa-solid fa-quote-left'></i>
-                                <span>Trích dẫn (Quote)</span>
+                                <span>{isOriginalOwner ? 'Trích dẫn bài viết này' : 'Trích dẫn (Quote)'}</span>
                             </button>
                         </div>
                     )}

@@ -342,17 +342,20 @@ const createPost = async ({ userId, content, images = [], privacy = 'public', re
     await newPost.populate(POST_POPULATE);
 
     if (resolvedRepostOf) {
-        await Post.findByIdAndUpdate(resolvedRepostOf, {
-            $inc: { repostCount: 1 },
-        });
+        const isSelfQuote = originalPostAuthor && originalPostAuthor.toString() === userId.toString();
+        if (!isSelfQuote) {
+            await Post.findByIdAndUpdate(resolvedRepostOf, {
+                $inc: { repostCount: 1 },
+            });
 
-        if (originalPostAuthor && originalPostAuthor.toString() !== userId.toString()) {
-            createNotification({
-                recipientId: originalPostAuthor,
-                senderId: userId,
-                type: 'repost',
-                postId: newPost._id,
-            }).catch((err) => console.error('Quote repost notification error:', err));
+            if (originalPostAuthor) {
+                createNotification({
+                    recipientId: originalPostAuthor,
+                    senderId: userId,
+                    type: 'repost',
+                    postId: newPost._id,
+                }).catch((err) => console.error('Quote repost notification error:', err));
+            }
         }
     }
 
@@ -388,6 +391,10 @@ const toggleRepost = async ({ postId, userId }) => {
     }
 
     const originalId = originalPost._id;
+
+    if (originalPost.user && originalPost.user.toString() === userId.toString()) {
+        throw createHttpError('Bạn không thể tự đăng lại bài viết của chính mình', 400);
+    }
 
     const existingRepost = await Post.findOne({
         user: userId,
@@ -744,12 +751,23 @@ const deletePost = async ({ postId, userId }) => {
     ];
 
     if (post.repostOf) {
-        const decrementOp = post.postType === 'repost'
-            ? { $pull: { repostedBy: userId }, $inc: { repostCount: -1 } }
-            : { $inc: { repostCount: -1 } };
-        cleanupTasks.push(
-            Post.findByIdAndUpdate(post.repostOf, decrementOp).catch(() => null)
-        );
+        const originalForCleanup = await Post.findById(post.repostOf).select('user');
+        const wasSelfQuote =
+            post.postType === 'quote' &&
+            originalForCleanup?.user &&
+            originalForCleanup.user.toString() === userId.toString();
+
+        if (!wasSelfQuote) {
+            const decrementOp = post.postType === 'repost'
+                ? { $pull: { repostedBy: userId }, $inc: { repostCount: -1 } }
+                : { $inc: { repostCount: -1 } };
+            cleanupTasks.push(
+                Post.updateOne(
+                    { _id: post.repostOf, repostCount: { $gt: 0 } },
+                    decrementOp
+                ).catch(() => null)
+            );
+        }
     }
 
     await Promise.all(cleanupTasks);

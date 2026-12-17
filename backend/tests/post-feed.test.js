@@ -175,6 +175,24 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     );
   });
 
+  test('POST /api/posts/:id/repost blocks self-repost with 400 error', async () => {
+    const { userId, header } = makeAuthHeader();
+    const ownPostId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(Post, 'findById').mockResolvedValue({
+      _id: ownPostId,
+      user: new mongoose.Types.ObjectId(userId),
+      postType: 'original',
+    });
+
+    const res = await request(app)
+      .post(`/api/posts/${ownPostId.toString()}/repost`)
+      .set('Authorization', header);
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/chính mình/i);
+  });
+
   test('POST /api/posts/:id/repost toggles pure repost off when already reposted (200)', async () => {
     const { userId, header } = makeAuthHeader();
     const originalId = new mongoose.Types.ObjectId();
