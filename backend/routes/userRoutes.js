@@ -52,6 +52,9 @@ router.post('/unfollow/:id', authMiddleware, validateUserIdParam, userController
 router.get('/followers/:id', validateUserIdParam, userController.getFollowers);
 router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 
+// GET /api/users/:username/replies (Task 6.2 - Profile Replies tab)
+router.get('/:username/replies', validateUsernameParam, userController.getUserReplies);
+
 // GET /api/users/:username
 router.get('/:username', validateUsernameParam, userController.getUserByUsername);
 

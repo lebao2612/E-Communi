@@ -5,9 +5,11 @@ import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
 import { formatTimeAgo } from '../../utils/dateUtils';
 import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
+import RichText from '../RichText/RichText';
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAuthStore } from '../../stores/authStore';
 import { useFeedStore } from '../../stores/feedStore';
 
 interface PostProps {
@@ -16,6 +18,7 @@ interface PostProps {
     lastPostElementRef?: (node: HTMLDivElement) => void;
     onPostUpdated?: (updatedPost: PostType) => void;
     onPostDeleted?: (postId: string) => void;
+    onUnbookmarked?: (postId: string) => void;
 }
 
 const MAX_REPLY_DEPTH = 3;
@@ -66,7 +69,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
                                 )}
                                 <span className='commentTime'>{formatTimeAgo(comment.createdAt)}</span>
                             </div>
-                            <p className='commentContent'>{comment.content}</p>
+                            <p className='commentContent'><RichText text={comment.content} /></p>
                             <div className='commentActions'>
                                 {(() => {
                                     const commentLikes = comment.likes || [];
@@ -219,22 +222,31 @@ const Post: React.FC<PostProps> = ({
     lastPostElementRef,
     onPostUpdated,
     onPostDeleted,
+    onUnbookmarked,
 }) => {
     const { user } = useAuth();
+    const setAuthUser = useAuthStore((state) => state.setUser);
     const navigate = useNavigate();
     const location = useLocation();
+    const prependNewPost = useFeedStore((state) => state.prependNewPost);
     const updatePostInFeed = useFeedStore((state) => state.updatePostInFeed);
     const removePostFromFeed = useFeedStore((state) => state.removePostFromFeed);
     const [copiedLink, setCopiedLink] = useState(false);
 
-    const [displayContent, setDisplayContent] = useState<string>(post.content || '');
+    const isPureRepost = post.postType === 'repost';
+    const isQuotePost = post.postType === 'quote';
+    const populatedOriginal: PostType | null =
+        post.repostOf && typeof post.repostOf === 'object' ? post.repostOf : null;
+    const repostTarget = isPureRepost && populatedOriginal ? populatedOriginal : post;
+
+    const [displayContent, setDisplayContent] = useState<string>(post.quoteText || post.content || '');
     const [displayPrivacy, setDisplayPrivacy] = useState<string>(post.privacy || 'public');
     const [isDeletedLocally, setIsDeletedLocally] = useState<boolean>(false);
 
     // Owner action menu + Edit / Delete modal states (Task 5.1)
     const [showOwnerMenu, setShowOwnerMenu] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [editContent, setEditContent] = useState<string>(post.content || '');
+    const [editContent, setEditContent] = useState<string>(post.quoteText || post.content || '');
     const [editPrivacy, setEditPrivacy] = useState<string>(post.privacy || 'public');
     const [editError, setEditError] = useState<string | null>(null);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
@@ -242,6 +254,27 @@ const Post: React.FC<PostProps> = ({
     const [isDeletingPost, setIsDeletingPost] = useState(false);
     const ownerMenuRef = useRef<HTMLDivElement>(null);
     const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Repost & Quote states (Task 6.1)
+    const [showRepostMenu, setShowRepostMenu] = useState(false);
+    const [isReposted, setIsReposted] = useState<boolean>(
+        Boolean(user?._id && (repostTarget.repostedBy || []).includes(user._id))
+    );
+    const [repostCount, setRepostCount] = useState<number>(repostTarget.repostCount || 0);
+    const [isRepostBusy, setIsRepostBusy] = useState(false);
+    const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+    const [quoteInput, setQuoteInput] = useState('');
+    const [quotePrivacy, setQuotePrivacy] = useState<'public' | 'followers'>('public');
+    const [quoteError, setQuoteError] = useState<string | null>(null);
+    const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
+    const repostMenuRef = useRef<HTMLDivElement>(null);
+    const quoteTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+    // Bookmark state (Task 6.2)
+    const [isBookmarked, setIsBookmarked] = useState<boolean>(
+        Boolean((user?.savedPosts || []).some((id: any) => (typeof id === 'string' ? id : id?._id) === post._id))
+    );
+    const [isBookmarkBusy, setIsBookmarkBusy] = useState(false);
 
     const [isLiked, setIsLiked] = useState<boolean>(post.likes?.includes(user?._id || '') || false);
     const [likesCount, setLikesCount] = useState<number>(post.likes?.length || 0);
@@ -260,20 +293,128 @@ const Post: React.FC<PostProps> = ({
     const postImages = post.images?.length ? post.images : (post.image ? [post.image] : []);
 
     useEffect(() => {
-        setDisplayContent(post.content || '');
+        setDisplayContent(post.quoteText || post.content || '');
         setDisplayPrivacy(post.privacy || 'public');
-    }, [post.content, post.privacy]);
+    }, [post.content, post.quoteText, post.privacy]);
 
     useEffect(() => {
-        if (!showOwnerMenu) return;
+        setIsBookmarked(
+            Boolean((user?.savedPosts || []).some((id: any) => (typeof id === 'string' ? id : id?._id) === post._id))
+        );
+    }, [user?.savedPosts, post._id]);
+
+    useEffect(() => {
+        setIsReposted(Boolean(user?._id && (repostTarget.repostedBy || []).includes(user._id)));
+        setRepostCount(repostTarget.repostCount || 0);
+    }, [repostTarget.repostedBy, repostTarget.repostCount, user?._id]);
+
+    useEffect(() => {
+        if (!showOwnerMenu && !showRepostMenu) return;
         const handleOutsideClick = (e: MouseEvent) => {
             if (ownerMenuRef.current && !ownerMenuRef.current.contains(e.target as Node)) {
                 setShowOwnerMenu(false);
             }
+            if (repostMenuRef.current && !repostMenuRef.current.contains(e.target as Node)) {
+                setShowRepostMenu(false);
+            }
         };
         document.addEventListener('mousedown', handleOutsideClick);
         return () => document.removeEventListener('mousedown', handleOutsideClick);
-    }, [showOwnerMenu]);
+    }, [showOwnerMenu, showRepostMenu]);
+
+    const handleToggleRepost = async () => {
+        if (isRepostBusy) return;
+        setShowRepostMenu(false);
+        setIsRepostBusy(true);
+        const prevReposted = isReposted;
+        const prevCount = repostCount;
+
+        setIsReposted(!prevReposted);
+        setRepostCount(prevReposted ? Math.max(0, prevCount - 1) : prevCount + 1);
+
+        try {
+            const res = await api.post(`/api/posts/${repostTarget._id}/repost`);
+            setIsReposted(Boolean(res.data?.isReposted));
+            if (typeof res.data?.repostCount === 'number') {
+                setRepostCount(res.data.repostCount);
+            }
+            if (res.data?.isReposted && res.data?.post) {
+                prependNewPost(res.data.post);
+            } else if (!res.data?.isReposted && res.data?.removedRepostId) {
+                removePostFromFeed(res.data.removedRepostId);
+            }
+        } catch (err) {
+            console.error('Failed to toggle repost:', err);
+            setIsReposted(prevReposted);
+            setRepostCount(prevCount);
+        } finally {
+            setIsRepostBusy(false);
+        }
+    };
+
+    const handleOpenQuoteModal = () => {
+        setShowRepostMenu(false);
+        setQuoteInput('');
+        setQuotePrivacy('public');
+        setQuoteError(null);
+        setIsQuoteModalOpen(true);
+    };
+
+    const handleSubmitQuote = async () => {
+        if (!quoteInput.trim()) {
+            setQuoteError('Vui lòng nhập nhận xét trích dẫn của bạn.');
+            return;
+        }
+        setIsSubmittingQuote(true);
+        setQuoteError(null);
+        try {
+            const res = await api.post('/api/posts', {
+                content: quoteInput.trim(),
+                quoteText: quoteInput.trim(),
+                repostOf: repostTarget._id,
+                privacy: quotePrivacy,
+            });
+            if (res.data?.post) {
+                prependNewPost(res.data.post);
+            }
+            setRepostCount((prev) => prev + 1);
+            setIsQuoteModalOpen(false);
+        } catch (err: any) {
+            setQuoteError(err?.response?.data?.error || 'Không thể tạo bài trích dẫn. Vui lòng thử lại.');
+        } finally {
+            setIsSubmittingQuote(false);
+        }
+    };
+
+    const handleToggleBookmark = async () => {
+        if (!user || isBookmarkBusy) return;
+        setIsBookmarkBusy(true);
+        const prevBookmarked = isBookmarked;
+        setIsBookmarked(!prevBookmarked);
+
+        try {
+            const res = await api.put(`/api/posts/${post._id}/bookmark`);
+            const nextSaved = Boolean(res.data?.isBookmarked);
+            setIsBookmarked(nextSaved);
+            if (Array.isArray(res.data?.savedPosts)) {
+                setAuthUser({ ...user, savedPosts: res.data.savedPosts });
+            } else {
+                const currentSaved = (user.savedPosts || []).map((id: any) => (typeof id === 'string' ? id : id?._id));
+                const updatedSaved = nextSaved
+                    ? Array.from(new Set([...currentSaved, post._id]))
+                    : currentSaved.filter((id: string) => id !== post._id);
+                setAuthUser({ ...user, savedPosts: updatedSaved });
+            }
+            if (!nextSaved) {
+                onUnbookmarked?.(post._id);
+            }
+        } catch (err) {
+            console.error('Failed to toggle bookmark:', err);
+            setIsBookmarked(prevBookmarked);
+        } finally {
+            setIsBookmarkBusy(false);
+        }
+    };
 
     const handleOpenEditModal = () => {
         setEditContent(displayContent);
@@ -571,10 +712,100 @@ const Post: React.FC<PostProps> = ({
         }
     };
 
+    const renderEmbeddedOriginal = () => {
+        if (!isPureRepost && !isQuotePost) return null;
+
+        if (!populatedOriginal) {
+            return (
+                <div className='embeddedPostDeleted'>
+                    <i className='fa-regular fa-circle-xmark'></i>
+                    <span>Bài viết gốc không còn tồn tại</span>
+                </div>
+            );
+        }
+
+        const origImages = populatedOriginal.images?.length
+            ? populatedOriginal.images
+            : (populatedOriginal.image ? [populatedOriginal.image] : []);
+        const origText = populatedOriginal.quoteText || populatedOriginal.content || '';
+
+        return (
+            <div
+                className='embeddedOriginalCard'
+                onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/post/${populatedOriginal._id}`);
+                }}
+                title='Mở bài viết gốc'
+            >
+                <div className='embeddedHeader'>
+                    <img
+                        src={populatedOriginal.user?.avatar}
+                        alt={populatedOriginal.user?.fullname || 'Author'}
+                        className='embeddedAva'
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (populatedOriginal.user?.username) {
+                                navigate(`/${populatedOriginal.user.username}`);
+                            }
+                        }}
+                    />
+                    <div className='embeddedAuthorMeta'>
+                        <span
+                            className='embeddedAuthorName'
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (populatedOriginal.user?.username) {
+                                    navigate(`/${populatedOriginal.user.username}`);
+                                }
+                            }}
+                        >
+                            {populatedOriginal.user?.fullname}
+                        </span>
+                        <span className='embeddedAuthorHandle'>@{populatedOriginal.user?.username}</span>
+                        <span className='embeddedDate'>
+                            · {populatedOriginal.createdAt ? formatTimeAgo(populatedOriginal.createdAt) : ''}
+                        </span>
+                    </div>
+                </div>
+
+                {origText && (
+                    <p className='embeddedContent'>
+                        <RichText text={origText} />
+                    </p>
+                )}
+
+                {origImages.length > 0 && (
+                    <div className={`embeddedImagesPreview ${origImages.length > 1 ? 'multi' : 'single'}`}>
+                        {origImages.slice(0, 2).map((img, i) => (
+                            <div className='embeddedThumbWrap' key={`${img}-${i}`}>
+                                <img src={img} alt={`Original media ${i + 1}`} />
+                                {i === 1 && origImages.length > 2 && (
+                                    <span className='embeddedMoreBadge'>+{origImages.length - 2}</span>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+
     if (isDeletedLocally) return null;
 
     return (
         <div className='friendPost' ref={lastPostElementRef}>
+            {isPureRepost && (
+                <div className='repostBanner'>
+                    <i className='fa-solid fa-retweet'></i>
+                    <span
+                        onClick={() => post.user?.username && navigate(`/${post.user.username}`)}
+                    >
+                        <strong>{post.user?.fullname}</strong> đã đăng lại
+                    </span>
+                </div>
+            )}
+
             <div className='ownerPost'>
                 <img
                     src={post.user?.avatar}
@@ -628,10 +859,12 @@ const Post: React.FC<PostProps> = ({
                         </button>
                         {showOwnerMenu && (
                             <div className='postOwnerDropdown'>
-                                <button type='button' onClick={handleOpenEditModal}>
-                                    <i className='fa-regular fa-pen-to-square'></i>
-                                    <span>Chỉnh sửa bài viết</span>
-                                </button>
+                                {!isPureRepost && (
+                                    <button type='button' onClick={handleOpenEditModal}>
+                                        <i className='fa-regular fa-pen-to-square'></i>
+                                        <span>Chỉnh sửa bài viết</span>
+                                    </button>
+                                )}
                                 <button
                                     type='button'
                                     className='dangerAction'
@@ -641,7 +874,7 @@ const Post: React.FC<PostProps> = ({
                                     }}
                                 >
                                     <i className='fa-regular fa-trash-can'></i>
-                                    <span>Xóa bài viết</span>
+                                    <span>{isPureRepost ? 'Xóa bài đăng lại' : 'Xóa bài viết'}</span>
                                 </button>
                             </div>
                         )}
@@ -650,14 +883,17 @@ const Post: React.FC<PostProps> = ({
             </div>
 
             <div className='contentPost'>
-                <p
-                    className='des_content clickableContent'
-                    onClick={handleOpenPostDetail}
-                    title='Xem chi tiết bài viết'
-                >
-                    {displayContent}
-                </p>
+                {displayContent && (
+                    <p
+                        className='des_content clickableContent'
+                        onClick={handleOpenPostDetail}
+                        title='Xem chi tiết bài viết'
+                    >
+                        <RichText text={displayContent} />
+                    </p>
+                )}
                 {renderPostImages(postImages)}
+                {renderEmbeddedOriginal()}
             </div>
 
             <div className='interactPost'>
@@ -672,6 +908,36 @@ const Post: React.FC<PostProps> = ({
                     <i className='fa-regular fa-comment comment_icon'></i>
                     <span className='interact-count'>{commentsCount}</span>
                 </div>
+                <div className='repostActionWrapper' ref={repostMenuRef}>
+                    <div
+                        className={`interact-action repost-action ${isReposted ? 'reposted' : ''}`}
+                        onClick={() => setShowRepostMenu((prev) => !prev)}
+                        title='Đăng lại hoặc trích dẫn bài viết'
+                    >
+                        <i className='fa-solid fa-retweet repost_icon'></i>
+                        <span className='interact-count'>{repostCount}</span>
+                    </div>
+                    {showRepostMenu && (
+                        <div className='repostDropdown'>
+                            <button
+                                type='button'
+                                disabled={isRepostBusy || (isPureRepost && !populatedOriginal)}
+                                onClick={() => void handleToggleRepost()}
+                            >
+                                <i className='fa-solid fa-retweet'></i>
+                                <span>{isReposted ? 'Hủy đăng lại' : 'Đăng lại ngay'}</span>
+                            </button>
+                            <button
+                                type='button'
+                                disabled={isPureRepost && !populatedOriginal}
+                                onClick={handleOpenQuoteModal}
+                            >
+                                <i className='fa-solid fa-quote-left'></i>
+                                <span>Trích dẫn (Quote)</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
                 <div
                     className={`interact-action share-action ${copiedLink ? 'copied' : ''}`}
                     onClick={() => void handleCopyPostLink()}
@@ -679,6 +945,13 @@ const Post: React.FC<PostProps> = ({
                 >
                     <i className={`fa-solid ${copiedLink ? 'fa-check' : 'fa-share-nodes'} share_icon`}></i>
                     <span className='interact-count'>{copiedLink ? 'Đã sao chép!' : 'Chia sẻ'}</span>
+                </div>
+                <div
+                    className={`interact-action bookmark-action ${isBookmarked ? 'bookmarked' : ''}`}
+                    onClick={() => void handleToggleBookmark()}
+                    title={isBookmarked ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
+                >
+                    <i className={`${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-bookmark bookmark_icon`}></i>
                 </div>
             </div>
 
@@ -842,6 +1115,73 @@ const Post: React.FC<PostProps> = ({
                                 onClick={() => void handleSaveEditPost()}
                             >
                                 {isSavingEdit ? 'Đang lưu...' : 'Lưu thay đổi'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {isQuoteModalOpen && (
+                <div className='postActionModalOverlay' onClick={() => setIsQuoteModalOpen(false)}>
+                    <div className='postActionModal quotePostModal' onClick={(e) => e.stopPropagation()}>
+                        <div className='postActionModalHeader'>
+                            <h3>Trích dẫn bài viết</h3>
+                            <button type='button' onClick={() => setIsQuoteModalOpen(false)}>×</button>
+                        </div>
+                        <div className='postActionModalBody'>
+                            <textarea
+                                ref={quoteTextareaRef}
+                                className='editPostTextarea'
+                                rows={3}
+                                value={quoteInput}
+                                onChange={(e) => setQuoteInput(e.target.value)}
+                                placeholder='Viết suy nghĩ của bạn... (Hỗ trợ #hashtag và @mention)'
+                                autoFocus
+                            />
+                            <div className='editPostToolbar'>
+                                <EmojiPickerButton
+                                    placement='top-left'
+                                    ariaLabel='Chèn emoji khi trích dẫn'
+                                    onSelect={(emoji) =>
+                                        insertEmojiAtCursor(quoteTextareaRef.current, quoteInput, emoji, setQuoteInput)
+                                    }
+                                />
+                                <select
+                                    className='editPrivacySelect'
+                                    value={quotePrivacy}
+                                    onChange={(e) => setQuotePrivacy(e.target.value as 'public' | 'followers')}
+                                >
+                                    <option value='public'>Công khai</option>
+                                    <option value='followers'>Chỉ người theo dõi</option>
+                                </select>
+                            </div>
+                            <div className='quotePreviewBox'>
+                                <div className='quotePreviewAuthor'>
+                                    <img src={repostTarget.user?.avatar} alt='' />
+                                    <strong>{repostTarget.user?.fullname}</strong>
+                                    <span>@{repostTarget.user?.username}</span>
+                                </div>
+                                <p className='quotePreviewText'>
+                                    {repostTarget.quoteText || repostTarget.content || '(Bài viết có hình ảnh)'}
+                                </p>
+                            </div>
+                            {quoteError && <p className='editPostError'>{quoteError}</p>}
+                        </div>
+                        <div className='postActionModalFooter'>
+                            <button
+                                type='button'
+                                className='modalCancelBtn'
+                                onClick={() => setIsQuoteModalOpen(false)}
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type='button'
+                                className='modalPrimaryBtn'
+                                disabled={isSubmittingQuote || !quoteInput.trim()}
+                                onClick={() => void handleSubmitQuote()}
+                            >
+                                {isSubmittingQuote ? 'Đang đăng...' : 'Đăng trích dẫn'}
                             </button>
                         </div>
                     </div>

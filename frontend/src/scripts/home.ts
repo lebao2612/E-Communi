@@ -13,11 +13,13 @@ export const useHomeLogic = () => {
     const allUsers = useFeedStore((state) => state.allUsers);
     const allPosts = useFeedStore((state) => state.allPosts);
     const feedType = useFeedStore((state) => state.feedType);
+    const sortType = useFeedStore((state) => state.sortType);
     const hasMore = useFeedStore((state) => state.hasMore);
     const isLoadingPosts = useFeedStore((state) => state.isLoadingPosts);
     const hasLoadedOnce = useFeedStore((state) => state.hasLoadedOnce);
     const fetchSuggestedUsers = useFeedStore((state) => state.fetchSuggestedUsers);
     const setFeedType = useFeedStore((state) => state.setFeedType);
+    const setSortType = useFeedStore((state) => state.setSortType);
     const fetchNextPage = useFeedStore((state) => state.fetchNextPage);
     const refreshFeed = useFeedStore((state) => state.refreshFeed);
 
@@ -83,6 +85,8 @@ export const useHomeLogic = () => {
         allPosts,
         feedType,
         setFeedType,
+        sortType,
+        setSortType,
         hasMore,
         refreshFeed,
         user,

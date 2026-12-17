@@ -100,6 +100,10 @@ function Header() {
                 return <i className="fa-solid fa-comment icon-comment"></i>;
             case 'follow':
                 return <i className="fa-solid fa-user-plus icon-follow"></i>;
+            case 'repost':
+                return <i className="fa-solid fa-retweet icon-follow"></i>;
+            case 'mention':
+                return <i className="fa-solid fa-at icon-comment"></i>;
             case 'missed_call':
                 return <i className="fa-solid fa-phone-slash icon-like"></i>;
             default:
@@ -118,6 +122,10 @@ function Header() {
                 return <><strong>{senderName}</strong> đã trả lời bình luận của bạn.</>;
             case 'follow':
                 return <><strong>{senderName}</strong> đã bắt đầu theo dõi bạn.</>;
+            case 'repost':
+                return <><strong>{senderName}</strong> đã đăng lại bài viết của bạn.</>;
+            case 'mention':
+                return <><strong>{senderName}</strong> đã nhắc đến bạn.</>;
             case 'missed_call':
                 return <><strong>{senderName}</strong> đã gọi nhỡ cho bạn.</>;
             default:

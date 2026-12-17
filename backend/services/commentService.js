@@ -2,6 +2,7 @@ const Comment = require('../models/Comment');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const { createNotification } = require('./notificationService');
+const { notifyMentionedUsers } = require('../utils/textParser');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 
 const addComment = async ({ postId, userId, content, parentId = null }) => {
@@ -69,6 +70,14 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
             commentId: newComment._id,
         }).catch((err) => console.error('Reply notification error:', err));
     }
+
+    notifyMentionedUsers({
+        content: normalizedContent,
+        senderId: userId,
+        postId: post._id,
+        commentId: newComment._id,
+        excludeUserIds: [post.user, replyTo].filter(Boolean),
+    }).catch((err) => console.error('Comment mention notification error:', err));
 
     return {
         message: 'Comment added successfully',

@@ -10,6 +10,12 @@ exports.getAllUsers = asyncHandler(async (req, res) => {
   res.json(users);
 });
 
+// [GET] /api/users/:username/replies
+exports.getUserReplies = asyncHandler(async (req, res) => {
+  const result = await userService.getUserReplies(req.validated.username);
+  res.json(result);
+});
+
 // [GET] /api/users/:username
 exports.getUserByUsername = asyncHandler(async (req, res) => {
   const user = await userService.getUserByUsername(req.validated.username);

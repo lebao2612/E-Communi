@@ -1,0 +1,14 @@
+@import "../../styles/_variables.scss";
+
+.rich-text-token {
+    color: $highlight-yellow;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+
+    &:hover {
+        text-decoration: underline;
+        background-color: rgba(234, 179, 8, 0.12);
+    }
+}

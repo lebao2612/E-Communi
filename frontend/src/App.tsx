@@ -16,6 +16,7 @@ const Setting = lazy(() => import("./pages/SettingPage/Setting"));
 const ChangeProfile = lazy(() => import("./pages/ChangeProfilePage/Changeprofile"));
 const Search = lazy(() => import("./pages/SearchPage/Search"));
 const PostDetailPage = lazy(() => import("./pages/PostDetailPage/PostDetailPage"));
+const HashtagPage = lazy(() => import("./pages/HashtagPage/HashtagPage"));
 
 const PageLoader = () => (
   <div
@@ -86,6 +87,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Message />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/hashtag/:tag"
+            element={
+              <ProtectedRoute>
+                <HashtagPage />
               </ProtectedRoute>
             }
           />

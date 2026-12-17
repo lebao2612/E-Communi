@@ -30,6 +30,13 @@ const validateGetNewsFeedQuery = (req, res, next) => {
         return next(createHttpError('feed must be "all" or "following"', 400));
     }
 
+    const sort = req.query.sort ? String(req.query.sort).trim().toLowerCase() : 'latest';
+    if (!['latest', 'trending'].includes(sort)) {
+        return next(createHttpError('sort must be "latest" or "trending"', 400));
+    }
+
+    const effectiveSort = feed === 'all' ? sort : 'latest';
+
     let cursor = null;
     if (req.query.cursor !== undefined && String(req.query.cursor).trim() !== '') {
         const rawCursor = String(req.query.cursor).trim();
@@ -38,12 +45,23 @@ const validateGetNewsFeedQuery = (req, res, next) => {
             return next(createHttpError('Invalid cursor format', 400));
         }
 
-        const datePart = rawCursor.slice(0, separatorIdx);
+        const primaryPart = rawCursor.slice(0, separatorIdx);
         const idPart = rawCursor.slice(separatorIdx + 1);
-        const parsedDate = new Date(datePart);
 
-        if (Number.isNaN(parsedDate.getTime()) || !mongoose.Types.ObjectId.isValid(idPart)) {
+        if (!mongoose.Types.ObjectId.isValid(idPart)) {
             return next(createHttpError('Invalid cursor value', 400));
+        }
+
+        if (effectiveSort === 'trending') {
+            const parsedScore = Number(primaryPart);
+            if (!Number.isFinite(parsedScore) || parsedScore < 0) {
+                return next(createHttpError('Invalid trending cursor value', 400));
+            }
+        } else {
+            const parsedDate = new Date(primaryPart);
+            if (Number.isNaN(parsedDate.getTime())) {
+                return next(createHttpError('Invalid cursor value', 400));
+            }
         }
 
         cursor = rawCursor;
@@ -59,6 +77,7 @@ const validateGetNewsFeedQuery = (req, res, next) => {
         page,
         limit,
         feed,
+        sort: effectiveSort,
         cursor,
         userId,
     };
@@ -82,10 +101,18 @@ const validateGetPostsByUserQuery = (req, res, next) => {
 };
 
 const validateCreatePostBody = (req, res, next) => {
-    const { content, images, privacy } = req.body;
+    const { content, images, privacy, repostOf, quoteText } = req.body;
 
     if (content !== undefined && typeof content !== 'string') {
         return next(createHttpError('content must be a string', 400));
+    }
+
+    if (quoteText !== undefined && typeof quoteText !== 'string') {
+        return next(createHttpError('quoteText must be a string', 400));
+    }
+
+    if (repostOf !== undefined && repostOf !== null && !mongoose.Types.ObjectId.isValid(repostOf)) {
+        return next(createHttpError('Invalid repostOf postId', 400));
     }
 
     if (images !== undefined && !Array.isArray(images)) {
@@ -101,6 +128,48 @@ const validateCreatePostBody = (req, res, next) => {
         content,
         images,
         privacy,
+        repostOf: repostOf || null,
+        quoteText: quoteText || '',
+    };
+
+    next();
+};
+
+const validateHashtagQuery = (req, res, next) => {
+    const rawTag = typeof req.params.tag === 'string' ? req.params.tag.replace(/^#+/, '').trim() : '';
+    if (!rawTag || rawTag.length > 50) {
+        return next(createHttpError('Invalid hashtag', 400));
+    }
+
+    const limit = parsePositiveInt(req.query.limit, 10);
+    if (limit === null || limit > 50) {
+        return next(createHttpError('limit must be a positive integer and <= 50', 400));
+    }
+
+    let cursor = null;
+    if (req.query.cursor !== undefined && String(req.query.cursor).trim() !== '') {
+        const rawCursor = String(req.query.cursor).trim();
+        const separatorIdx = rawCursor.lastIndexOf('_');
+        if (separatorIdx <= 0) {
+            return next(createHttpError('Invalid cursor format', 400));
+        }
+
+        const datePart = rawCursor.slice(0, separatorIdx);
+        const idPart = rawCursor.slice(separatorIdx + 1);
+        const parsedDate = new Date(datePart);
+
+        if (Number.isNaN(parsedDate.getTime()) || !mongoose.Types.ObjectId.isValid(idPart)) {
+            return next(createHttpError('Invalid cursor value', 400));
+        }
+
+        cursor = rawCursor;
+    }
+
+    req.validated = {
+        ...(req.validated || {}),
+        tag: rawTag.toLowerCase(),
+        limit,
+        cursor,
     };
 
     next();
@@ -151,4 +220,5 @@ module.exports = {
     validateCreatePostBody,
     validateUpdatePostBody,
     validatePostIdParam,
+    validateHashtagQuery,
 };

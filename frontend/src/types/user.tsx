@@ -10,4 +10,5 @@ export interface User {
     socialLinks: string[];
     followers?: string[];
     following?: string[];
+    savedPosts?: string[];
 }

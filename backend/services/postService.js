@@ -5,9 +5,19 @@ const User = require('../models/User');
 const Comment = require('../models/Comment');
 const Notification = require('../models/Notification');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
+const { createNotification } = require('./notificationService');
+const { extractHashtags, notifyMentionedUsers } = require('../utils/textParser');
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+
+const POST_POPULATE = [
+    { path: 'user', select: 'username fullname avatar' },
+    {
+        path: 'repostOf',
+        populate: { path: 'user', select: 'username fullname avatar' },
+    },
+];
 
 const attachCommentCounts = async (posts) => {
     if (!Array.isArray(posts) || posts.length === 0) return posts;
@@ -48,7 +58,7 @@ const getPostsByUserId = async (userId) => {
 
     const posts = await Post.find({ user: userId })
         .sort({ createdAt: -1 })
-        .populate('user', 'username fullname avatar');
+        .populate(POST_POPULATE);
 
     const enrichedPosts = await attachCommentCounts(posts);
 
@@ -60,7 +70,7 @@ const getPostsByUserId = async (userId) => {
 
 const getAllPosts = async () => {
     const posts = await Post.find()
-        .populate('user', 'username fullname avatar');
+        .populate(POST_POPULATE);
 
     return {
         message: 'Get all posts successfully',
@@ -93,15 +103,50 @@ const buildCursorFilter = (cursor) => {
     };
 };
 
-const getNewsFeedForUser = async ({ userId, cursor = null, feed = 'all', limit = DEFAULT_LIMIT }) => {
+const HOT_SCORE_GRAVITY = 1.5;
+
+const encodeTrendingCursor = (post) => {
+    if (!post || typeof post.hotScore !== 'number' || !post._id) return null;
+    return `${post.hotScore}_${post._id.toString()}`;
+};
+
+const buildTrendingCursorFilter = (cursor) => {
+    if (!cursor) return null;
+    const separatorIdx = cursor.lastIndexOf('_');
+    if (separatorIdx <= 0) return null;
+
+    const cursorScore = Number(cursor.slice(0, separatorIdx));
+    const cursorId = cursor.slice(separatorIdx + 1);
+    if (!Number.isFinite(cursorScore) || !mongoose.Types.ObjectId.isValid(cursorId)) {
+        return null;
+    }
+
+    const cursorObjectId = new mongoose.Types.ObjectId(cursorId);
+    return {
+        $or: [
+            { hotScore: { $lt: cursorScore } },
+            { hotScore: cursorScore, _id: { $lt: cursorObjectId } },
+        ],
+    };
+};
+
+const getNewsFeedForUser = async ({
+    userId,
+    cursor = null,
+    feed = 'all',
+    sort = 'latest',
+    limit = DEFAULT_LIMIT,
+}) => {
     const currentUser = await User.findById(userId).select('following');
-    const cursorFilter = buildCursorFilter(cursor);
+    const effectiveSort = feed === 'all' && sort === 'trending' ? 'trending' : 'latest';
 
     let baseQuery;
     if (!currentUser) {
         baseQuery = { privacy: 'public' };
     } else {
-        const followingIds = currentUser.following || [];
+        const followingIds = (currentUser.following || [])
+            .filter((id) => mongoose.Types.ObjectId.isValid(id))
+            .map((id) => new mongoose.Types.ObjectId(id));
         const userObjectId = new mongoose.Types.ObjectId(userId);
 
         if (feed === 'following') {
@@ -119,13 +164,105 @@ const getNewsFeedForUser = async ({ userId, cursor = null, feed = 'all', limit =
         }
     }
 
+    if (effectiveSort === 'trending') {
+        const now = new Date();
+        const trendingMatch = {
+            $and: [
+                baseQuery,
+                { postType: { $ne: 'repost' } },
+            ],
+        };
+
+        const pipeline = [
+            { $match: trendingMatch },
+            {
+                $addFields: {
+                    _likesCount: { $size: { $ifNull: ['$likes', []] } },
+                    _commentsCount: { $size: { $ifNull: ['$comments', []] } },
+                    _repostCount: { $ifNull: ['$repostCount', 0] },
+                    _ageInHours: {
+                        $max: [
+                            0,
+                            {
+                                $divide: [
+                                    { $subtract: [now, { $ifNull: ['$createdAt', now] }] },
+                                    3600000,
+                                ],
+                            },
+                        ],
+                    },
+                },
+            },
+            {
+                $addFields: {
+                    hotScore: {
+                        $divide: [
+                            {
+                                $add: [
+                                    '$_likesCount',
+                                    { $multiply: ['$_commentsCount', 2] },
+                                    { $multiply: ['$_repostCount', 3] },
+                                    1,
+                                ],
+                            },
+                            {
+                                $pow: [
+                                    { $add: ['$_ageInHours', 2] },
+                                    HOT_SCORE_GRAVITY,
+                                ],
+                            },
+                        ],
+                    },
+                },
+            },
+        ];
+
+        const trendingCursorFilter = buildTrendingCursorFilter(cursor);
+        if (trendingCursorFilter) {
+            pipeline.push({ $match: trendingCursorFilter });
+        }
+
+        pipeline.push(
+            { $sort: { hotScore: -1, _id: -1 } },
+            { $limit: limit + 1 },
+            {
+                $project: {
+                    _likesCount: 0,
+                    _commentsCount: 0,
+                    _repostCount: 0,
+                    _ageInHours: 0,
+                },
+            }
+        );
+
+        const docs = await Post.aggregate(pipeline);
+        const hasMore = docs.length > limit;
+        const rawPosts = hasMore ? docs.slice(0, limit) : docs;
+        const nextCursor = hasMore && rawPosts.length > 0
+            ? encodeTrendingCursor(rawPosts[rawPosts.length - 1])
+            : null;
+
+        const populatedPosts = await Post.populate(rawPosts, POST_POPULATE);
+        const posts = await attachCommentCounts(populatedPosts);
+
+        return {
+            message: 'Get trending news feed successfully',
+            feed,
+            sort: 'trending',
+            data: posts,
+            nextCursor,
+            hasMore,
+        };
+    }
+
+    const cursorFilter = buildCursorFilter(cursor);
     const finalQuery = cursorFilter ? { $and: [baseQuery, cursorFilter] } : baseQuery;
 
     // Fetch limit + 1 to determine hasMore without running an expensive countDocuments()
     const docs = await Post.find(finalQuery)
         .sort({ createdAt: -1, _id: -1 })
         .limit(limit + 1)
-        .populate('user', 'username fullname avatar');
+        .populate(POST_POPULATE);
 
     const hasMore = docs.length > limit;
     const rawPosts = hasMore ? docs.slice(0, limit) : docs;
@@ -135,13 +272,14 @@ const getNewsFeedForUser = async ({ userId, cursor = null, feed = 'all', limit =
     return {
         message: feed === 'following' ? 'Get following feed successfully' : 'Get news feed successfully',
         feed,
+        sort: 'latest',
         data: posts,
         nextCursor,
         hasMore,
     };
 };
 
-const createPost = async ({ userId, content, images = [], privacy = 'public' }) => {
+const createPost = async ({ userId, content, images = [], privacy = 'public', repostOf = null, quoteText = '' }) => {
     ensureObjectId(userId, 'userId');
 
     const currentUser = await User.findById(userId);
@@ -149,30 +287,347 @@ const createPost = async ({ userId, content, images = [], privacy = 'public' }) 
         throw createHttpError('User not found', 404);
     }
 
-    const normalizedContent = typeof content === 'string' ? content.trim() : '';
+    const rawText = typeof quoteText === 'string' && quoteText.trim()
+        ? quoteText
+        : (typeof content === 'string' ? content : '');
+    const normalizedContent = rawText.trim();
     const normalizedImages = Array.isArray(images) ? images : [];
 
-    if (!normalizedContent && normalizedImages.length === 0) {
+    let resolvedRepostOf = null;
+    let originalPostAuthor = null;
+    let postType = 'original';
+
+    if (repostOf) {
+        ensureObjectId(repostOf, 'repostOf');
+        const targetPost = await Post.findById(repostOf);
+        if (!targetPost) {
+            throw createHttpError('Bài viết gốc không tồn tại', 404);
+        }
+
+        // Unwrap if quoting a pure repost so we always reference the root original post
+        if (targetPost.postType === 'repost' && targetPost.repostOf) {
+            const rootPost = await Post.findById(targetPost.repostOf);
+            if (!rootPost) {
+                throw createHttpError('Bài viết gốc không còn tồn tại', 404);
+            }
+            resolvedRepostOf = rootPost._id;
+            originalPostAuthor = rootPost.user;
+        } else {
+            resolvedRepostOf = targetPost._id;
+            originalPostAuthor = targetPost.user;
+        }
+
+        if (!normalizedContent) {
+            throw createHttpError('Vui lòng nhập nội dung trích dẫn', 400);
+        }
+        postType = 'quote';
+    } else if (!normalizedContent && normalizedImages.length === 0) {
         throw createHttpError('Content or images are required', 400);
     }
+
+    const hashtags = extractHashtags(normalizedContent);
 
     const newPost = new Post({
         user: userId,
         content: normalizedContent,
+        quoteText: postType === 'quote' ? normalizedContent : '',
+        postType,
+        repostOf: resolvedRepostOf,
         images: normalizedImages,
+        hashtags,
         privacy,
     });
 
     await newPost.save();
-    await newPost.populate('user', 'username fullname avatar');
+    await newPost.populate(POST_POPULATE);
+
+    if (resolvedRepostOf) {
+        await Post.findByIdAndUpdate(resolvedRepostOf, {
+            $inc: { repostCount: 1 },
+        });
+
+        if (originalPostAuthor && originalPostAuthor.toString() !== userId.toString()) {
+            createNotification({
+                recipientId: originalPostAuthor,
+                senderId: userId,
+                type: 'repost',
+                postId: newPost._id,
+            }).catch((err) => console.error('Quote repost notification error:', err));
+        }
+    }
+
+    notifyMentionedUsers({
+        content: normalizedContent,
+        senderId: userId,
+        postId: newPost._id,
+        excludeUserIds: originalPostAuthor ? [originalPostAuthor] : [],
+    }).catch((err) => console.error('Post mention notification error:', err));
 
     return {
-        message: 'Post created successfully',
+        message: postType === 'quote' ? 'Trích dẫn bài viết thành công' : 'Post created successfully',
         post: newPost,
     };
 };
 
-const { createNotification } = require('./notificationService');
+const toggleRepost = async ({ postId, userId }) => {
+    ensureObjectId(postId, 'postId');
+    ensureObjectId(userId, 'userId');
+
+    const targetPost = await Post.findById(postId);
+    if (!targetPost) {
+        throw createHttpError('Bài viết không tồn tại', 404);
+    }
+
+    let originalPost = targetPost;
+    if (targetPost.postType === 'repost' && targetPost.repostOf) {
+        const unwrapped = await Post.findById(targetPost.repostOf);
+        if (!unwrapped) {
+            throw createHttpError('Bài viết gốc không còn tồn tại', 404);
+        }
+        originalPost = unwrapped;
+    }
+
+    const originalId = originalPost._id;
+
+    const existingRepost = await Post.findOne({
+        user: userId,
+        repostOf: originalId,
+        postType: 'repost',
+    });
+
+    if (existingRepost) {
+        await Post.deleteOne({ _id: existingRepost._id });
+        const updatedOriginal = await Post.findByIdAndUpdate(
+            originalId,
+            {
+                $pull: { repostedBy: userId },
+                $inc: { repostCount: -1 },
+            },
+            { new: true }
+        ).select('repostCount repostedBy');
+
+        let safeCount = updatedOriginal ? updatedOriginal.repostCount : 0;
+        if (safeCount < 0) {
+            safeCount = 0;
+            await Post.updateOne({ _id: originalId }, { $set: { repostCount: 0 } });
+        }
+
+        return {
+            message: 'Đã hủy đăng lại bài viết',
+            isReposted: false,
+            repostCount: safeCount,
+            originalPostId: originalId,
+            removedRepostId: existingRepost._id,
+        };
+    }
+
+    const repostDoc = new Post({
+        user: userId,
+        content: '',
+        quoteText: '',
+        postType: 'repost',
+        repostOf: originalId,
+        images: [],
+        hashtags: [],
+        privacy: 'public',
+    });
+
+    await repostDoc.save();
+    await repostDoc.populate(POST_POPULATE);
+
+    const updatedOriginal = await Post.findByIdAndUpdate(
+        originalId,
+        {
+            $addToSet: { repostedBy: userId },
+            $inc: { repostCount: 1 },
+        },
+        { new: true }
+    ).select('repostCount repostedBy');
+
+    if (originalPost.user && originalPost.user.toString() !== userId.toString()) {
+        createNotification({
+            recipientId: originalPost.user,
+            senderId: userId,
+            type: 'repost',
+            postId: originalId,
+        }).catch((err) => console.error('Repost notification error:', err));
+    }
+
+    return {
+        message: 'Đăng lại bài viết thành công',
+        isReposted: true,
+        repostCount: updatedOriginal ? updatedOriginal.repostCount : 1,
+        originalPostId: originalId,
+        post: repostDoc,
+    };
+};
+
+const toggleBookmark = async ({ postId, userId }) => {
+    ensureObjectId(postId, 'postId');
+    ensureObjectId(userId, 'userId');
+
+    const postExists = await Post.exists({ _id: postId });
+    if (!postExists) {
+        throw createHttpError('Bài viết không tồn tại', 404);
+    }
+
+    const user = await User.findById(userId).select('savedPosts');
+    if (!user) {
+        throw createHttpError('User not found', 404);
+    }
+
+    const alreadySaved = (user.savedPosts || []).some(
+        (id) => id.toString() === postId.toString()
+    );
+
+    const updateOp = alreadySaved
+        ? { $pull: { savedPosts: postId } }
+        : { $addToSet: { savedPosts: postId } };
+
+    const updatedUser = await User.findByIdAndUpdate(userId, updateOp, {
+        new: true,
+    }).select('savedPosts');
+
+    return {
+        message: alreadySaved ? 'Đã bỏ lưu bài viết' : 'Đã lưu bài viết',
+        isBookmarked: !alreadySaved,
+        savedPosts: updatedUser ? updatedUser.savedPosts : [],
+    };
+};
+
+const getSavedPosts = async (userId) => {
+    ensureObjectId(userId, 'userId');
+
+    const user = await User.findById(userId).select('savedPosts');
+    if (!user) {
+        throw createHttpError('User not found', 404);
+    }
+
+    const savedIds = (user.savedPosts || []).map((id) => id.toString());
+    if (savedIds.length === 0) {
+        return {
+            message: 'Lấy danh sách bài viết đã lưu thành công',
+            data: [],
+        };
+    }
+
+    const posts = await Post.find({ _id: { $in: savedIds } }).populate(POST_POPULATE);
+    const enriched = await attachCommentCounts(posts);
+
+    // Order by most recently saved first
+    const postMap = new Map(enriched.map((p) => [p._id.toString(), p]));
+    const ordered = [...savedIds]
+        .reverse()
+        .map((id) => postMap.get(id))
+        .filter(Boolean);
+
+    return {
+        message: 'Lấy danh sách bài viết đã lưu thành công',
+        data: ordered,
+    };
+};
+
+const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_LIMIT }) => {
+    const normalizedTag = typeof tag === 'string'
+        ? tag.replace(/^#+/, '').trim().toLowerCase()
+        : '';
+
+    if (!normalizedTag) {
+        throw createHttpError('Hashtag không hợp lệ', 400);
+    }
+
+    const currentUser = userId ? await User.findById(userId).select('following') : null;
+    const cursorFilter = buildCursorFilter(cursor);
+
+    let visibilityQuery;
+    if (!currentUser) {
+        visibilityQuery = { privacy: 'public' };
+    } else {
+        const followingIds = currentUser.following || [];
+        const userObjectId = new mongoose.Types.ObjectId(userId);
+        visibilityQuery = {
+            $or: [
+                { user: { $in: followingIds } },
+                { user: userObjectId },
+                { privacy: 'public' },
+            ],
+        };
+    }
+
+    const conditions = [{ hashtags: normalizedTag }, visibilityQuery];
+    if (cursorFilter) conditions.push(cursorFilter);
+
+    const docs = await Post.find({ $and: conditions })
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(limit + 1)
+        .populate(POST_POPULATE);
+
+    const hasMore = docs.length > limit;
+    const rawPosts = hasMore ? docs.slice(0, limit) : docs;
+    const nextCursor = hasMore && rawPosts.length > 0 ? encodeCursor(rawPosts[rawPosts.length - 1]) : null;
+    const posts = await attachCommentCounts(rawPosts);
+
+    return {
+        message: `Lấy bài viết theo #${normalizedTag} thành công`,
+        tag: normalizedTag,
+        data: posts,
+        nextCursor,
+        hasMore,
+    };
+};
+
+const getTrendingTags = async ({ limit = 10, days = 7 } = {}) => {
+    const sinceDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    let rows = await Post.aggregate([
+        {
+            $match: {
+                privacy: 'public',
+                hashtags: { $exists: true, $ne: [] },
+                createdAt: { $gte: sinceDate },
+            },
+        },
+        { $unwind: '$hashtags' },
+        {
+            $group: {
+                _id: '$hashtags',
+                count: { $sum: 1 },
+                lastUsedAt: { $max: '$createdAt' },
+            },
+        },
+        { $sort: { count: -1, lastUsedAt: -1 } },
+        { $limit: limit },
+    ]);
+
+    if (!rows || rows.length === 0) {
+        rows = await Post.aggregate([
+            {
+                $match: {
+                    privacy: 'public',
+                    hashtags: { $exists: true, $ne: [] },
+                },
+            },
+            { $unwind: '$hashtags' },
+            {
+                $group: {
+                    _id: '$hashtags',
+                    count: { $sum: 1 },
+                    lastUsedAt: { $max: '$createdAt' },
+                },
+            },
+            { $sort: { count: -1, lastUsedAt: -1 } },
+            { $limit: limit },
+        ]);
+    }
+
+    return {
+        message: 'Lấy chủ đề nổi bật thành công',
+        data: (rows || []).map((row) => ({
+            tag: row._id,
+            count: row.count,
+        })),
+    };
+};
 
 const toggleLike = async ({ postId, userId }) => {
     ensureObjectId(postId, 'postId');
@@ -211,7 +666,7 @@ const getSinglePostById = async (postId) => {
     ensureObjectId(postId, 'postId');
 
     const post = await Post.findById(postId)
-        .populate('user', 'username fullname avatar')
+        .populate(POST_POPULATE)
         .populate({
             path: 'comments',
             populate: { path: 'user', select: 'username fullname avatar' },
@@ -245,10 +700,14 @@ const updatePost = async ({ postId, userId, content, privacy }) => {
     if (content !== undefined) {
         const trimmed = content.trim();
         const hasImages = Array.isArray(post.images) && post.images.length > 0;
-        if (!trimmed && !hasImages) {
+        if (!trimmed && !hasImages && post.postType !== 'repost') {
             throw createHttpError('Nội dung bài viết không được để trống', 400);
         }
         post.content = trimmed;
+        if (post.postType === 'quote') {
+            post.quoteText = trimmed;
+        }
+        post.hashtags = extractHashtags(trimmed);
     }
 
     if (privacy !== undefined) {
@@ -256,7 +715,7 @@ const updatePost = async ({ postId, userId, content, privacy }) => {
     }
 
     await post.save();
-    await post.populate('user', 'username fullname avatar');
+    await post.populate(POST_POPULATE);
 
     return {
         message: 'Cập nhật bài viết thành công',
@@ -277,11 +736,23 @@ const deletePost = async ({ postId, userId }) => {
         throw createHttpError('Bạn không có quyền xóa bài viết này', 403);
     }
 
-    await Promise.all([
+    const cleanupTasks = [
         Comment.deleteMany({ postId }),
         Notification.deleteMany({ post: postId }),
         Post.deleteOne({ _id: postId }),
-    ]);
+        User.updateMany({ savedPosts: postId }, { $pull: { savedPosts: postId } }),
+    ];
+
+    if (post.repostOf) {
+        const decrementOp = post.postType === 'repost'
+            ? { $pull: { repostedBy: userId }, $inc: { repostCount: -1 } }
+            : { $inc: { repostCount: -1 } };
+        cleanupTasks.push(
+            Post.findByIdAndUpdate(post.repostOf, decrementOp).catch(() => null)
+        );
+    }
+
+    await Promise.all(cleanupTasks);
 
     return {
         message: 'Xóa bài viết thành công',
@@ -295,6 +766,11 @@ module.exports = {
     createPost,
     getNewsFeedForUser,
     toggleLike,
+    toggleRepost,
+    toggleBookmark,
+    getSavedPosts,
+    getPostsByHashtag,
+    getTrendingTags,
     getSinglePostById,
     updatePost,
     deletePost,

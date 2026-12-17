@@ -3,11 +3,29 @@ import { useNavigate } from 'react-router-dom';
 import './profile.scss';
 import { useProfileLogic } from '../../scripts/profile';
 import Post from '../../components/Post/Post';
+import RichText from '../../components/RichText/RichText';
 import api from '../../api/axios';
 import { useAuthStore } from '../../stores/authStore';
+import { Post as PostType } from '../../types/post';
+import { formatTimeAgo } from '../../utils/dateUtils';
 import images from '../../assets/images';
 
 type FollowModalTab = 'followers' | 'following';
+type ProfileContentTab = 'posts' | 'replies' | 'media' | 'saved';
+
+interface UserReplyItem {
+    _id: string;
+    content: string;
+    createdAt: string;
+    user?: { _id: string; username: string; fullname: string; avatar?: string };
+    replyTo?: { _id: string; username: string; fullname: string } | null;
+    postId?: {
+        _id: string;
+        content?: string;
+        images?: string[];
+        user?: { _id: string; username: string; fullname: string; avatar?: string };
+    } | null;
+}
 
 const Profile = () => {
 
@@ -30,6 +48,73 @@ const Profile = () => {
     const setAuthUser = useAuthStore((state) => state.setUser);
     const [followModalTab, setFollowModalTab] = useState<FollowModalTab | null>(null);
     const [modalFollowBusy, setModalFollowBusy] = useState<Record<string, boolean>>({});
+    const [activeTab, setActiveTab] = useState<ProfileContentTab>('posts');
+    const [userReplies, setUserReplies] = useState<UserReplyItem[]>([]);
+    const [isLoadingReplies, setIsLoadingReplies] = useState(false);
+    const [savedPosts, setSavedPosts] = useState<PostType[]>([]);
+    const [isLoadingSaved, setIsLoadingSaved] = useState(false);
+
+    const isOwnProfile = Boolean(userLogin?._id && userParam?._id && userLogin._id === userParam._id);
+
+    const mediaPosts = useMemo(
+        () => userPosts.filter((p) => Array.isArray(p.images) && p.images.length > 0),
+        [userPosts]
+    );
+
+    // Reset tab when navigating to a different profile
+    useEffect(() => {
+        setActiveTab('posts');
+        setUserReplies([]);
+        setSavedPosts([]);
+    }, [userParam?._id]);
+
+    useEffect(() => {
+        if (activeTab === 'saved' && !isOwnProfile) {
+            setActiveTab('posts');
+        }
+    }, [activeTab, isOwnProfile]);
+
+    useEffect(() => {
+        if (activeTab !== 'replies' || !userParam?.username) return;
+        let cancelled = false;
+        setIsLoadingReplies(true);
+        api.get(`/api/users/${encodeURIComponent(userParam.username)}/replies`)
+            .then((res) => {
+                if (!cancelled) {
+                    setUserReplies(res.data?.data || []);
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to load user replies:', err);
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingReplies(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [activeTab, userParam?.username]);
+
+    useEffect(() => {
+        if (activeTab !== 'saved' || !isOwnProfile) return;
+        let cancelled = false;
+        setIsLoadingSaved(true);
+        api.get('/api/posts/saved')
+            .then((res) => {
+                if (!cancelled) {
+                    setSavedPosts(res.data?.data || []);
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to load saved posts:', err);
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingSaved(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [activeTab, isOwnProfile]);
 
     const myFollowingIds = useMemo(() => {
         const list = userLogin?.following || [];
@@ -194,19 +279,162 @@ const Profile = () => {
 
 
                         <div className="newfeed">
-                            {userPosts.length === 0 ? (
-                                <div className='emptyPost'>
-                                    <i className="iconEmpty fa-solid fa-circle-exclamation"></i>
-                                    <p className='textEmpty'>No post</p>
-                                </div>
-                            ) : (
-                                userPosts.map((post) => (
-                                    <Post
-                                        key={post._id}
-                                        post={post}
-                                        currentUserAvatar={userLogin?.avatar}
-                                    />
-                                )))}
+                            <div className="profileTabsBar">
+                                <button
+                                    type="button"
+                                    className={`profileTabBtn ${activeTab === 'posts' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('posts')}
+                                >
+                                    <i className="fa-regular fa-note-sticky"></i>
+                                    <span>Bài viết</span>
+                                    <span className="tabCount">{userPosts.length}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`profileTabBtn ${activeTab === 'replies' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('replies')}
+                                >
+                                    <i className="fa-regular fa-comment-dots"></i>
+                                    <span>Trả lời</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`profileTabBtn ${activeTab === 'media' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('media')}
+                                >
+                                    <i className="fa-regular fa-images"></i>
+                                    <span>Ảnh/Media</span>
+                                    <span className="tabCount">{mediaPosts.length}</span>
+                                </button>
+                                {isOwnProfile && (
+                                    <button
+                                        type="button"
+                                        className={`profileTabBtn ${activeTab === 'saved' ? 'active' : ''}`}
+                                        onClick={() => setActiveTab('saved')}
+                                    >
+                                        <i className="fa-regular fa-bookmark"></i>
+                                        <span>Đã lưu</span>
+                                    </button>
+                                )}
+                            </div>
+
+                            {activeTab === 'posts' && (
+                                userPosts.length === 0 ? (
+                                    <div className='emptyPost'>
+                                        <i className="iconEmpty fa-solid fa-circle-exclamation"></i>
+                                        <p className='textEmpty'>Chưa có bài viết nào</p>
+                                    </div>
+                                ) : (
+                                    userPosts.map((post) => (
+                                        <Post
+                                            key={post._id}
+                                            post={post}
+                                            currentUserAvatar={userLogin?.avatar}
+                                        />
+                                    ))
+                                )
+                            )}
+
+                            {activeTab === 'replies' && (
+                                isLoadingReplies ? (
+                                    <div className='emptyPost'>
+                                        <p className='textEmpty'>Đang tải bình luận...</p>
+                                    </div>
+                                ) : userReplies.length === 0 ? (
+                                    <div className='emptyPost'>
+                                        <i className="iconEmpty fa-regular fa-comment-dots"></i>
+                                        <p className='textEmpty'>Chưa có bình luận trả lời nào</p>
+                                    </div>
+                                ) : (
+                                    <div className='profileRepliesList'>
+                                        {userReplies.map((reply) => (
+                                            <div
+                                                key={reply._id}
+                                                className='profileReplyCard'
+                                                onClick={() => reply.postId?._id && navigate(`/post/${reply.postId._id}`)}
+                                            >
+                                                <div className='replyCardHeader'>
+                                                    <img
+                                                        src={reply.user?.avatar || userParam.avatar}
+                                                        alt={reply.user?.fullname || userParam.fullname}
+                                                        className='replyCardAva'
+                                                    />
+                                                    <div className='replyCardMeta'>
+                                                        <span className='replyCardName'>{reply.user?.fullname || userParam.fullname}</span>
+                                                        <span className='replyCardTime'>{formatTimeAgo(reply.createdAt)}</span>
+                                                    </div>
+                                                </div>
+                                                <p className='replyCardContext'>
+                                                    <i className='fa-solid fa-reply'></i>
+                                                    {reply.replyTo?.username
+                                                        ? `Trả lời @${reply.replyTo.username}`
+                                                        : reply.postId?.user?.username
+                                                            ? `Bình luận bài viết của @${reply.postId.user.username}`
+                                                            : 'Bình luận trên một bài viết'}
+                                                </p>
+                                                <p className='replyCardContent'>
+                                                    <RichText text={reply.content} />
+                                                </p>
+                                                {reply.postId?.content && (
+                                                    <div className='replyCardPostSnippet'>
+                                                        “{reply.postId.content}”
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )
+                            )}
+
+                            {activeTab === 'media' && (
+                                mediaPosts.length === 0 ? (
+                                    <div className='emptyPost'>
+                                        <i className="iconEmpty fa-regular fa-images"></i>
+                                        <p className='textEmpty'>Chưa có bài viết hình ảnh nào</p>
+                                    </div>
+                                ) : (
+                                    <div className='profileMediaGrid'>
+                                        {mediaPosts.map((post) => (
+                                            <div
+                                                key={post._id}
+                                                className='profileMediaTile'
+                                                onClick={() => navigate(`/post/${post._id}`)}
+                                            >
+                                                <img src={post.images![0]} alt='media' />
+                                                {post.images && post.images.length > 1 && (
+                                                    <span className='mediaCountBadge'>
+                                                        <i className='fa-regular fa-clone'></i> {post.images.length}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )
+                            )}
+
+                            {activeTab === 'saved' && isOwnProfile && (
+                                isLoadingSaved ? (
+                                    <div className='emptyPost'>
+                                        <p className='textEmpty'>Đang tải bài viết đã lưu...</p>
+                                    </div>
+                                ) : savedPosts.length === 0 ? (
+                                    <div className='emptyPost'>
+                                        <i className="iconEmpty fa-regular fa-bookmark"></i>
+                                        <p className='textEmpty'>Bạn chưa lưu bài viết nào</p>
+                                    </div>
+                                ) : (
+                                    savedPosts.map((post) => (
+                                        <Post
+                                            key={post._id}
+                                            post={post}
+                                            currentUserAvatar={userLogin?.avatar}
+                                            onUnbookmarked={(removedId) =>
+                                                setSavedPosts((prev) => prev.filter((item) => item._id !== removedId))
+                                            }
+                                        />
+                                    ))
+                                )
+                            )}
                         </div>
                     </div>
                 </div>

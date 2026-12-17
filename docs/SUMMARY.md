@@ -35,7 +35,7 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 08 | [08-upload-media-storage.md](file:///d:/Project/E-Community/docs/08-upload-media-storage.md) | Multer Memory Storage, Upload Cloudinary Cloud Storage. | 🟢 Hoàn thiện 85% |
 | 09 | [09-system-architecture-devops.md](file:///d:/Project/E-Community/docs/09-system-architecture-devops.md) | Swagger Docs, Global Error Handler, CORS Policy, Zustand Stores, SCSS Design, Graphify Knowledge Graph. | 🟢 Hoàn thiện 85% |
 | 10 | [GROUP3-QA-REPORT.md](file:///d:/Project/E-Community/docs/GROUP3-QA-REPORT.md) | Báo cáo QA chi tiết Nhóm 3 (Chat Media/Video, Typing Indicator, Call Timeout 40s, Screen Sharing). | 🟢 Hoàn thiện 100% |
-| 11 | [ROADMAP-PHASE-5-TO-8.md](file:///d:/Project/E-Community/docs/ROADMAP-PHASE-5-TO-8.md) | **Lộ trình & Checklist theo dõi tiến độ Giai đoạn 5–8** (So sánh chuẩn Threads — 14 Tasks P0→P3). | 🟡 4/14 (GĐ 5 xong) |
+| 11 | [ROADMAP-PHASE-5-TO-8.md](file:///d:/Project/E-Community/docs/ROADMAP-PHASE-5-TO-8.md) | **Lộ trình & Checklist theo dõi tiến độ Giai đoạn 5–8** (So sánh chuẩn Threads — 14 Tasks P0→P3). | 🟡 8/14 (GĐ 5–6 xong) |
 | 12 | [PHASE5-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE5-QA-REPORT.md) | **Báo cáo Kỹ thuật & Kiểm thử QA Giai đoạn 5** (5.1–5.4 + 3 bug ẩn đã phát hiện & sửa). | 🟢 Hoàn thiện 100% |
 
 ---
@@ -122,6 +122,6 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 ### 🚀 Lộ Trình Nâng Cấp Tiếp Theo (Giai Đoạn 5–8 — Chuẩn Threads)
 > Theo dõi chi tiết từng checkbox, API, UI và tiêu chí nghiệm thu tại: **[docs/ROADMAP-PHASE-5-TO-8.md](file:///d:/Project/E-Community/docs/ROADMAP-PHASE-5-TO-8.md)**
 - **Giai đoạn 5 (P0):** ✅ **HOÀN THÀNH 100%** (Edit/Delete Post, Like Comment, Điều hướng & Share Link + Followers Modal, Xóa Mock Data trên Home — xem [PHASE5-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE5-QA-REPORT.md)).
-- **Giai đoạn 6 (P1):** Repost & Quote Post, Bookmark + 4 Profile Tabs, `#Hashtag` & `@Mention`, Hot/Trending Feed.
+- **Giai đoạn 6 (P1):** ✅ **HOÀN THÀNH 100%** — Repost & Quote Post, Bookmark + 4 Profile Tabs, `#Hashtag` + Chủ đề nổi bật + `@Mention` Notification, Hot/Trending Feed (Time-Decay `G=1.5`).
 - **Giai đoạn 7 (P2):** Video Post, Polls bình chọn, Skeleton Loading + Toast + Mobile Bottom Nav.
 - **Giai đoạn 8 (P3):** Block/Mute/Report, Reply Controls, Redis Socket Adapter.

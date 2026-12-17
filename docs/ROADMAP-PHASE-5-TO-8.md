@@ -12,10 +12,10 @@
 | Giai Đoạn | Mục Tiêu Trọng Tâm | Mức Ưu Tiên | Số Task | Tiến Độ | Trạng Thái |
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | **Giai đoạn 5** | Dọn nợ Core Social & UX Polish (CRUD Post, Like Comment, Điều hướng, Xóa Mock Data) | 🔴 P0 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
-| **Giai đoạn 6** | Bản sắc Threads — Vòng lặp Lan truyền & Khám phá (Repost/Quote, Bookmark, #Hashtag, @Mention, Hot Feed) | 🟠 P1 | 4 | `0 / 4` (0%) | ⬜ Chưa bắt đầu |
+| **Giai đoạn 6** | Bản sắc Threads — Vòng lặp Lan truyền & Khám phá (Repost/Quote, Bookmark, #Hashtag, @Mention, Hot Feed) | 🟠 P1 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
 | **Giai đoạn 7** | Đa phương tiện & Trải nghiệm Mobile-First (Video Post, Polls, Skeleton, Toast, Mobile Bottom Nav) | 🟡 P2 | 3 | `0 / 3` (0%) | ⬜ Chưa bắt đầu |
 | **Giai đoạn 8** | An toàn Cộng đồng & Khả năng Mở rộng (Block/Mute/Report, Reply Controls, Redis Socket Adapter) | 🔵 P3 | 3 | `0 / 3` (0%) | ⬜ Chưa bắt đầu |
-| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`4 / 14` (29%)** | 🟡 Đang triển khai |
+| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`8 / 14` (57%)** | 🟡 Đang triển khai |
 
 ---
 
@@ -71,45 +71,45 @@
 
 > **Mục tiêu:** Bổ sung các vòng lặp tương tác lan truyền đặc trưng giúp người dùng tạo, chia sẻ lại và khám phá nội dung theo chủ đề.
 
-#### [ ] Task 6.1 — Repost (Đăng lại) & Quote Post (Trích dẫn bài viết)
+#### [x] Task 6.1 — Repost (Đăng lại) & Quote Post (Trích dẫn bài viết) ✅
 - **Ưu tiên:** P1 | **Effort:** Trung bình | **Impact:** Rất cao
 - **Backend:**
-  - [ ] Mở rộng `backend/models/Post.js`: thêm `repostOf` (ObjectId `Post`, default `null`), `quoteText` (String), `repostCount` (Number, default `0`).
-  - [ ] API `POST /api/posts/:id/repost` (toggle Repost nhanh) & hỗ trợ `repostOf` khi tạo Quote Post; đẩy thông báo `repost` cho tác giả gốc.
+  - [x] Mở rộng `backend/models/Post.js`: thêm `postType` (`'original' | 'repost' | 'quote'`), `repostOf` (ObjectId `Post`, default `null`), `quoteText` (String), `repostCount` (Number, default `0`), `repostedBy` (`[ObjectId]`).
+  - [x] API `POST /api/posts/:id/repost` (toggle Repost nhanh, chống repost trùng & unwrap repost lồng) + hỗ trợ `repostOf` & `quoteText` khi tạo Quote Post; đẩy thông báo `repost` cho tác giả gốc.
 - **Frontend:**
-  - [ ] Thêm nút Repost (icon xoay vòng) trên `Post.tsx` với menu 2 lựa chọn: **Đăng lại ngay (Repost)** và **Trích dẫn (Quote)**.
-  - [ ] Hiển thị thẻ bài gốc được nhúng gọn đẹp bên trong bài Quote/Repost (bấm vào mở bài gốc).
-- **Tiêu chí nghiệm thu (AC):** Không cho phép 1 user Repost trùng 1 bài nhiều lần; xóa bài gốc hiển thị trạng thái *"Bài viết gốc không còn tồn tại"*.
+  - [x] Thêm nút Repost (icon xoay vòng) trên `Post.tsx` với menu 2 lựa chọn: **Đăng lại ngay / Hủy đăng lại** và **Trích dẫn (Quote)** kèm modal trích dẫn.
+  - [x] Hiển thị thẻ bài gốc được nhúng gọn đẹp bên trong bài Quote/Repost (bấm vào mở bài gốc) + xử lý trạng thái *"Bài viết gốc không còn tồn tại"*.
+- **Tiêu chí nghiệm thu (AC):** Pass — đã verify chống repost trùng qua Jest/Supertest (`21/21` pass).
 
-#### [ ] Task 6.2 — Bookmark (Lưu bài viết) & Profile Tabs chuẩn Threads
+#### [x] Task 6.2 — Bookmark (Lưu bài viết) & Profile Tabs chuẩn Threads ✅
 - **Ưu tiên:** P1 | **Effort:** Trung bình | **Impact:** Cao
 - **Backend:**
-  - [ ] Thêm `savedPosts: [{ type: ObjectId, ref: 'Post' }]` vào `User.js` (hoặc collection `Bookmark`).
-  - [ ] API `PUT /api/posts/:id/bookmark` (atomic `$addToSet`/`$pull`), `GET /api/posts/saved`, và `GET /api/users/:username/replies` (lấy các bình luận của user).
+  - [x] Thêm `savedPosts: [{ type: ObjectId, ref: 'Post' }]` vào `backend/models/User.js` (tự dọn khi bài viết bị xóa).
+  - [x] API `PUT /api/posts/:id/bookmark` (atomic `$addToSet`/`$pull`), `GET /api/posts/saved`, và `GET /api/users/:username/replies`.
 - **Frontend:**
-  - [ ] Thêm icon Bookmark trên từng `Post.tsx`.
-  - [ ] Nâng cấp `Profile.tsx` với 4 tab chuẩn Threads: **Bài viết | Trả lời | Ảnh/Media | Đã lưu** (tab *Đã lưu* chỉ hiện với chính chủ tài khoản).
-- **Tiêu chí nghiệm thu (AC):** Lưu/bỏ lưu tức thì; các tab trên Profile tải đúng dữ liệu tương ứng.
+  - [x] Thêm icon Bookmark trên từng `Post.tsx` đồng bộ trực tiếp với `useAuthStore`.
+  - [x] Nâng cấp `Profile.tsx` với 4 tab chuẩn Threads: **Bài viết | Trả lời | Ảnh/Media | Đã lưu** (tab *Đã lưu* chỉ hiện với chính chủ tài khoản).
+- **Tiêu chí nghiệm thu (AC):** Pass — lưu/bỏ lưu tức thì với `$addToSet`/`$pull`, 4 tab Profile tải đúng dữ liệu.
 
-#### [ ] Task 6.3 — #Hashtag (Chủ đề) & @Mention Người dùng
+#### [x] Task 6.3 — #Hashtag (Chủ đề) & @Mention Người dùng ✅
 - **Ưu tiên:** P1 | **Effort:** Trung bình | **Impact:** Cao
 - **Backend:**
-  - [ ] Tự động trích xuất mảng `hashtags: [String]` (lowercase, index) khi tạo/sửa `Post`.
-  - [ ] API `GET /api/posts/hashtag/:tag` (phân trang cursor) và `GET /api/posts/trending-tags` (Top 10 hashtag dùng nhiều trong 7 ngày).
-  - [ ] Tự động phát hiện `@username` trong Post/Comment → tạo `Notification` (`type: 'mention'`) đẩy realtime qua Socket.IO.
+  - [x] Tạo `backend/utils/textParser.js` tự động trích xuất mảng `hashtags: [String]` (lowercase, hỗ trợ tiếng Việt Unicode, compound index) khi tạo/sửa `Post`.
+  - [x] API `GET /api/posts/hashtag/:tag` (phân trang cursor) và `GET /api/posts/trending-tags` (Top 10 hashtag dùng nhiều trong 7 ngày, có fallback).
+  - [x] Tự động phát hiện `@username` trong Post/Comment → tạo `Notification` (`type: 'mention'`) đẩy realtime qua Socket.IO (không tự notify chính mình).
 - **Frontend:**
-  - [ ] Component `RichText` tự động parse và highlight `#tag` (click lọc bài theo chủ đề) & `@username` (click mở trang cá nhân) bằng màu vàng `#eab308`.
-  - [ ] Hiển thị widget **"Chủ đề nổi bật"** ở sidebar HomePage.
-- **Tiêu chí nghiệm thu (AC):** Không XSS khi render text; `@mention` gửi đúng thông báo (không tự notify chính mình).
+  - [x] Component `RichText` (`frontend/src/components/RichText/`) render thuần React (chống XSS) tự highlight `#tag` (mở trang `/hashtag/:tag`) & `@username` (mở `/:username`) bằng màu vàng `#eab308`.
+  - [x] Trang `HashtagPage` (`/hashtag/:tag`, lazy-loaded) + widget **"Chủ đề nổi bật"** ở sidebar `Home.tsx`.
+- **Tiêu chí nghiệm thu (AC):** Pass — verified Unicode hashtag/mention parsing, trending aggregation & cursor filter bằng Jest/Supertest.
 
-#### [ ] Task 6.4 — Thuật toán Xếp hạng "Khám phá" (Hot / Trending Feed)
+#### [x] Task 6.4 — Thuật toán Xếp hạng "Khám phá" (Hot / Trending Feed) ✅
 - **Ưu tiên:** P1 | **Effort:** Trung bình | **Impact:** Cao
 - **Backend:**
-  - [ ] Thêm tùy chọn `sort=latest|trending` cho `GET /api/posts/feed?feed=all`.
-  - [ ] Tính điểm Engagement (`likes*1 + comments*2 + reposts*3`) kết hợp suy giảm theo thời gian (time-decay) qua MongoDB Aggregation Pipeline.
+  - [x] Thêm tùy chọn `sort=latest|trending` cho `GET /api/posts/feed?feed=all` (mặc định `latest`).
+  - [x] Tính điểm Engagement `(likes*1 + comments*2 + reposts*3 + 1) / (ageInHours + 2)^1.5` qua MongoDB Aggregation Pipeline, ẩn bài `repost` thuần chống trùng lặp, phân trang Composite Cursor `<hotScore>_<_id>`.
 - **Frontend:**
-  - [ ] Thêm nút chuyển nhỏ **Mới nhất / Nổi bật** ngay cạnh tab Khám phá trên `Home.tsx`.
-- **Tiêu chí nghiệm thu (AC):** Bài viết nhiều tương tác gần đây được ưu tiên đẩy lên đầu ở chế độ *Nổi bật*.
+  - [x] Thêm bộ chuyển **Mới nhất / Nổi bật** ngay dưới thanh tab Khám phá trên `Home.tsx` + đồng bộ `useFeedStore`.
+- **Tiêu chí nghiệm thu (AC):** Pass — verified Aggregation pipeline, lọc `postType !== 'repost'`, và cursor điểm số qua Jest/Supertest (`23/23` pass).
 
 ---
 

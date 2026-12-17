@@ -6,17 +6,20 @@ import { User } from '../types/user';
 const FEED_PAGE_SIZE = 10;
 
 export type FeedType = 'all' | 'following';
+export type FeedSortType = 'latest' | 'trending';
 
 interface FeedStoreState {
   allUsers: User[];
   allPosts: Post[];
   feedType: FeedType;
+  sortType: FeedSortType;
   nextCursor: string | null;
   hasMore: boolean;
   isLoadingPosts: boolean;
   hasLoadedOnce: boolean;
   fetchSuggestedUsers: (currentUserId: string) => Promise<void>;
   setFeedType: (feedType: FeedType) => Promise<void>;
+  setSortType: (sortType: FeedSortType) => Promise<void>;
   fetchNextPage: () => Promise<void>;
   refreshFeed: () => Promise<void>;
   prependNewPost: (post: Post) => void;
@@ -30,6 +33,7 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
   allUsers: [],
   allPosts: [],
   feedType: 'all',
+  sortType: 'latest',
   nextCursor: null,
   hasMore: true,
   isLoadingPosts: false,
@@ -48,6 +52,7 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
   setFeedType: async (feedType) => {
     if (get().feedType === feedType && get().hasLoadedOnce) return;
 
+    const effectiveSort: FeedSortType = feedType === 'all' ? get().sortType : 'latest';
     const requestId = ++activeRequestId;
     set({
       feedType,
@@ -58,7 +63,9 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
     });
 
     try {
-      const res = await api.get(`/api/posts/feed?feed=${feedType}&limit=${FEED_PAGE_SIZE}`);
+      const res = await api.get(
+        `/api/posts/feed?feed=${feedType}&sort=${effectiveSort}&limit=${FEED_PAGE_SIZE}`
+      );
       if (requestId !== activeRequestId) return;
 
       const posts: Post[] = res.data.data || [];
@@ -79,16 +86,53 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
     }
   },
 
+  setSortType: async (sortType) => {
+    if (get().sortType === sortType && get().feedType === 'all' && get().hasLoadedOnce) return;
+
+    const requestId = ++activeRequestId;
+    set({
+      feedType: 'all',
+      sortType,
+      allPosts: [],
+      nextCursor: null,
+      hasMore: true,
+      isLoadingPosts: true,
+    });
+
+    try {
+      const res = await api.get(`/api/posts/feed?feed=all&sort=${sortType}&limit=${FEED_PAGE_SIZE}`);
+      if (requestId !== activeRequestId) return;
+
+      const posts: Post[] = res.data.data || [];
+      set({
+        allPosts: posts,
+        nextCursor: res.data.nextCursor ?? null,
+        hasMore: Boolean(res.data.hasMore),
+        hasLoadedOnce: true,
+      });
+    } catch (error) {
+      if (requestId !== activeRequestId) return;
+      console.error('Error switching sort type:', error);
+      set({ hasMore: false, hasLoadedOnce: true });
+    } finally {
+      if (requestId === activeRequestId) {
+        set({ isLoadingPosts: false });
+      }
+    }
+  },
+
   fetchNextPage: async () => {
-    const { isLoadingPosts, hasMore, nextCursor, feedType, allPosts } = get();
+    const { isLoadingPosts, hasMore, nextCursor, feedType, sortType, allPosts } = get();
     if (isLoadingPosts || !hasMore) return;
 
+    const effectiveSort: FeedSortType = feedType === 'all' ? sortType : 'latest';
     const requestId = ++activeRequestId;
     set({ isLoadingPosts: true });
 
     try {
       const params = new URLSearchParams({
         feed: feedType,
+        sort: effectiveSort,
         limit: String(FEED_PAGE_SIZE),
       });
       if (nextCursor) {
@@ -120,12 +164,15 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
   },
 
   refreshFeed: async () => {
-    const { feedType } = get();
+    const { feedType, sortType } = get();
+    const effectiveSort: FeedSortType = feedType === 'all' ? sortType : 'latest';
     const requestId = ++activeRequestId;
     set({ isLoadingPosts: true });
 
     try {
-      const res = await api.get(`/api/posts/feed?feed=${feedType}&limit=${FEED_PAGE_SIZE}`);
+      const res = await api.get(
+        `/api/posts/feed?feed=${feedType}&sort=${effectiveSort}&limit=${FEED_PAGE_SIZE}`
+      );
       if (requestId !== activeRequestId) return;
 
       const firstBatch: Post[] = res.data.data || [];

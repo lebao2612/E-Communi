@@ -45,12 +45,17 @@ graph TD
 * **API Endpoints (`backend/routes/postRoutes.js`)**:
   | Method | Endpoint | Auth Required | Mô Tả |
   | :--- | :--- | :---: | :--- |
-  | `GET` | `/api/posts/feed` | Yes | Lấy Newsfeed hỗ trợ `feed=all\|following` và **Composite Cursor Pagination** (`cursor=<createdAt>_<_id>&limit=10`), trả về `{ data, nextCursor, hasMore }`. |
-  | `POST` | `/api/posts` | Yes | Tạo bài viết mới (hỗ trợ multipart upload ảnh + kiểm duyệt AI). |
-  | `GET` | `/api/posts/:id` | Yes | Lấy chi tiết 1 bài viết kèm danh sách comment & author. |
-  | `PUT` | `/api/posts/:id` | Yes | Chỉnh sửa bài viết (chỉ tác giả có quyền). |
-  | `DELETE` | `/api/posts/:id` | Yes | Xóa bài viết (chỉ tác giả có quyền). |
-  | `POST` | `/api/posts/:id/like` | Yes | Thả tim / Bỏ thả tim bài viết (Toggle Like). |
+  | `GET` | `/api/posts/feed` | Yes | Lấy Newsfeed hỗ trợ `feed=all\|following`, `sort=latest\|trending` (Hot Score Time-Decay `G=1.5`) và **Composite Cursor Pagination** (`cursor=<createdAt hoặc hotScore>_<_id>&limit=10`), trả về `{ data, nextCursor, hasMore }`. |
+  | `GET` | `/api/posts/saved` | Yes | Lấy danh sách bài viết đã Bookmark của user hiện tại (mới lưu trước). |
+  | `GET` | `/api/posts/trending-tags` | No | Lấy Top 10 `#hashtag` nổi bật 7 ngày gần nhất (Aggregation Pipeline). |
+  | `GET` | `/api/posts/hashtag/:tag` | Yes | Lọc bài viết theo `#hashtag` (hỗ trợ Composite Cursor Pagination). |
+  | `POST` | `/api/posts` | Yes | Tạo bài viết mới hoặc **Quote Post** (`repostOf` + `quoteText`), tự động trích xuất `#hashtag` và gửi thông báo `@mention`. |
+  | `GET` | `/api/posts/detail/:id` | No | Lấy chi tiết 1 bài viết kèm danh sách comment, author, bài gốc nhúng & tổng `commentsCount`. |
+  | `PATCH` | `/api/posts/:id` | Yes | Chỉnh sửa bài viết (chỉ tác giả có quyền, cập nhật lại `hashtags`). |
+  | `DELETE` | `/api/posts/:id` | Yes | Xóa bài viết (chỉ tác giả, xóa dây chuyền Comment, Notification, giảm `repostCount`, dọn `savedPosts`). |
+  | `PUT` | `/api/posts/:id/like` | Yes | Thả tim / Bỏ thả tim bài viết (Toggle Like). |
+  | `POST` | `/api/posts/:id/repost` | Yes | Đăng lại / Hủy đăng lại bài viết (chống repost trùng, gửi thông báo `repost`). |
+  | `PUT` | `/api/posts/:id/bookmark` | Yes | Lưu / Bỏ lưu bài viết atomic (`$addToSet` / `$pull`). |
 
 ### 2.2 Frontend Integration
 
@@ -89,4 +94,5 @@ graph TD
 - [x] **Task 2 (Task 2.4)**: Triển khai Tab **Đang theo dõi (Following Feed)** và **Khám phá (Explore Feed)** trên HomePage.
 - [x] **Task 3 (Task 2.1)**: Mở rộng Post Model hỗ trợ mảng ảnh `images: [String]`, upload nhiều ảnh, bố cục Grid `+N` và Lightbox Carousel trên Frontend.
 - [ ] **Task 4**: Tích hợp thư viện lọc từ cấm văn bản (Bad-words filter / OpenAI Text Moderation API).
-- [ ] **Task 5**: Thêm tính năng Bookmark / Lưu bài viết yêu thích.
+- [x] **Task 5 (Task 6.2)**: Thêm tính năng Bookmark / Lưu bài viết yêu thích & 4 tab Profile chuẩn Threads.
+- [x] **Task 6 (Task 6.1 & 6.3)**: Triển khai Repost/Quote Post, `#Hashtag` + Chủ đề nổi bật & `@Mention` realtime notification.

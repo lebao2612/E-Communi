@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { createNotification } = require('./notificationService');
 
@@ -152,6 +153,29 @@ const getFollowing = async (userId) => {
     return user.following;
 };
 
+const getUserReplies = async (username) => {
+    const user = await User.findOne({ username }).select('_id username fullname avatar');
+    if (!user) {
+        throw createHttpError('User not found', 404);
+    }
+
+    const replies = await Comment.find({ user: user._id })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .populate('user', 'username fullname avatar')
+        .populate('replyTo', 'username fullname avatar')
+        .populate({
+            path: 'postId',
+            select: 'content images createdAt user postType',
+            populate: { path: 'user', select: 'username fullname avatar' },
+        });
+
+    return {
+        message: 'Lấy danh sách trả lời thành công',
+        data: replies,
+    };
+};
+
 module.exports = {
     getAllUsers,
     getUserByUsername,
@@ -161,4 +185,5 @@ module.exports = {
     unfollowUser,
     getFollowers,
     getFollowing,
+    getUserReplies,
 };

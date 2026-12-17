@@ -17,6 +17,8 @@ exports.upPost = asyncHandler(async (req, res) => {
         content: req.validated.content,
         images: req.validated.images,
         privacy: req.validated.privacy,
+        repostOf: req.validated.repostOf,
+        quoteText: req.validated.quoteText,
     });
 
     res.status(201).json(result);
@@ -27,6 +29,7 @@ exports.getNewsFeed = asyncHandler(async (req, res) => {
         userId: req.validated.userId,
         cursor: req.validated.cursor,
         feed: req.validated.feed,
+        sort: req.validated.sort,
         limit: req.validated.limit,
     });
     res.status(200).json(result);
@@ -38,6 +41,44 @@ exports.toggleLike = asyncHandler(async (req, res) => {
         userId: req.userId,
     });
 
+    res.status(200).json(result);
+});
+
+exports.toggleRepost = asyncHandler(async (req, res) => {
+    const result = await postService.toggleRepost({
+        postId: req.validated.postId,
+        userId: req.userId,
+    });
+
+    res.status(200).json(result);
+});
+
+exports.toggleBookmark = asyncHandler(async (req, res) => {
+    const result = await postService.toggleBookmark({
+        postId: req.validated.postId,
+        userId: req.userId,
+    });
+
+    res.status(200).json(result);
+});
+
+exports.getSavedPosts = asyncHandler(async (req, res) => {
+    const result = await postService.getSavedPosts(req.userId);
+    res.status(200).json(result);
+});
+
+exports.getPostsByHashtag = asyncHandler(async (req, res) => {
+    const result = await postService.getPostsByHashtag({
+        tag: req.validated.tag,
+        userId: req.userId,
+        cursor: req.validated.cursor,
+        limit: req.validated.limit,
+    });
+    res.status(200).json(result);
+});
+
+exports.getTrendingTags = asyncHandler(async (req, res) => {
+    const result = await postService.getTrendingTags();
     res.status(200).json(result);
 });
 

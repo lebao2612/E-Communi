@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./home.scss";
 import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -18,6 +18,8 @@ const Home = () => {
         allPosts,
         feedType,
         setFeedType,
+        sortType,
+        setSortType,
         hasMore,
         refreshFeed,
         user,
@@ -33,6 +35,23 @@ const Home = () => {
     const setAuthUser = useAuthStore((state) => state.setUser);
     const navigate = useNavigate();
     const [followBusyIds, setFollowBusyIds] = useState<Record<string, boolean>>({});
+    const [trendingTags, setTrendingTags] = useState<Array<{ tag: string; count: number }>>([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        api.get('/api/posts/trending-tags')
+            .then((res) => {
+                if (!cancelled && Array.isArray(res.data?.data)) {
+                    setTrendingTags(res.data.data);
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to fetch trending tags:', err);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [allPosts.length]);
 
     const followingIdSet = useMemo(() => {
         const list = user?.following || [];
@@ -150,6 +169,28 @@ const Home = () => {
                             </div>
 
                             <div className="features">
+                                <h2 className="head">Chủ đề nổi bật</h2>
+                                {trendingTags.length === 0 ? (
+                                    <p className="emptySuggestions">
+                                        Chưa có hashtag nào. Hãy thử thêm <strong>#ECommunity</strong> vào bài viết!
+                                    </p>
+                                ) : (
+                                    <ul className="trendingTagsList">
+                                        {trendingTags.slice(0, 8).map((item) => (
+                                            <li
+                                                key={item.tag}
+                                                className="trendingTagItem"
+                                                onClick={() => navigate(`/hashtag/${encodeURIComponent(item.tag)}`)}
+                                            >
+                                                <span className="trendingTagName">#{item.tag}</span>
+                                                <span className="trendingTagCount">{item.count} bài viết</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </div>
+
+                            <div className="features">
                                 <h2 className="head">Lối tắt nhanh</h2>
                                 <ul className="quickLinksList">
                                     <li className="quickLinkItem" onClick={() => navigate('/changeprofile')}>
@@ -219,6 +260,30 @@ const Home = () => {
                                     <i className={`fa-solid fa-rotate-right ${isLoadingPosts ? 'fa-spin' : ''}`}></i>
                                 </button>
                             </div>
+
+                            {feedType === 'all' && (
+                                <div className="feedSortBar">
+                                    <span className="sortLabel">Sắp xếp:</span>
+                                    <div className="sortPills">
+                                        <button
+                                            type="button"
+                                            className={`sortPillBtn ${sortType === 'latest' ? 'active' : ''}`}
+                                            onClick={() => void setSortType('latest')}
+                                        >
+                                            <i className="fa-regular fa-clock"></i>
+                                            <span>Mới nhất</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`sortPillBtn ${sortType === 'trending' ? 'active' : ''}`}
+                                            onClick={() => void setSortType('trending')}
+                                        >
+                                            <i className="fa-solid fa-fire"></i>
+                                            <span>Nổi bật</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="newfeed">
                                 {
