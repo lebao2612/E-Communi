@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './profile.scss';
 import { useProfileLogic } from '../../scripts/profile';
@@ -37,9 +37,11 @@ const Profile = () => {
         userPosts,
         handleButtonMessage,
         handleAvatarUpload,
+        handleCoverUpload,
         handleButtonChangeProfile,
         setUserParam,
         updateUserAvatar,
+        updateUserCover,
         followers,
         following,
         handleFollow,
@@ -58,6 +60,19 @@ const Profile = () => {
     const [showSafetyMenu, setShowSafetyMenu] = useState(false);
     const [isSafetyBusy, setIsSafetyBusy] = useState(false);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+    const [isUploadingCover, setIsUploadingCover] = useState(false);
+    const safetyMenuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!showSafetyMenu) return;
+        const handleClickOutside = (e: MouseEvent) => {
+            if (safetyMenuRef.current && !safetyMenuRef.current.contains(e.target as Node)) {
+                setShowSafetyMenu(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showSafetyMenu]);
 
     const isOwnProfile = Boolean(userLogin?._id && userParam?._id && userLogin._id === userParam._id);
     const isBlockedProfile = Boolean(
@@ -234,12 +249,48 @@ const Profile = () => {
         }
     };
 
+    const handleCoverChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        if (isUploadingCover) return;
+        setIsUploadingCover(true);
+        try {
+            const imageUrl = await handleCoverUpload(event);
+            if (imageUrl) {
+                await updateUserCover(imageUrl);
+                setUserParam((prev: any) => prev ? { ...prev, coverImage: imageUrl } : undefined);
+            }
+        } finally {
+            setIsUploadingCover(false);
+        }
+    };
+
     return (
         <div className='profilePage'>
             {userParam && (
                 <div>
                     <div className='media-container'>
-                        <img src={userParam.coverImage} alt='background' className='backgroundImg' />
+                        <div className='coverBannerWrap'>
+                            <img src={userParam.coverImage} alt='background' className='backgroundImg' />
+                            {isOwnProfile && (
+                                <>
+                                    <input
+                                        type="file"
+                                        id="cover-upload"
+                                        style={{ display: 'none' }}
+                                        accept="image/*"
+                                        onChange={handleCoverChange}
+                                        disabled={isUploadingCover}
+                                    />
+                                    <label
+                                        htmlFor="cover-upload"
+                                        className={`coverUploadBtn ${isUploadingCover ? 'uploading' : ''}`}
+                                        title="Thay đổi ảnh bìa"
+                                    >
+                                        <i className={`fa-solid ${isUploadingCover ? 'fa-spinner fa-spin' : 'fa-camera'}`}></i>
+                                        <span>{isUploadingCover ? 'Đang tải...' : 'Đổi ảnh bìa'}</span>
+                                    </label>
+                                </>
+                            )}
+                        </div>
                         <div className='infoGroup'>
                             <div className='avaGroup'>
                                 <div className='avaPr'>
@@ -308,7 +359,7 @@ const Profile = () => {
                                             <p>Follow</p>
                                         </div>
                                     )}
-                                    <div className='profileSafetyMenuWrap'>
+                                    <div className='profileSafetyMenuWrap' ref={safetyMenuRef}>
                                         <button
                                             type='button'
                                             className='profileSafetyBtn'

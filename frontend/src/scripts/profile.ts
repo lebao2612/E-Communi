@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { User } from '../types/user';
 import { Post } from '../types/post';
 import { useAuth } from '../contexts/AuthContext';
+import { useAuthStore } from '../stores/authStore';
 import { toast } from '../stores/toastStore';
 
 
@@ -12,6 +13,7 @@ export const useProfileLogic = () => {
     const { username } = useParams();
     const navigate = useNavigate();
     const { user: userLogin } = useAuth(); // Global logged in user
+    const setAuthUser = useAuthStore((state) => state.setUser);
 
     const [userParam, setUserParam] = useState<User>();
     const [userPosts, setUserPosts] = useState<Post[]>([]);
@@ -53,21 +55,36 @@ export const useProfileLogic = () => {
 
     const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>): Promise<string | null> => {
         const file = event.target.files?.[0];
+        event.target.value = '';
         if (!file) return null;
 
         const formData = new FormData();
         formData.append('image', file);
 
         try {
-            // 1. Upload to Cloudinary
             const uploadRes = await api.post('/api/uploads/upload', formData);
-
-            const imageUrl = uploadRes.data.imageUrl;
-            return imageUrl;
-
-        } catch (error) {
+            return uploadRes.data.imageUrl || null;
+        } catch (error: any) {
             console.error("Avatar upload failed:", error);
-            toast.error("Tải ảnh đại diện thất bại. Vui lòng thử lại.");
+            toast.error(error?.response?.data?.error || "Tải ảnh đại diện thất bại. Vui lòng thử lại.");
+            return null;
+        }
+    };
+
+    const handleCoverUpload = async (event: React.ChangeEvent<HTMLInputElement>): Promise<string | null> => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return null;
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        try {
+            const uploadRes = await api.post('/api/uploads/upload', formData);
+            return uploadRes.data.imageUrl || null;
+        } catch (error: any) {
+            console.error("Cover image upload failed:", error);
+            toast.error(error?.response?.data?.error || "Tải ảnh bìa thất bại. Vui lòng thử lại.");
             return null;
         }
     };
@@ -82,7 +99,9 @@ export const useProfileLogic = () => {
             bio: userBio,
         })
             .then(response => {
-                console.log("Update profile success: ", response);
+                if (response.data && userLogin) {
+                    setAuthUser({ ...userLogin, ...response.data });
+                }
                 toast.success("Cập nhật thông tin thành công!");
                 navigate(`/${username}`);
             })
@@ -94,11 +113,27 @@ export const useProfileLogic = () => {
 
     const updateUserAvatar = async (avatarUrl: string) => {
         try {
-            await api.patch('/api/users/me', { avatar: avatarUrl });
+            const res = await api.patch('/api/users/me', { avatar: avatarUrl });
+            if (userLogin) {
+                setAuthUser({ ...userLogin, ...(res.data || {}), avatar: avatarUrl });
+            }
             toast.success("Đã cập nhật ảnh đại diện!");
         } catch (error) {
             console.error("Failed to update user avatar:", error);
             toast.error("Cập nhật ảnh đại diện thất bại.");
+        }
+    }
+
+    const updateUserCover = async (coverImageUrl: string) => {
+        try {
+            const res = await api.patch('/api/users/me', { coverImage: coverImageUrl });
+            if (userLogin) {
+                setAuthUser({ ...userLogin, ...(res.data || {}), coverImage: coverImageUrl });
+            }
+            toast.success("Đã cập nhật ảnh bìa thành công!");
+        } catch (error) {
+            console.error("Failed to update user cover image:", error);
+            toast.error("Cập nhật ảnh bìa thất bại.");
         }
     }
 
@@ -148,6 +183,8 @@ export const useProfileLogic = () => {
         handleButtonMessage,
         handleAvatarUpload,
         updateUserAvatar,
+        handleCoverUpload,
+        updateUserCover,
         handleButtonChangeProfile,
         handleSaveProfile,
         setUserParam,
