@@ -105,6 +105,16 @@
                 .privacyIcon i {
                     color: $text-gray-secondary;
                 }
+
+                .replyPolicyBadge {
+                    display: inline-flex;
+                    align-items: center;
+                    font-size: 0.78rem;
+                    color: $highlight-yellow;
+                    background: rgba(234, 179, 8, 0.14);
+                    padding: 2px 7px;
+                    border-radius: 999px;
+                }
             }
         }
 
@@ -1030,6 +1040,23 @@
             }
         }
     }
+
+    .replyRestrictedNotice {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(255, 255, 255, 0.12);
+        color: $text-gray-secondary;
+        font-size: 0.86rem;
+
+        i {
+            color: $highlight-yellow;
+        }
+    }
 }
 
 @keyframes heartPulse {
@@ -1341,7 +1368,15 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
+                flex-wrap: wrap;
                 gap: 10px;
+
+                .editPolicySelectors {
+                    display: flex;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 8px;
+                }
 
                 .editPrivacySelect {
                     background: $bg-main;

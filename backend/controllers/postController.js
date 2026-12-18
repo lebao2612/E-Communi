@@ -19,6 +19,7 @@ exports.upPost = asyncHandler(async (req, res) => {
         media: req.validated.media,
         poll: req.validated.poll,
         privacy: req.validated.privacy,
+        replyPolicy: req.validated.replyPolicy,
         repostOf: req.validated.repostOf,
         quoteText: req.validated.quoteText,
     });
@@ -95,6 +96,7 @@ exports.updatePost = asyncHandler(async (req, res) => {
         userId: req.userId,
         content: req.validated.content,
         privacy: req.validated.privacy,
+        replyPolicy: req.validated.replyPolicy,
     });
     res.status(200).json(result);
 });

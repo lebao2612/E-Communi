@@ -1,0 +1,154 @@
+@import "../../styles/_variables.scss";
+
+.reportModalOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    background: rgba(0, 0, 0, 0.74);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+
+    .reportModalCard {
+        width: 100%;
+        max-width: 460px;
+        background: $bg-card;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 18px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+
+        .reportModalHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+            h3 {
+                margin: 0;
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 1rem;
+                color: $text-white;
+
+                i {
+                    color: #f87171;
+                }
+            }
+
+            .reportCloseBtn {
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                border: none;
+                background: rgba(255, 255, 255, 0.06);
+                color: $text-gray-primary;
+                font-size: 1.3rem;
+                cursor: pointer;
+
+                &:hover {
+                    background: rgba(255, 255, 255, 0.14);
+                    color: $text-white;
+                }
+            }
+        }
+
+        .reportModalBody {
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+
+            .reportIntro {
+                margin: 0;
+                font-size: 0.85rem;
+                color: $text-gray-secondary;
+                line-height: 1.45;
+            }
+
+            .reportReasonsList {
+                display: flex;
+                flex-direction: column;
+                gap: 7px;
+
+                .reportReasonOption {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 10px 12px;
+                    border-radius: 10px;
+                    background: rgba(255, 255, 255, 0.03);
+                    border: 1px solid rgba(255, 255, 255, 0.08);
+                    color: $text-white;
+                    font-size: 0.88rem;
+                    cursor: pointer;
+                    transition: all 0.15s ease;
+
+                    input {
+                        accent-color: $highlight-yellow;
+                    }
+
+                    &.selected {
+                        border-color: rgba(234, 179, 8, 0.5);
+                        background: rgba(234, 179, 8, 0.1);
+                    }
+                }
+            }
+
+            .reportDetailsInput {
+                width: 100%;
+                box-sizing: border-box;
+                background: $bg-main;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 10px;
+                padding: 10px 12px;
+                color: $text-white;
+                font-size: 0.88rem;
+                resize: vertical;
+                outline: none;
+
+                &:focus {
+                    border-color: $highlight-yellow;
+                }
+            }
+
+            .reportModalFooter {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+                padding-top: 4px;
+
+                .reportCancelBtn {
+                    background: transparent;
+                    border: 1px solid rgba(255, 255, 255, 0.14);
+                    color: $text-gray-primary;
+                    border-radius: 10px;
+                    padding: 9px 16px;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+
+                .reportSubmitBtn {
+                    background: linear-gradient(135deg, #f43f5e, #e11d48);
+                    border: none;
+                    color: #fff;
+                    border-radius: 10px;
+                    padding: 9px 18px;
+                    font-size: 0.88rem;
+                    font-weight: 700;
+                    cursor: pointer;
+
+                    &:disabled {
+                        opacity: 0.55;
+                        cursor: not-allowed;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,6 +1,7 @@
 import { User } from "./user";
 
 export type PostTypeKind = 'original' | 'repost' | 'quote';
+export type ReplyPolicy = 'everyone' | 'followers' | 'nobody';
 
 export interface PostMediaItem {
     url: string;
@@ -26,6 +27,7 @@ export interface Post {
     media?: PostMediaItem[];
     poll?: PostPoll | null;
     privacy?: string;
+    replyPolicy?: ReplyPolicy;
     content?: string;
     postType?: PostTypeKind;
     repostOf?: Post | string | null;

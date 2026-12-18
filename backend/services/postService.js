@@ -130,6 +130,19 @@ const buildTrendingCursorFilter = (cursor) => {
     };
 };
 
+const buildExcludedAuthorIds = (currentUser) => {
+    if (!currentUser) return [];
+    const rawIds = [
+        ...(currentUser.blockedUsers || []),
+        ...(currentUser.blockedBy || []),
+        ...(currentUser.mutedUsers || []),
+    ];
+    const uniqueStr = Array.from(
+        new Set(rawIds.filter((id) => id && mongoose.Types.ObjectId.isValid(id)).map((id) => id.toString()))
+    );
+    return uniqueStr.map((id) => new mongoose.Types.ObjectId(id));
+};
+
 const getNewsFeedForUser = async ({
     userId,
     cursor = null,
@@ -137,8 +150,9 @@ const getNewsFeedForUser = async ({
     sort = 'latest',
     limit = DEFAULT_LIMIT,
 }) => {
-    const currentUser = await User.findById(userId).select('following');
+    const currentUser = await User.findById(userId).select('following blockedUsers blockedBy mutedUsers');
     const effectiveSort = feed === 'all' && sort === 'trending' ? 'trending' : 'latest';
+    const excludedAuthorIds = buildExcludedAuthorIds(currentUser);
 
     let baseQuery;
     if (!currentUser) {
@@ -162,6 +176,15 @@ const getNewsFeedForUser = async ({
                 ],
             };
         }
+    }
+
+    if (excludedAuthorIds.length > 0) {
+        baseQuery = {
+            $and: [
+                baseQuery,
+                { user: { $nin: excludedAuthorIds } },
+            ],
+        };
     }
 
     if (effectiveSort === 'trending') {
@@ -286,6 +309,7 @@ const createPost = async ({
     media = [],
     poll = null,
     privacy = 'public',
+    replyPolicy = 'everyone',
     repostOf = null,
     quoteText = '',
 }) => {
@@ -352,6 +376,7 @@ const createPost = async ({
         media: normalizedMedia,
         hashtags,
         privacy,
+        replyPolicy,
     };
 
     if (poll) {
@@ -565,8 +590,11 @@ const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_L
         throw createHttpError('Hashtag không hợp lệ', 400);
     }
 
-    const currentUser = userId ? await User.findById(userId).select('following') : null;
+    const currentUser = userId
+        ? await User.findById(userId).select('following blockedUsers blockedBy mutedUsers')
+        : null;
     const cursorFilter = buildCursorFilter(cursor);
+    const excludedAuthorIds = buildExcludedAuthorIds(currentUser);
 
     let visibilityQuery;
     if (!currentUser) {
@@ -584,6 +612,9 @@ const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_L
     }
 
     const conditions = [{ hashtags: normalizedTag }, visibilityQuery];
+    if (excludedAuthorIds.length > 0) {
+        conditions.push({ user: { $nin: excludedAuthorIds } });
+    }
     if (cursorFilter) conditions.push(cursorFilter);
 
     const docs = await Post.find({ $and: conditions })
@@ -713,7 +744,7 @@ const getSinglePostById = async (postId) => {
     };
 };
 
-const updatePost = async ({ postId, userId, content, privacy }) => {
+const updatePost = async ({ postId, userId, content, privacy, replyPolicy }) => {
     ensureObjectId(postId, 'postId');
     ensureObjectId(userId, 'userId');
 
@@ -729,7 +760,8 @@ const updatePost = async ({ postId, userId, content, privacy }) => {
     if (content !== undefined) {
         const trimmed = content.trim();
         const hasImages = Array.isArray(post.images) && post.images.length > 0;
-        if (!trimmed && !hasImages && post.postType !== 'repost') {
+        const hasMedia = Array.isArray(post.media) && post.media.length > 0;
+        if (!trimmed && !hasImages && !hasMedia && !post.poll && post.postType !== 'repost') {
             throw createHttpError('Nội dung bài viết không được để trống', 400);
         }
         post.content = trimmed;
@@ -741,6 +773,10 @@ const updatePost = async ({ postId, userId, content, privacy }) => {
 
     if (privacy !== undefined) {
         post.privacy = privacy;
+    }
+
+    if (replyPolicy !== undefined) {
+        post.replyPolicy = replyPolicy;
     }
 
     await post.save();

@@ -4,8 +4,10 @@ import './profile.scss';
 import { useProfileLogic } from '../../scripts/profile';
 import Post from '../../components/Post/Post';
 import RichText from '../../components/RichText/RichText';
+import ReportModal from '../../components/ReportModal/ReportModal';
 import api from '../../api/axios';
 import { useAuthStore } from '../../stores/authStore';
+import { toast } from '../../stores/toastStore';
 import { Post as PostType } from '../../types/post';
 import { formatTimeAgo } from '../../utils/dateUtils';
 import images from '../../assets/images';
@@ -53,8 +55,69 @@ const Profile = () => {
     const [isLoadingReplies, setIsLoadingReplies] = useState(false);
     const [savedPosts, setSavedPosts] = useState<PostType[]>([]);
     const [isLoadingSaved, setIsLoadingSaved] = useState(false);
+    const [showSafetyMenu, setShowSafetyMenu] = useState(false);
+    const [isSafetyBusy, setIsSafetyBusy] = useState(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
     const isOwnProfile = Boolean(userLogin?._id && userParam?._id && userLogin._id === userParam._id);
+    const isBlockedProfile = Boolean(
+        userParam?._id &&
+        (userLogin?.blockedUsers || []).some((id: any) => (typeof id === 'string' ? id : id?._id) === userParam._id)
+    );
+    const isMutedProfile = Boolean(
+        userParam?._id &&
+        (userLogin?.mutedUsers || []).some((id: any) => (typeof id === 'string' ? id : id?._id) === userParam._id)
+    );
+
+    const handleToggleBlockProfile = async () => {
+        if (!userParam?._id || !userLogin || isSafetyBusy) return;
+        setShowSafetyMenu(false);
+        setIsSafetyBusy(true);
+        try {
+            const endpoint = isBlockedProfile
+                ? `/api/users/unblock/${userParam._id}`
+                : `/api/users/block/${userParam._id}`;
+            const res = await api.post(endpoint);
+            if (Array.isArray(res.data?.blockedUsers)) {
+                setAuthUser({
+                    ...userLogin,
+                    blockedUsers: res.data.blockedUsers,
+                    following: isBlockedProfile
+                        ? userLogin.following
+                        : (userLogin.following || []).filter(
+                            (item: any) => (typeof item === 'string' ? item : item?._id) !== userParam._id
+                        ),
+                });
+            }
+            toast[isBlockedProfile ? 'success' : 'warning'](
+                res.data?.message || (isBlockedProfile ? 'Đã bỏ chặn người dùng' : 'Đã chặn người dùng')
+            );
+        } catch (err: any) {
+            toast.error(err?.response?.data?.error || 'Không thể cập nhật trạng thái chặn.');
+        } finally {
+            setIsSafetyBusy(false);
+        }
+    };
+
+    const handleToggleMuteProfile = async () => {
+        if (!userParam?._id || !userLogin || isSafetyBusy) return;
+        setShowSafetyMenu(false);
+        setIsSafetyBusy(true);
+        try {
+            const endpoint = isMutedProfile
+                ? `/api/users/unmute/${userParam._id}`
+                : `/api/users/mute/${userParam._id}`;
+            const res = await api.post(endpoint);
+            if (Array.isArray(res.data?.mutedUsers)) {
+                setAuthUser({ ...userLogin, mutedUsers: res.data.mutedUsers });
+            }
+            toast.info(res.data?.message || (isMutedProfile ? 'Đã mở tiếng người dùng' : 'Đã tắt tiếng người dùng'));
+        } catch (err: any) {
+            toast.error(err?.response?.data?.error || 'Không thể cập nhật trạng thái tắt tiếng.');
+        } finally {
+            setIsSafetyBusy(false);
+        }
+    };
 
     const mediaPosts = useMemo(
         () =>
@@ -245,6 +308,48 @@ const Profile = () => {
                                             <p>Follow</p>
                                         </div>
                                     )}
+                                    <div className='profileSafetyMenuWrap'>
+                                        <button
+                                            type='button'
+                                            className='profileSafetyBtn'
+                                            aria-label='Tùy chọn an toàn'
+                                            onClick={() => setShowSafetyMenu((prev) => !prev)}
+                                        >
+                                            <i className='fa-solid fa-ellipsis'></i>
+                                        </button>
+                                        {showSafetyMenu && (
+                                            <div className='profileSafetyDropdown'>
+                                                <button
+                                                    type='button'
+                                                    disabled={isSafetyBusy}
+                                                    onClick={() => void handleToggleMuteProfile()}
+                                                >
+                                                    <i className='fa-solid fa-volume-xmark'></i>
+                                                    <span>{isMutedProfile ? 'Mở tiếng tài khoản' : 'Tắt tiếng tài khoản'}</span>
+                                                </button>
+                                                <button
+                                                    type='button'
+                                                    className='danger'
+                                                    disabled={isSafetyBusy}
+                                                    onClick={() => void handleToggleBlockProfile()}
+                                                >
+                                                    <i className='fa-solid fa-ban'></i>
+                                                    <span>{isBlockedProfile ? 'Bỏ chặn người dùng' : 'Chặn người dùng'}</span>
+                                                </button>
+                                                <button
+                                                    type='button'
+                                                    className='danger'
+                                                    onClick={() => {
+                                                        setShowSafetyMenu(false);
+                                                        setIsReportModalOpen(true);
+                                                    }}
+                                                >
+                                                    <i className='fa-regular fa-flag'></i>
+                                                    <span>Báo cáo tài khoản</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>)
                             }
                         </div>
@@ -537,6 +642,16 @@ const Profile = () => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {userParam && (
+                <ReportModal
+                    isOpen={isReportModalOpen}
+                    onClose={() => setIsReportModalOpen(false)}
+                    targetType='user'
+                    targetId={userParam._id}
+                    targetLabel={`@${userParam.username}`}
+                />
             )}
 
         </div>

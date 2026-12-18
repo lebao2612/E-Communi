@@ -14,8 +14,8 @@
 | **Giai đoạn 5** | Dọn nợ Core Social & UX Polish (CRUD Post, Like Comment, Điều hướng, Xóa Mock Data) | 🔴 P0 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
 | **Giai đoạn 6** | Bản sắc Threads — Vòng lặp Lan truyền & Khám phá (Repost/Quote, Bookmark, #Hashtag, @Mention, Hot Feed) | 🟠 P1 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
 | **Giai đoạn 7** | Đa phương tiện & Trải nghiệm Mobile-First (Video Post, Polls, Skeleton, Toast, Mobile Bottom Nav) | 🟡 P2 | 3 | `3 / 3` (100%) | 🟢 Hoàn thành |
-| **Giai đoạn 8** | An toàn Cộng đồng & Khả năng Mở rộng (Block/Mute/Report, Reply Controls, Redis Socket Adapter) | 🔵 P3 | 3 | `0 / 3` (0%) | ⬜ Chưa bắt đầu |
-| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`11 / 14` (79%)** | 🟡 Đang triển khai |
+| **Giai đoạn 8** | An toàn Cộng đồng & Khả năng Mở rộng (Block/Mute/Report, Reply Controls, Redis Socket Adapter) | 🔵 P3 | 3 | `3 / 3` (100%) | 🟢 Hoàn thành |
+| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`14 / 14` (100%)** | 🟢 Hoàn thành 100% |
 
 ---
 
@@ -140,19 +140,19 @@
 
 > **Mục tiêu:** Bảo vệ người dùng chủ động và sẵn sàng chịu tải nhiều server.
 
-#### [ ] Task 8.1 — Block / Mute Người dùng & Report Bài viết
+#### [x] Task 8.1 — Block / Mute Người dùng & Report Bài viết ✅
 - **Ưu tiên:** P3 | **Effort:** Trung bình | **Impact:** Cao
-- **Backend:** Thêm `blockedUsers: [ObjectId]`, `mutedUsers: [ObjectId]` trên `User.js`, model `Report.js` (`reporter`, `targetType`, `targetId`, `reason`, `status`), lọc tự động người bị chặn/tắt tiếng khỏi Feed, Search và Chat.
-- **Frontend:** Thêm tùy chọn **Chặn**, **Tắt tiếng**, **Báo cáo vi phạm** trong menu `...` của Post và Profile; quản lý danh sách đã chặn trong `Setting.tsx`.
+- **Backend:** Thêm `blockedUsers`, `blockedBy`, `mutedUsers` trên `User.js`, model `Report.js` (compound unique index chống spam báo cáo trùng) + routes `/api/reports` & `/api/users/{block,unblock,mute,unmute,safety/lists}`; lọc tự động người bị chặn/tắt tiếng khỏi Feed, Hashtag, Search, Comment và chặn nhắn tin Chat (`403`).
+- **Frontend:** Thêm tùy chọn **Tắt tiếng**, **Chặn**, **Báo cáo vi phạm** (`ReportModal`) trong menu `...` của `Post.tsx` và `Profile.tsx`; quản lý & gỡ chặn/mở tiếng trong `Setting.tsx`.
 
-#### [ ] Task 8.2 — Kiểm soát quyền trả lời (Reply Controls)
+#### [x] Task 8.2 — Kiểm soát quyền trả lời (Reply Controls) ✅
 - **Ưu tiên:** P3 | **Effort:** Thấp | **Impact:** Trung bình
-- **Backend:** Thêm `replyPolicy: 'everyone' | 'followers' | 'nobody'` vào `Post.js`, kiểm tra quyền trong `commentService.addComment()`.
-- **Frontend:** Chọn quyền bình luận khi đăng bài và hiển thị thông báo rõ nếu bài viết giới hạn người bình luận.
+- **Backend:** Thêm `replyPolicy: 'everyone' | 'followers' | 'nobody'` vào `Post.js`, kiểm tra quyền trong `commentService.addComment()` (`403` nếu không đủ quyền; chủ bài luôn bình luận được).
+- **Frontend:** Chọn quyền bình luận khi tạo (`CreatePostModal.tsx`) và sửa bài viết (`Post.tsx`), hiển thị badge và thông báo rõ nếu bài viết giới hạn bình luận.
 
-#### [ ] Task 8.3 — Redis Adapter cho Socket.IO (`@socket.io/redis-adapter`)
+#### [x] Task 8.3 — Redis Adapter cho Socket.IO (`@socket.io/redis-adapter`) ✅
 - **Ưu tiên:** P3 | **Effort:** Trung bình | **Impact:** Cao (khi scale)
-- **Backend:** Tích hợp `@socket.io/redis-adapter` (kích hoạt tự động nếu có biến môi trường `REDIS_URL`, fallback in-memory nếu chạy 1 instance Render Free).
+- **Backend:** Cài `@socket.io/redis-adapter` + `redis`, tạo `backend/config/redisAdapter.js`, tích hợp vào `realtimeService.js` và Graceful Shutdown (`SIGTERM`/`SIGINT`) trong `server.js`. Tự động kích hoạt Redis Pub/Sub nếu có `REDIS_URL`, tự fallback an toàn về In-Memory khi chạy 1 server Render Free hoặc mất kết nối Redis. Verified 3 kịch bản bằng Jest (`38/38` tests pass).
 
 ---
 

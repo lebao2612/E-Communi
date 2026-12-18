@@ -4,7 +4,7 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 const app = require('./app');
-const { initRealtimeServices } = require('./services/realtimeService');
+const { initRealtimeServices, closeRealtimeServices } = require('./services/realtimeService');
 const { connectDatabase } = require('./config/database');
 
 const server = http.createServer(app); // tạo server từ express app
@@ -26,7 +26,7 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   try {
     await connectDatabase();
-    initRealtimeServices({ app, server, allowedOrigins });
+    await initRealtimeServices({ app, server, allowedOrigins });
 
     server.listen(PORT, () => {
       console.log(`🚀 Server is running on http://localhost:${PORT}`);
@@ -36,5 +36,20 @@ const startServer = async () => {
     process.exit(1);
   }
 };
+
+const handleShutdown = async (signal) => {
+  console.log(`\n🛑 Received ${signal} — shutting down gracefully...`);
+  try {
+    await closeRealtimeServices();
+  } catch (err) {
+    console.error('Error closing realtime services:', err.message);
+  }
+  server.close(() => {
+    process.exit(0);
+  });
+};
+
+process.on('SIGTERM', () => void handleShutdown('SIGTERM'));
+process.on('SIGINT', () => void handleShutdown('SIGINT'));
 
 startServer();

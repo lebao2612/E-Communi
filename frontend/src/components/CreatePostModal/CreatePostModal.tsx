@@ -21,6 +21,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
     const [pollDurationHours, setPollDurationHours] = useState<number>(24);
 
     const [privacy, setPrivacy] = useState('public');
+    const [replyPolicy, setReplyPolicy] = useState<'everyone' | 'followers' | 'nobody'>('everyone');
     const [isLoading, setIsLoading] = useState(false);
     const [uploadStatus, setUploadStatus] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -146,6 +147,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                 images: imageUrls,
                 media: mediaItems,
                 privacy,
+                replyPolicy,
             };
 
             if (showPoll && cleanedPollOptions.length >= 2) {
@@ -169,6 +171,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
             setPollOptions(['', '']);
             setPollDurationHours(24);
             setPrivacy('public');
+            setReplyPolicy('everyone');
             toast.success('Đăng bài viết thành công!');
             onPostCreated();
             onClose();
@@ -197,14 +200,27 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                     <img src={user?.avatar} alt="Avatar" className="avatar" />
                     <div>
                         <div className="username">{user?.fullname}</div>
-                        <select
-                            className="privacy-selector"
-                            value={privacy}
-                            onChange={(e) => setPrivacy(e.target.value)}
-                        >
-                            <option value="public">Công khai</option>
-                            <option value="followers">Người theo dõi</option>
-                        </select>
+                        <div className="post-policy-row">
+                            <select
+                                className="privacy-selector"
+                                value={privacy}
+                                onChange={(e) => setPrivacy(e.target.value)}
+                                title="Ai có thể xem bài viết"
+                            >
+                                <option value="public">Công khai</option>
+                                <option value="followers">Người theo dõi</option>
+                            </select>
+                            <select
+                                className="privacy-selector reply-policy-selector"
+                                value={replyPolicy}
+                                onChange={(e) => setReplyPolicy(e.target.value as 'everyone' | 'followers' | 'nobody')}
+                                title="Ai có thể bình luận"
+                            >
+                                <option value="everyone">Bình luận: Mọi người</option>
+                                <option value="followers">Bình luận: Người theo dõi</option>
+                                <option value="nobody">Tắt bình luận</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 

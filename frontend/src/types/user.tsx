@@ -11,4 +11,6 @@ export interface User {
     followers?: string[];
     following?: string[];
     savedPosts?: string[];
+    blockedUsers?: string[];
+    mutedUsers?: string[];
 }

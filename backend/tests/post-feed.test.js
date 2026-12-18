@@ -477,4 +477,57 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     expect(res.statusCode).toBe(400);
     expect(res.body.error).toMatch(/đã tham gia/i);
   });
+
+  test('POST /api/posts rejects invalid replyPolicy (400)', async () => {
+    const { header } = makeAuthHeader();
+    const res = await request(app)
+      .post('/api/posts')
+      .set('Authorization', header)
+      .send({ content: 'Hello', replyPolicy: 'vip_only' });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/replyPolicy/i);
+  });
+
+  test('POST /api/comments/post/:postId returns 403 when replyPolicy is nobody (Task 8.2)', async () => {
+    const { header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId().toString();
+    const authorId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(Post, 'findById').mockResolvedValue({
+      _id: postId,
+      user: authorId,
+      replyPolicy: 'nobody',
+    });
+    jest.spyOn(User, 'exists').mockResolvedValue(null);
+
+    const res = await request(app)
+      .post(`/api/comments/post/${postId}`)
+      .set('Authorization', header)
+      .send({ content: 'Thử bình luận' });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.error).toMatch(/tắt tính năng bình luận/i);
+  });
+
+  test('POST /api/comments/post/:postId returns 403 when replyPolicy is followers and user does not follow (Task 8.2)', async () => {
+    const { header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId().toString();
+    const authorId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(Post, 'findById').mockResolvedValue({
+      _id: postId,
+      user: authorId,
+      replyPolicy: 'followers',
+    });
+    jest.spyOn(User, 'exists').mockResolvedValue(null);
+
+    const res = await request(app)
+      .post(`/api/comments/post/${postId}`)
+      .set('Authorization', header)
+      .send({ content: 'Thử bình luận' });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.error).toMatch(/người theo dõi/i);
+  });
 });

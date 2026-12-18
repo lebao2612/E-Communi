@@ -101,7 +101,7 @@ const validateGetPostsByUserQuery = (req, res, next) => {
 };
 
 const validateCreatePostBody = (req, res, next) => {
-    const { content, images, media, poll, privacy, repostOf, quoteText } = req.body;
+    const { content, images, media, poll, privacy, replyPolicy, repostOf, quoteText } = req.body;
 
     if (content !== undefined && typeof content !== 'string') {
         return next(createHttpError('content must be a string', 400));
@@ -188,6 +188,10 @@ const validateCreatePostBody = (req, res, next) => {
         return next(createHttpError('privacy must be public or followers', 400));
     }
 
+    if (replyPolicy !== undefined && !['everyone', 'followers', 'nobody'].includes(replyPolicy)) {
+        return next(createHttpError('replyPolicy must be everyone, followers, or nobody', 400));
+    }
+
     req.validated = {
         ...(req.validated || {}),
         content,
@@ -195,6 +199,7 @@ const validateCreatePostBody = (req, res, next) => {
         media: normalizedMedia,
         poll: normalizedPoll,
         privacy,
+        replyPolicy: replyPolicy || 'everyone',
         repostOf: repostOf || null,
         quoteText: quoteText || '',
     };
@@ -274,10 +279,10 @@ const validatePostIdParam = (req, res, next) => {
 };
 
 const validateUpdatePostBody = (req, res, next) => {
-    const { content, privacy } = req.body;
+    const { content, privacy, replyPolicy } = req.body;
 
-    if (content === undefined && privacy === undefined) {
-        return next(createHttpError('Vui lòng cung cấp nội dung hoặc quyền riêng tư cần cập nhật', 400));
+    if (content === undefined && privacy === undefined && replyPolicy === undefined) {
+        return next(createHttpError('Vui lòng cung cấp nội dung, quyền riêng tư hoặc quyền bình luận cần cập nhật', 400));
     }
 
     if (content !== undefined && typeof content !== 'string') {
@@ -288,10 +293,15 @@ const validateUpdatePostBody = (req, res, next) => {
         return next(createHttpError('privacy must be public or followers', 400));
     }
 
+    if (replyPolicy !== undefined && !['everyone', 'followers', 'nobody'].includes(replyPolicy)) {
+        return next(createHttpError('replyPolicy must be everyone, followers, or nobody', 400));
+    }
+
     req.validated = {
         ...(req.validated || {}),
         content,
         privacy,
+        replyPolicy,
     };
 
     next();

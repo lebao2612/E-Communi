@@ -51,6 +51,7 @@ const searchRoutes = require('./routes/searchRoutes');
 const webrtcRoutes = require('./routes/webrtcRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
+const reportRoutes = require('./routes/reportRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 app.use('/api/users', userRoutes);
@@ -61,6 +62,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/webrtc', webrtcRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 app.use(errorHandler);
 

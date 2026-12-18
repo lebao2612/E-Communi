@@ -7,7 +7,10 @@ const VALID_CALL_TYPES = new Set(['audio', 'video']);
 const CALL_TIMEOUT_MS = 40000; // 40 seconds timeout for unanswered calls (Task 3.3)
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
+const { attachRedisAdapter } = require('../config/redisAdapter');
 let ioInstance = null;
+let realtimeAdapterMode = 'memory';
+let closeAdapterFn = async () => {};
 
 const isValidObjectId = (value) => {
     if (typeof value !== 'string') return false;
@@ -33,7 +36,7 @@ const extractSocketToken = (socket) => {
     return null;
 };
 
-const initRealtimeServices = ({ app, server, allowedOrigins }) => {
+const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     // Mount PeerJS server under /peerjs for WebRTC peer signaling.
     const peerServer = ExpressPeerServer(server, {
         debug: true,
@@ -49,6 +52,10 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
         }
     });
     const io = ioInstance;
+
+    const adapterResult = await attachRedisAdapter(io);
+    realtimeAdapterMode = adapterResult.mode;
+    closeAdapterFn = adapterResult.close;
 
     // Presence tracking: userId -> Set(socketId)
     const onlineUsers = new Map();
@@ -335,8 +342,17 @@ const initRealtimeServices = ({ app, server, allowedOrigins }) => {
 };
 
 const getIO = () => ioInstance;
+const getRealtimeAdapterMode = () => realtimeAdapterMode;
+
+const closeRealtimeServices = async () => {
+    await closeAdapterFn();
+    closeAdapterFn = async () => {};
+    realtimeAdapterMode = 'memory';
+};
 
 module.exports = {
     initRealtimeServices,
     getIO,
+    getRealtimeAdapterMode,
+    closeRealtimeServices,
 };

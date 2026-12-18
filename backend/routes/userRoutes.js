@@ -52,6 +52,13 @@ router.post('/unfollow/:id', authMiddleware, validateUserIdParam, userController
 router.get('/followers/:id', validateUserIdParam, userController.getFollowers);
 router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 
+// Safety system: Block & Mute (Task 8.1)
+router.get('/safety/lists', authMiddleware, userController.getSafetyLists);
+router.post('/block/:id', authMiddleware, validateUserIdParam, userController.blockUser);
+router.post('/unblock/:id', authMiddleware, validateUserIdParam, userController.unblockUser);
+router.post('/mute/:id', authMiddleware, validateUserIdParam, userController.muteUser);
+router.post('/unmute/:id', authMiddleware, validateUserIdParam, userController.unmuteUser);
+
 // GET /api/users/:username/replies (Task 6.2 - Profile Replies tab)
 router.get('/:username/replies', validateUsernameParam, userController.getUserReplies);
 

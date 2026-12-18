@@ -239,6 +239,93 @@
                     }
                 }
             }
+
+            .safetyPanelBox {
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+                padding: 18px 20px;
+                border-radius: 14px;
+                background: rgba(0, 0, 0, 0.25);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+
+                .safetyGroup {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+
+                    h4 {
+                        margin: 0;
+                        font-size: 0.85rem;
+                        font-weight: 700;
+                        color: $highlight-yellow;
+                    }
+                }
+
+                .safetyEmptyText {
+                    margin: 0;
+                    font-size: 0.84rem;
+                    color: $text-gray-secondary;
+                }
+
+                .safetyUserRow {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    padding: 8px 10px;
+                    border-radius: 10px;
+                    background: rgba(255, 255, 255, 0.03);
+
+                    .safetyIdentity {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        min-width: 0;
+
+                        img {
+                            width: 36px;
+                            height: 36px;
+                            border-radius: 50%;
+                            object-fit: cover;
+                            flex-shrink: 0;
+                        }
+
+                        div {
+                            display: flex;
+                            flex-direction: column;
+                            min-width: 0;
+
+                            strong {
+                                font-size: 0.88rem;
+                                color: $text-white;
+                            }
+
+                            span {
+                                font-size: 0.78rem;
+                                color: $text-gray-secondary;
+                            }
+                        }
+                    }
+
+                    .safetyReleaseBtn {
+                        background: rgba(234, 179, 8, 0.14);
+                        border: 1px solid rgba(234, 179, 8, 0.35);
+                        color: $highlight-yellow;
+                        border-radius: 999px;
+                        padding: 6px 14px;
+                        font-size: 0.78rem;
+                        font-weight: 700;
+                        cursor: pointer;
+                        white-space: nowrap;
+
+                        &:hover {
+                            background: $highlight-yellow;
+                            color: #1A1A1A;
+                        }
+                    }
+                }
+            }
         }
 
         .logoutButton {

@@ -176,6 +176,126 @@ const getUserReplies = async (username) => {
     };
 };
 
+const blockUser = async ({ currentUserId, targetUserId }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    ensureObjectId(targetUserId, 'targetUserId');
+
+    if (currentUserId.toString() === targetUserId.toString()) {
+        throw createHttpError('Bạn không thể tự chặn chính mình', 400);
+    }
+
+    const targetExists = await User.exists({ _id: targetUserId });
+    if (!targetExists) {
+        throw createHttpError('Người dùng không tồn tại', 404);
+    }
+
+    // Atomic block + two-way unfollow cleanup
+    const [updatedCurrent] = await Promise.all([
+        User.findByIdAndUpdate(
+            currentUserId,
+            {
+                $addToSet: { blockedUsers: targetUserId },
+                $pull: { following: targetUserId, followers: targetUserId },
+            },
+            { new: true }
+        ).select('blockedUsers following followers'),
+        User.updateOne(
+            { _id: targetUserId },
+            {
+                $addToSet: { blockedBy: currentUserId },
+                $pull: { following: currentUserId, followers: currentUserId },
+            }
+        ),
+    ]);
+
+    return {
+        message: 'Đã chặn người dùng thành công',
+        blockedUsers: updatedCurrent ? updatedCurrent.blockedUsers : [],
+    };
+};
+
+const unblockUser = async ({ currentUserId, targetUserId }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    ensureObjectId(targetUserId, 'targetUserId');
+
+    const [updatedCurrent] = await Promise.all([
+        User.findByIdAndUpdate(
+            currentUserId,
+            { $pull: { blockedUsers: targetUserId } },
+            { new: true }
+        ).select('blockedUsers'),
+        User.updateOne(
+            { _id: targetUserId },
+            { $pull: { blockedBy: currentUserId } }
+        ),
+    ]);
+
+    return {
+        message: 'Đã bỏ chặn người dùng',
+        blockedUsers: updatedCurrent ? updatedCurrent.blockedUsers : [],
+    };
+};
+
+const muteUser = async ({ currentUserId, targetUserId }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    ensureObjectId(targetUserId, 'targetUserId');
+
+    if (currentUserId.toString() === targetUserId.toString()) {
+        throw createHttpError('Bạn không thể tự tắt tiếng chính mình', 400);
+    }
+
+    const targetExists = await User.exists({ _id: targetUserId });
+    if (!targetExists) {
+        throw createHttpError('Người dùng không tồn tại', 404);
+    }
+
+    const updatedCurrent = await User.findByIdAndUpdate(
+        currentUserId,
+        { $addToSet: { mutedUsers: targetUserId } },
+        { new: true }
+    ).select('mutedUsers');
+
+    return {
+        message: 'Đã tắt tiếng người dùng này trên bảng tin của bạn',
+        mutedUsers: updatedCurrent ? updatedCurrent.mutedUsers : [],
+    };
+};
+
+const unmuteUser = async ({ currentUserId, targetUserId }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    ensureObjectId(targetUserId, 'targetUserId');
+
+    const updatedCurrent = await User.findByIdAndUpdate(
+        currentUserId,
+        { $pull: { mutedUsers: targetUserId } },
+        { new: true }
+    ).select('mutedUsers');
+
+    return {
+        message: 'Đã bật lại bài viết từ người dùng này',
+        mutedUsers: updatedCurrent ? updatedCurrent.mutedUsers : [],
+    };
+};
+
+const getSafetyLists = async (currentUserId) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+
+    const user = await User.findById(currentUserId)
+        .select('blockedUsers mutedUsers')
+        .populate('blockedUsers', 'username fullname avatar')
+        .populate('mutedUsers', 'username fullname avatar');
+
+    if (!user) {
+        throw createHttpError('User not found', 404);
+    }
+
+    return {
+        message: 'Lấy danh sách an toàn thành công',
+        blockedUsers: user.blockedUsers || [],
+        mutedUsers: user.mutedUsers || [],
+    };
+};
+
 module.exports = {
     getAllUsers,
     getUserByUsername,
@@ -186,4 +306,9 @@ module.exports = {
     getFollowers,
     getFollowing,
     getUserReplies,
+    blockUser,
+    unblockUser,
+    muteUser,
+    unmuteUser,
+    getSafetyLists,
 };

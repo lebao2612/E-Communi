@@ -124,6 +124,48 @@ exports.getFollowing = asyncHandler(async (req, res) => {
   res.json(following);
 });
 
+// [POST] /api/users/block/:id
+exports.blockUser = asyncHandler(async (req, res) => {
+  const result = await userService.blockUser({
+    currentUserId: req.userId,
+    targetUserId: req.validated.userId,
+  });
+  res.status(200).json(result);
+});
+
+// [POST] /api/users/unblock/:id
+exports.unblockUser = asyncHandler(async (req, res) => {
+  const result = await userService.unblockUser({
+    currentUserId: req.userId,
+    targetUserId: req.validated.userId,
+  });
+  res.status(200).json(result);
+});
+
+// [POST] /api/users/mute/:id
+exports.muteUser = asyncHandler(async (req, res) => {
+  const result = await userService.muteUser({
+    currentUserId: req.userId,
+    targetUserId: req.validated.userId,
+  });
+  res.status(200).json(result);
+});
+
+// [POST] /api/users/unmute/:id
+exports.unmuteUser = asyncHandler(async (req, res) => {
+  const result = await userService.unmuteUser({
+    currentUserId: req.userId,
+    targetUserId: req.validated.userId,
+  });
+  res.status(200).json(result);
+});
+
+// [GET] /api/users/safety/lists
+exports.getSafetyLists = asyncHandler(async (req, res) => {
+  const result = await userService.getSafetyLists(req.userId);
+  res.status(200).json(result);
+});
+
 // [POST] /api/users/forgot-password
 exports.forgotPassword = asyncHandler(async (req, res) => {
   const result = await authService.forgotPassword(req.validated.identifier);

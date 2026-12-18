@@ -86,6 +86,12 @@ const postSchema = new mongoose.Schema({
         default: 'public'
     },
 
+    replyPolicy: {
+        type: String,
+        enum: ['everyone', 'followers', 'nobody'],
+        default: 'everyone',
+    },
+
     createdAt: {
         type: Date,
         default: Date.now,

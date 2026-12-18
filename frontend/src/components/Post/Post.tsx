@@ -1,11 +1,12 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Post as PostType, PostPoll } from '../../types/post';
+import { Post as PostType, PostPoll, ReplyPolicy } from '../../types/post';
 import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
 import { formatTimeAgo } from '../../utils/dateUtils';
 import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
 import RichText from '../RichText/RichText';
+import ReportModal from '../ReportModal/ReportModal';
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
@@ -35,6 +36,7 @@ interface CommentThreadProps {
     onReplyClick: (comment: Comment) => void;
     replyingTo: Comment | null | undefined;
     onCancelReply: () => void;
+    canComment?: boolean;
     depth?: number;
 }
 
@@ -49,6 +51,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
     onReplyClick,
     replyingTo,
     onCancelReply,
+    canComment = true,
     depth = 0
 }) => {
     if (depth >= MAX_REPLY_DEPTH) return null;
@@ -88,7 +91,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
                                         </button>
                                     );
                                 })()}
-                                {depth < MAX_REPLY_DEPTH - 1 && (
+                                {canComment && depth < MAX_REPLY_DEPTH - 1 && (
                                     <button
                                         type='button'
                                         className='reply-btn'
@@ -137,6 +140,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
                                 onReplyClick={onReplyClick}
                                 replyingTo={replyingTo}
                                 onCancelReply={onCancelReply}
+                                canComment={canComment}
                                 depth={depth + 1}
                             />
                         )}
@@ -242,17 +246,21 @@ const Post: React.FC<PostProps> = ({
 
     const [displayContent, setDisplayContent] = useState<string>(post.quoteText || post.content || '');
     const [displayPrivacy, setDisplayPrivacy] = useState<string>(post.privacy || 'public');
+    const [displayReplyPolicy, setDisplayReplyPolicy] = useState<ReplyPolicy>(post.replyPolicy || 'everyone');
     const [isDeletedLocally, setIsDeletedLocally] = useState<boolean>(false);
 
-    // Owner action menu + Edit / Delete modal states (Task 5.1)
+    // Owner & Safety action menu + Edit / Delete / Report modal states (Tasks 5.1, 8.1, 8.2)
     const [showOwnerMenu, setShowOwnerMenu] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editContent, setEditContent] = useState<string>(post.quoteText || post.content || '');
     const [editPrivacy, setEditPrivacy] = useState<string>(post.privacy || 'public');
+    const [editReplyPolicy, setEditReplyPolicy] = useState<ReplyPolicy>(post.replyPolicy || 'everyone');
     const [editError, setEditError] = useState<string | null>(null);
     const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isDeletingPost, setIsDeletingPost] = useState(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+    const [isSafetyBusy, setIsSafetyBusy] = useState(false);
     const ownerMenuRef = useRef<HTMLDivElement>(null);
     const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -296,6 +304,14 @@ const Post: React.FC<PostProps> = ({
 
     const isPostOwner = Boolean(user?._id && post.user?._id === user._id);
     const isOriginalOwner = Boolean(user?._id && repostTarget.user?._id === user._id);
+    const isFollowingAuthor = Boolean(
+        post.user?._id &&
+        (user?.following || []).some((item: any) => (typeof item === 'string' ? item : item?._id) === post.user?._id)
+    );
+    const canComment =
+        isPostOwner ||
+        displayReplyPolicy === 'everyone' ||
+        (displayReplyPolicy === 'followers' && isFollowingAuthor);
     const mediaVideos = (post.media || []).filter((m) => m.type === 'video' && m.url);
     const mediaImageUrls = (post.media || []).filter((m) => m.type === 'image' && m.url).map((m) => m.url);
     const postImages = post.images?.length
@@ -309,7 +325,8 @@ const Post: React.FC<PostProps> = ({
     useEffect(() => {
         setDisplayContent(post.quoteText || post.content || '');
         setDisplayPrivacy(post.privacy || 'public');
-    }, [post.content, post.quoteText, post.privacy]);
+        setDisplayReplyPolicy(post.replyPolicy || 'everyone');
+    }, [post.content, post.quoteText, post.privacy, post.replyPolicy]);
 
     useEffect(() => {
         setIsBookmarked(
@@ -435,13 +452,58 @@ const Post: React.FC<PostProps> = ({
     const handleOpenEditModal = () => {
         setEditContent(displayContent);
         setEditPrivacy(displayPrivacy);
+        setEditReplyPolicy(displayReplyPolicy);
         setEditError(null);
         setShowOwnerMenu(false);
         setIsEditModalOpen(true);
     };
 
+    const handleMuteAuthor = async () => {
+        if (!post.user?._id || !user || isSafetyBusy) return;
+        setShowOwnerMenu(false);
+        setIsSafetyBusy(true);
+        try {
+            const res = await api.post(`/api/users/mute/${post.user._id}`);
+            if (Array.isArray(res.data?.mutedUsers)) {
+                setAuthUser({ ...user, mutedUsers: res.data.mutedUsers });
+            }
+            removePostFromFeed(post._id);
+            setIsDeletedLocally(true);
+            toast.info(`Đã tắt tiếng @${post.user.username}. Bạn có thể mở lại trong Cài đặt.`);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.error || 'Không thể tắt tiếng người dùng này.');
+        } finally {
+            setIsSafetyBusy(false);
+        }
+    };
+
+    const handleBlockAuthor = async () => {
+        if (!post.user?._id || !user || isSafetyBusy) return;
+        setShowOwnerMenu(false);
+        setIsSafetyBusy(true);
+        try {
+            const res = await api.post(`/api/users/block/${post.user._id}`);
+            if (Array.isArray(res.data?.blockedUsers)) {
+                setAuthUser({
+                    ...user,
+                    blockedUsers: res.data.blockedUsers,
+                    following: (user.following || []).filter(
+                        (item: any) => (typeof item === 'string' ? item : item?._id) !== post.user?._id
+                    ),
+                });
+            }
+            removePostFromFeed(post._id);
+            setIsDeletedLocally(true);
+            toast.warning(`Đã chặn @${post.user.username}.`);
+        } catch (err: any) {
+            toast.error(err?.response?.data?.error || 'Không thể chặn người dùng này.');
+        } finally {
+            setIsSafetyBusy(false);
+        }
+    };
+
     const handleSaveEditPost = async () => {
-        if (!editContent.trim() && postImages.length === 0) {
+        if (!editContent.trim() && postImages.length === 0 && mediaVideos.length === 0 && !pollState) {
             setEditError('Nội dung bài viết không được để trống.');
             return;
         }
@@ -452,17 +514,21 @@ const Post: React.FC<PostProps> = ({
             const res = await api.patch(`/api/posts/${post._id}`, {
                 content: editContent.trim(),
                 privacy: editPrivacy,
+                replyPolicy: editReplyPolicy,
             });
             const updated: PostType = res.data.post || {
                 ...post,
                 content: editContent.trim(),
                 privacy: editPrivacy,
+                replyPolicy: editReplyPolicy,
             };
             setDisplayContent(updated.content || '');
             setDisplayPrivacy(updated.privacy || editPrivacy);
+            setDisplayReplyPolicy(updated.replyPolicy || editReplyPolicy);
             updatePostInFeed(updated);
             onPostUpdated?.(updated);
             setIsEditModalOpen(false);
+            toast.success('Đã cập nhật bài viết!');
         } catch (err: any) {
             setEditError(err?.response?.data?.error || 'Không thể cập nhật bài viết. Vui lòng thử lại.');
         } finally {
@@ -543,8 +609,9 @@ const Post: React.FC<PostProps> = ({
             setComments(prev => [...prev, res.data.data]);
             setCommentsCount(prev => prev + 1);
             setCommentInput('');
-        } catch (err) {
+        } catch (err: any) {
             console.error('Failed to submit comment', err);
+            toast.error(err?.response?.data?.error || 'Không thể gửi bình luận.');
         }
     };
 
@@ -565,8 +632,9 @@ const Post: React.FC<PostProps> = ({
             setComments(prev => updateCommentTree(prev, parentComment._id, res.data.data));
             setCommentsCount(prev => prev + 1);
             setReplyingTo(null);
-        } catch (err) {
+        } catch (err: any) {
             console.error('Failed to submit reply', err);
+            toast.error(err?.response?.data?.error || 'Không thể gửi câu trả lời.');
         }
     };
 
@@ -968,10 +1036,26 @@ const Post: React.FC<PostProps> = ({
                                 <i className='fa-solid fa-users' title='Followers'></i>
                             )}
                         </span>
+                        {displayReplyPolicy !== 'everyone' && (
+                            <span
+                                className='replyPolicyBadge'
+                                title={
+                                    displayReplyPolicy === 'nobody'
+                                        ? 'Tác giả đã tắt bình luận'
+                                        : 'Chỉ người theo dõi mới có thể bình luận'
+                                }
+                            >
+                                <i
+                                    className={`fa-solid ${
+                                        displayReplyPolicy === 'nobody' ? 'fa-comment-slash' : 'fa-user-check'
+                                    }`}
+                                ></i>
+                            </span>
+                        )}
                     </div>
                 </div>
 
-                {isPostOwner && (
+                {user && (
                     <div className='postOwnerActions' ref={ownerMenuRef}>
                         <button
                             type='button'
@@ -983,23 +1067,62 @@ const Post: React.FC<PostProps> = ({
                         </button>
                         {showOwnerMenu && (
                             <div className='postOwnerDropdown'>
-                                {!isPureRepost && (
-                                    <button type='button' onClick={handleOpenEditModal}>
-                                        <i className='fa-regular fa-pen-to-square'></i>
-                                        <span>Chỉnh sửa bài viết</span>
-                                    </button>
+                                {isPostOwner ? (
+                                    <>
+                                        {!isPureRepost && (
+                                            <button type='button' onClick={handleOpenEditModal}>
+                                                <i className='fa-regular fa-pen-to-square'></i>
+                                                <span>Chỉnh sửa bài viết</span>
+                                            </button>
+                                        )}
+                                        <button
+                                            type='button'
+                                            className='dangerAction'
+                                            onClick={() => {
+                                                setShowOwnerMenu(false);
+                                                setIsDeleteModalOpen(true);
+                                            }}
+                                        >
+                                            <i className='fa-regular fa-trash-can'></i>
+                                            <span>{isPureRepost ? 'Xóa bài đăng lại' : 'Xóa bài viết'}</span>
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        {post.user?._id && (
+                                            <>
+                                                <button
+                                                    type='button'
+                                                    disabled={isSafetyBusy}
+                                                    onClick={() => void handleMuteAuthor()}
+                                                >
+                                                    <i className='fa-solid fa-volume-xmark'></i>
+                                                    <span>Tắt tiếng @{post.user.username}</span>
+                                                </button>
+                                                <button
+                                                    type='button'
+                                                    className='dangerAction'
+                                                    disabled={isSafetyBusy}
+                                                    onClick={() => void handleBlockAuthor()}
+                                                >
+                                                    <i className='fa-solid fa-ban'></i>
+                                                    <span>Chặn @{post.user.username}</span>
+                                                </button>
+                                            </>
+                                        )}
+                                        <button
+                                            type='button'
+                                            className='dangerAction'
+                                            onClick={() => {
+                                                setShowOwnerMenu(false);
+                                                setIsReportModalOpen(true);
+                                            }}
+                                        >
+                                            <i className='fa-regular fa-flag'></i>
+                                            <span>Báo cáo bài viết</span>
+                                        </button>
+                                    </>
                                 )}
-                                <button
-                                    type='button'
-                                    className='dangerAction'
-                                    onClick={() => {
-                                        setShowOwnerMenu(false);
-                                        setIsDeleteModalOpen(true);
-                                    }}
-                                >
-                                    <i className='fa-regular fa-trash-can'></i>
-                                    <span>{isPureRepost ? 'Xóa bài đăng lại' : 'Xóa bài viết'}</span>
-                                </button>
                             </div>
                         )}
                     </div>
@@ -1101,33 +1224,49 @@ const Post: React.FC<PostProps> = ({
                             onReplyClick={handleReplyClick}
                             replyingTo={replyingTo}
                             onCancelReply={onCancelReply}
+                            canComment={canComment}
                         />
                     )}
                 </div>
             )}
 
-            <div className='writeComment'>
-                <img src={currentUserAvatar} alt='avatar' className='avaUser' />
-                <input
-                    ref={commentInputRef}
-                    type='text'
-                    placeholder='Write your comment...'
-                    className='inputComment'
-                    value={commentInput}
-                    onChange={e => setCommentInput(e.target.value)}
-                    onKeyDown={e => {
-                        if (e.key === 'Enter') handleCommentSubmit();
-                    }}
-                />
-                <EmojiPickerButton
-                    placement='top-right'
-                    ariaLabel='Chèn emoji vào bình luận'
-                    onSelect={(emoji) =>
-                        insertEmojiAtCursor(commentInputRef.current, commentInput, emoji, setCommentInput)
-                    }
-                />
-                <i className='fa-regular fa-paper-plane sendButton' onClick={handleCommentSubmit}></i>
-            </div>
+            {canComment ? (
+                <div className='writeComment'>
+                    <img src={currentUserAvatar} alt='avatar' className='avaUser' />
+                    <input
+                        ref={commentInputRef}
+                        type='text'
+                        placeholder='Write your comment...'
+                        className='inputComment'
+                        value={commentInput}
+                        onChange={e => setCommentInput(e.target.value)}
+                        onKeyDown={e => {
+                            if (e.key === 'Enter') handleCommentSubmit();
+                        }}
+                    />
+                    <EmojiPickerButton
+                        placement='top-right'
+                        ariaLabel='Chèn emoji vào bình luận'
+                        onSelect={(emoji) =>
+                            insertEmojiAtCursor(commentInputRef.current, commentInput, emoji, setCommentInput)
+                        }
+                    />
+                    <i className='fa-regular fa-paper-plane sendButton' onClick={handleCommentSubmit}></i>
+                </div>
+            ) : (
+                <div className='replyRestrictedNotice'>
+                    <i
+                        className={`fa-solid ${
+                            displayReplyPolicy === 'nobody' ? 'fa-comment-slash' : 'fa-user-lock'
+                        }`}
+                    ></i>
+                    <span>
+                        {displayReplyPolicy === 'nobody'
+                            ? 'Tác giả đã tắt bình luận cho bài viết này.'
+                            : `Chỉ người theo dõi @${post.user?.username || 'tác giả'} mới có thể bình luận.`}
+                    </span>
+                </div>
+            )}
 
             {lightboxIndex !== null && postImages.length > 0 && (
                 <div className='post-lightbox-overlay' onClick={() => setLightboxIndex(null)}>
@@ -1217,14 +1356,25 @@ const Post: React.FC<PostProps> = ({
                                         insertEmojiAtCursor(editTextareaRef.current, editContent, emoji, setEditContent)
                                     }
                                 />
-                                <select
-                                    className='editPrivacySelect'
-                                    value={editPrivacy}
-                                    onChange={(e) => setEditPrivacy(e.target.value)}
-                                >
-                                    <option value='public'>Công khai</option>
-                                    <option value='followers'>Chỉ người theo dõi</option>
-                                </select>
+                                <div className='editPolicySelectors'>
+                                    <select
+                                        className='editPrivacySelect'
+                                        value={editPrivacy}
+                                        onChange={(e) => setEditPrivacy(e.target.value)}
+                                    >
+                                        <option value='public'>Công khai</option>
+                                        <option value='followers'>Chỉ người theo dõi</option>
+                                    </select>
+                                    <select
+                                        className='editPrivacySelect'
+                                        value={editReplyPolicy}
+                                        onChange={(e) => setEditReplyPolicy(e.target.value as ReplyPolicy)}
+                                    >
+                                        <option value='everyone'>Bình luận: Mọi người</option>
+                                        <option value='followers'>Bình luận: Người theo dõi</option>
+                                        <option value='nobody'>Tắt bình luận</option>
+                                    </select>
+                                </div>
                             </div>
                             {editError && <p className='editPostError'>{editError}</p>}
                         </div>
@@ -1348,6 +1498,13 @@ const Post: React.FC<PostProps> = ({
                     </div>
                 </div>
             )}
+            <ReportModal
+                isOpen={isReportModalOpen}
+                onClose={() => setIsReportModalOpen(false)}
+                targetType='post'
+                targetId={post._id}
+                targetLabel={post.user?.username ? `@${post.user.username}` : undefined}
+            />
         </div>
     );
 };

@@ -1,12 +1,77 @@
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAuthStore } from '../../stores/authStore';
+import { toast } from '../../stores/toastStore';
 import { useNavigate } from 'react-router-dom';
 import api, { setAccessToken } from '../../api/axios';
+import images from '../../assets/images';
 import './setting.scss';
+
+interface SafetyUserItem {
+    _id: string;
+    username: string;
+    fullname: string;
+    avatar?: string;
+}
 
 const Setting = () => {
     const { logout, user } = useAuth();
+    const setAuthUser = useAuthStore((state) => state.setUser);
     const navigate = useNavigate();
+
+    const [showSafetyPanel, setShowSafetyPanel] = useState(false);
+    const [blockedList, setBlockedList] = useState<SafetyUserItem[]>([]);
+    const [mutedList, setMutedList] = useState<SafetyUserItem[]>([]);
+    const [isLoadingSafety, setIsLoadingSafety] = useState(false);
+
+    useEffect(() => {
+        if (!showSafetyPanel) return;
+        let cancelled = false;
+        setIsLoadingSafety(true);
+        api.get('/api/users/safety/lists')
+            .then((res) => {
+                if (!cancelled) {
+                    setBlockedList(res.data?.blockedUsers || []);
+                    setMutedList(res.data?.mutedUsers || []);
+                }
+            })
+            .catch((err) => {
+                console.error('Failed to load safety lists:', err);
+                toast.error('Không thể tải danh sách chặn/tắt tiếng.');
+            })
+            .finally(() => {
+                if (!cancelled) setIsLoadingSafety(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [showSafetyPanel]);
+
+    const handleUnblockUser = async (targetId: string) => {
+        try {
+            const res = await api.post(`/api/users/unblock/${targetId}`);
+            setBlockedList((prev) => prev.filter((u) => u._id !== targetId));
+            if (user && Array.isArray(res.data?.blockedUsers)) {
+                setAuthUser({ ...user, blockedUsers: res.data.blockedUsers });
+            }
+            toast.success('Đã bỏ chặn người dùng.');
+        } catch {
+            toast.error('Không thể bỏ chặn người dùng này.');
+        }
+    };
+
+    const handleUnmuteUser = async (targetId: string) => {
+        try {
+            const res = await api.post(`/api/users/unmute/${targetId}`);
+            setMutedList((prev) => prev.filter((u) => u._id !== targetId));
+            if (user && Array.isArray(res.data?.mutedUsers)) {
+                setAuthUser({ ...user, mutedUsers: res.data.mutedUsers });
+            }
+            toast.success('Đã mở tiếng người dùng.');
+        } catch {
+            toast.error('Không thể mở tiếng người dùng này.');
+        }
+    };
 
     const [showChangePassword, setShowChangePassword] = useState(false);
     const [currentPassword, setCurrentPassword] = useState('');
@@ -211,6 +276,82 @@ const Setting = () => {
                                 </button>
                             </div>
                         </form>
+                    )}
+                </div>
+
+                <div className="settingSection">
+                    <h3>An toàn &amp; Quyền riêng tư</h3>
+                    <div
+                        className={`settingItem ${showSafetyPanel ? 'expanded' : ''}`}
+                        onClick={() => setShowSafetyPanel((prev) => !prev)}
+                    >
+                        <div className="itemInfo">
+                            <span className="itemTitle">Danh sách đã chặn &amp; đã tắt tiếng</span>
+                            <span className="itemDesc">Quản lý các tài khoản bạn đã chặn hoặc ẩn bài viết</span>
+                        </div>
+                        <i className={`fa-solid ${showSafetyPanel ? 'fa-chevron-down' : 'fa-chevron-right'}`}></i>
+                    </div>
+
+                    {showSafetyPanel && (
+                        <div className="safetyPanelBox">
+                            {isLoadingSafety ? (
+                                <p className="safetyEmptyText">Đang tải danh sách...</p>
+                            ) : (
+                                <>
+                                    <div className="safetyGroup">
+                                        <h4>Đã chặn ({blockedList.length})</h4>
+                                        {blockedList.length === 0 ? (
+                                            <p className="safetyEmptyText">Bạn chưa chặn tài khoản nào.</p>
+                                        ) : (
+                                            blockedList.map((member) => (
+                                                <div className="safetyUserRow" key={`blk-${member._id}`}>
+                                                    <div className="safetyIdentity">
+                                                        <img src={member.avatar || images.avatar} alt={member.fullname} />
+                                                        <div>
+                                                            <strong>{member.fullname}</strong>
+                                                            <span>@{member.username}</span>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="safetyReleaseBtn"
+                                                        onClick={() => void handleUnblockUser(member._id)}
+                                                    >
+                                                        Bỏ chặn
+                                                    </button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+
+                                    <div className="safetyGroup">
+                                        <h4>Đã tắt tiếng ({mutedList.length})</h4>
+                                        {mutedList.length === 0 ? (
+                                            <p className="safetyEmptyText">Bạn chưa tắt tiếng tài khoản nào.</p>
+                                        ) : (
+                                            mutedList.map((member) => (
+                                                <div className="safetyUserRow" key={`mut-${member._id}`}>
+                                                    <div className="safetyIdentity">
+                                                        <img src={member.avatar || images.avatar} alt={member.fullname} />
+                                                        <div>
+                                                            <strong>{member.fullname}</strong>
+                                                            <span>@{member.username}</span>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="safetyReleaseBtn"
+                                                        onClick={() => void handleUnmuteUser(member._id)}
+                                                    >
+                                                        Mở tiếng
+                                                    </button>
+                                                </div>
+                                            ))
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </div>
                     )}
                 </div>
 

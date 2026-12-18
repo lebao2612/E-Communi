@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const Message = require('../models/Message');
+const User = require('../models/User');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 
 const sendMessage = async ({ user1, user2, content = '', attachments = [], messageType = 'text' }) => {
@@ -11,6 +12,14 @@ const sendMessage = async ({ user1, user2, content = '', attachments = [], messa
     const normalizedAttachments = Array.isArray(attachments) ? attachments : [];
     if (!normalizedContent && normalizedAttachments.length === 0) {
         throw createHttpError('Missing required fields', 400);
+    }
+
+    const isBlockedBetween = await User.exists({
+        _id: user1,
+        $or: [{ blockedUsers: user2 }, { blockedBy: user2 }],
+    });
+    if (isBlockedBetween) {
+        throw createHttpError('Không thể gửi tin nhắn vì một trong hai người đã chặn người kia', 403);
     }
 
     const newMessage = await Message.create({

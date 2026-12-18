@@ -20,6 +20,32 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
         throw createHttpError('Post not found', 404);
     }
 
+    // Enforce Reply Controls & Block Safety (Tasks 8.1 & 8.2)
+    const isPostAuthor = post.user && post.user.toString() === userId.toString();
+    if (!isPostAuthor) {
+        const isBlockedBetween = await User.exists({
+            _id: post.user,
+            $or: [{ blockedUsers: userId }, { blockedBy: userId }],
+        });
+        if (isBlockedBetween) {
+            throw createHttpError('Không thể bình luận do có hạn chế chặn giữa hai tài khoản', 403);
+        }
+
+        const policy = post.replyPolicy || 'everyone';
+        if (policy === 'nobody') {
+            throw createHttpError('Tác giả đã tắt tính năng bình luận cho bài viết này', 403);
+        }
+        if (policy === 'followers') {
+            const isFollower = await User.exists({
+                _id: post.user,
+                followers: userId,
+            });
+            if (!isFollower) {
+                throw createHttpError('Chỉ người theo dõi tác giả mới có thể bình luận bài viết này', 403);
+            }
+        }
+    }
+
     let replyTo = null;
     if (parentId) {
         const parentComment = await Comment.findById(parentId);
