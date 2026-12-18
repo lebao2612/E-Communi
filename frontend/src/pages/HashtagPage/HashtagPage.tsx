@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { Post as PostType } from '../../types/post';
 import Post from '../../components/Post/Post';
+import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import './hashtag.scss';
 
@@ -77,6 +78,8 @@ const HashtagPage = () => {
                 </div>
 
                 {error && <div className="hashtagStatus error">{error}</div>}
+
+                {isLoading && <PostSkeleton count={3} />}
 
                 {!isLoading && !error && posts.length === 0 && (
                     <div className="hashtagEmptyState">

@@ -279,7 +279,16 @@ const getNewsFeedForUser = async ({
     };
 };
 
-const createPost = async ({ userId, content, images = [], privacy = 'public', repostOf = null, quoteText = '' }) => {
+const createPost = async ({
+    userId,
+    content,
+    images = [],
+    media = [],
+    poll = null,
+    privacy = 'public',
+    repostOf = null,
+    quoteText = '',
+}) => {
     ensureObjectId(userId, 'userId');
 
     const currentUser = await User.findById(userId);
@@ -291,7 +300,13 @@ const createPost = async ({ userId, content, images = [], privacy = 'public', re
         ? quoteText
         : (typeof content === 'string' ? content : '');
     const normalizedContent = rawText.trim();
-    const normalizedImages = Array.isArray(images) ? images : [];
+    const rawImages = Array.isArray(images) ? images.filter((u) => typeof u === 'string' && u.trim()) : [];
+    const normalizedMedia = Array.isArray(media) && media.length > 0
+        ? media
+        : rawImages.map((url) => ({ url, type: 'image' }));
+    const syncedImages = rawImages.length > 0
+        ? rawImages
+        : normalizedMedia.filter((m) => m.type === 'image').map((m) => m.url);
 
     let resolvedRepostOf = null;
     let originalPostAuthor = null;
@@ -321,22 +336,29 @@ const createPost = async ({ userId, content, images = [], privacy = 'public', re
             throw createHttpError('Vui lòng nhập nội dung trích dẫn', 400);
         }
         postType = 'quote';
-    } else if (!normalizedContent && normalizedImages.length === 0) {
-        throw createHttpError('Content or images are required', 400);
+    } else if (!normalizedContent && syncedImages.length === 0 && normalizedMedia.length === 0 && !poll) {
+        throw createHttpError('Nội dung, hình ảnh, video hoặc bình chọn là bắt buộc', 400);
     }
 
     const hashtags = extractHashtags(normalizedContent);
 
-    const newPost = new Post({
+    const postPayload = {
         user: userId,
         content: normalizedContent,
         quoteText: postType === 'quote' ? normalizedContent : '',
         postType,
         repostOf: resolvedRepostOf,
-        images: normalizedImages,
+        images: syncedImages,
+        media: normalizedMedia,
         hashtags,
         privacy,
-    });
+    };
+
+    if (poll) {
+        postPayload.poll = poll;
+    }
+
+    const newPost = new Post(postPayload);
 
     await newPost.save();
     await newPost.populate(POST_POPULATE);
@@ -778,6 +800,47 @@ const deletePost = async ({ postId, userId }) => {
     };
 };
 
+const votePoll = async ({ postId, userId, optionIndex }) => {
+    ensureObjectId(postId, 'postId');
+    ensureObjectId(userId, 'userId');
+
+    const post = await Post.findById(postId).select('poll');
+    if (!post || !post.poll || !Array.isArray(post.poll.options) || post.poll.options.length === 0) {
+        throw createHttpError('Bài viết này không có cuộc bình chọn', 404);
+    }
+
+    if (optionIndex < 0 || optionIndex >= post.poll.options.length) {
+        throw createHttpError('Lựa chọn bình chọn không tồn tại', 400);
+    }
+
+    if (post.poll.expiresAt && new Date(post.poll.expiresAt).getTime() <= Date.now()) {
+        throw createHttpError('Cuộc bình chọn đã kết thúc', 400);
+    }
+
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+
+    // Atomic conditional update: guarantees each user can only vote once across all options
+    const updated = await Post.findOneAndUpdate(
+        {
+            _id: postId,
+            'poll.options.votes': { $ne: userObjectId },
+        },
+        {
+            $addToSet: { [`poll.options.${optionIndex}.votes`]: userObjectId },
+        },
+        { new: true }
+    ).select('poll');
+
+    if (!updated) {
+        throw createHttpError('Bạn đã tham gia bình chọn này rồi', 400);
+    }
+
+    return {
+        message: 'Bình chọn thành công',
+        poll: updated.poll,
+    };
+};
+
 module.exports = {
     getPostsByUserId,
     getAllPosts,
@@ -792,4 +855,5 @@ module.exports = {
     getSinglePostById,
     updatePost,
     deletePost,
+    votePoll,
 };

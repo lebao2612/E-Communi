@@ -9,6 +9,7 @@ const {
 	validateUpdatePostBody,
 	validatePostIdParam,
 	validateHashtagQuery,
+	validateVotePollBody,
 } = require('../middleware/postValidation');
 
 
@@ -27,6 +28,7 @@ router.get('/detail/:id', validatePostIdParam, postController.getSinglePost);
 router.put('/:id/like', authMiddleware, validatePostIdParam, postController.toggleLike);
 router.post('/:id/repost', authMiddleware, validatePostIdParam, postController.toggleRepost);
 router.put('/:id/bookmark', authMiddleware, validatePostIdParam, postController.toggleBookmark);
+router.post('/:id/vote', authMiddleware, validatePostIdParam, validateVotePollBody, postController.votePoll);
 router.patch('/:id', authMiddleware, validatePostIdParam, validateUpdatePostBody, postController.updatePost);
 router.delete('/:id', authMiddleware, validatePostIdParam, postController.deletePost);
 

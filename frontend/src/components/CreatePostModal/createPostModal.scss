@@ -162,6 +162,183 @@
             }
         }
 
+        .video-preview-wrapper {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            overflow: hidden;
+
+            .video-preview-player {
+                width: 100%;
+                max-height: 240px;
+                display: block;
+                background: #000;
+            }
+
+            .video-preview-bar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 8px 12px;
+                border-top: 1px solid rgba(255, 255, 255, 0.08);
+
+                .video-file-meta {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    font-size: 0.8rem;
+                    color: $text-gray-primary;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+
+                    i {
+                        color: $highlight-yellow;
+                    }
+                }
+
+                .remove-video-btn {
+                    background: rgba(239, 68, 68, 0.16);
+                    border: 1px solid rgba(239, 68, 68, 0.35);
+                    color: #fca5a5;
+                    border-radius: 8px;
+                    padding: 4px 10px;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    flex-shrink: 0;
+
+                    &:hover {
+                        background: rgba(239, 68, 68, 0.28);
+                    }
+                }
+            }
+        }
+
+        .poll-creator-box {
+            background: rgba(26, 26, 26, 0.75);
+            border: 1px solid rgba(234, 179, 8, 0.25);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            .poll-creator-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+
+                span {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 7px;
+                    font-size: 0.86rem;
+                    font-weight: 700;
+                    color: $highlight-yellow;
+                }
+
+                .poll-close-btn {
+                    background: transparent;
+                    border: none;
+                    color: $text-gray-secondary;
+                    font-size: 0.78rem;
+                    font-weight: 600;
+                    cursor: pointer;
+
+                    &:hover {
+                        color: #fca5a5;
+                    }
+                }
+            }
+
+            .poll-options-list {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+
+                .poll-option-row {
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+
+                    input {
+                        flex: 1;
+                        background: $bg-card;
+                        border: 1px solid rgba(255, 255, 255, 0.12);
+                        border-radius: 10px;
+                        padding: 8px 12px;
+                        color: $text-white;
+                        font-size: 0.88rem;
+                        outline: none;
+
+                        &:focus {
+                            border-color: $highlight-yellow;
+                        }
+                    }
+
+                    .poll-remove-opt {
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 50%;
+                        border: none;
+                        background: rgba(255, 255, 255, 0.08);
+                        color: $text-gray-primary;
+                        font-size: 1.1rem;
+                        cursor: pointer;
+
+                        &:hover {
+                            background: rgba(239, 68, 68, 0.25);
+                            color: #fca5a5;
+                        }
+                    }
+                }
+            }
+
+            .poll-creator-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
+
+                .poll-add-opt-btn {
+                    background: rgba(234, 179, 8, 0.14);
+                    border: 1px solid rgba(234, 179, 8, 0.3);
+                    color: $highlight-yellow;
+                    border-radius: 8px;
+                    padding: 6px 12px;
+                    font-size: 0.8rem;
+                    font-weight: 700;
+                    cursor: pointer;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+
+                    &:hover {
+                        background: rgba(234, 179, 8, 0.24);
+                    }
+                }
+
+                .poll-limit-note {
+                    font-size: 0.78rem;
+                    color: $text-gray-secondary;
+                }
+
+                .poll-duration-select {
+                    background: $bg-card;
+                    color: $text-white;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-radius: 8px;
+                    padding: 6px 10px;
+                    font-size: 0.8rem;
+                    outline: none;
+                    cursor: pointer;
+                }
+            }
+        }
+
         .modal-footer {
             display: flex;
             justify-content: space-between;
@@ -173,6 +350,35 @@
                 display: flex;
                 align-items: center;
                 gap: 8px;
+
+                .video-upload-btn label {
+                    color: #38bdf8;
+                    background: rgba(56, 189, 248, 0.12);
+
+                    &:hover {
+                        background: rgba(56, 189, 248, 0.22);
+                    }
+                }
+
+                .poll-toggle-tool {
+                    border: none;
+                    cursor: pointer;
+                    color: $highlight-yellow;
+                    font-size: 1.3rem;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 6px 12px;
+                    border-radius: 20px;
+                    background: rgba(234, 179, 8, 0.12);
+                    transition: all 0.2s ease;
+
+                    &:hover,
+                    &.active {
+                        background: rgba(234, 179, 8, 0.28);
+                        box-shadow: inset 0 0 0 1px rgba(234, 179, 8, 0.45);
+                    }
+                }
             }
 
             .upload-btn {

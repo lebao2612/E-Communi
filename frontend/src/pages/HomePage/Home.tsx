@@ -7,6 +7,7 @@ import api from "../../api/axios";
 import { useHomeLogic } from '../../scripts/home';
 import CreatePostModal from '../../components/CreatePostModal/CreatePostModal';
 import Post from '../../components/Post/Post';
+import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -323,7 +324,7 @@ const Home = () => {
                                         )}
                                     </div>
                                 )}
-                                {isLoadingPosts && <div className="feedStatusText">Đang tải bài viết...</div>}
+                                {isLoadingPosts && <PostSkeleton count={allPosts.length === 0 ? 3 : 1} />}
                                 {!isLoadingPosts && !hasMore && allPosts.length > 0 && (
                                     <div className="feedStatusText">Bạn đã xem hết bài viết ✨</div>
                                 )}

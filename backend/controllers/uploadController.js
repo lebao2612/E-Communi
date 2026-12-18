@@ -46,8 +46,18 @@ const uploadChatAttachments = asyncHandler(async (req, res) => {
     });
 });
 
+const uploadVideo = asyncHandler(async (req, res) => {
+    const result = await uploadService.uploadPostVideo({
+        file: req.file,
+        userId: req.userId,
+    });
+
+    res.status(200).json(result);
+});
+
 module.exports = {
     uploadImage,
     uploadMultipleImages,
     uploadChatAttachments,
+    uploadVideo,
 };

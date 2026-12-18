@@ -1,0 +1,82 @@
+@import "../../styles/_variables.scss";
+
+.mobile-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-bottom-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1500;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        background: rgba(26, 26, 26, 0.94);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            color: $text-gray-secondary;
+            text-decoration: none;
+            background: transparent;
+            border: none;
+            padding: 4px 2px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            cursor: pointer;
+
+            i {
+                font-size: 1.15rem;
+            }
+
+            &.active {
+                color: $highlight-yellow;
+            }
+
+            .icon-badge-wrap {
+                position: relative;
+                display: inline-flex;
+
+                .mobile-unread-dot {
+                    position: absolute;
+                    top: -2px;
+                    right: -5px;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 50%;
+                    background: $highlight-red;
+                    border: 1.5px solid $bg-main;
+                }
+            }
+
+            &.create-post-fab {
+                .fab-circle {
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 50%;
+                    background: $highlight-yellow;
+                    color: #1A1A1A;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
+
+                    i {
+                        font-size: 1.2rem;
+                    }
+                }
+            }
+        }
+    }
+}

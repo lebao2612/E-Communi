@@ -4,6 +4,7 @@ import api from "../api/axios";
 import { User } from '../types/user';
 import { Post } from '../types/post';
 import { useAuth } from '../contexts/AuthContext';
+import { toast } from '../stores/toastStore';
 
 
 export const useProfileLogic = () => {
@@ -66,7 +67,7 @@ export const useProfileLogic = () => {
 
         } catch (error) {
             console.error("Avatar upload failed:", error);
-            alert("Failed to upload avatar");
+            toast.error("Tải ảnh đại diện thất bại. Vui lòng thử lại.");
             return null;
         }
     };
@@ -82,20 +83,22 @@ export const useProfileLogic = () => {
         })
             .then(response => {
                 console.log("Update profile success: ", response);
-                alert("Cập nhật thông tin thành công!");
+                toast.success("Cập nhật thông tin thành công!");
                 navigate(`/${username}`);
             })
             .catch(error => {
                 console.log("Update profile failed: ", error);
+                toast.error("Không thể cập nhật thông tin. Vui lòng thử lại.");
             })
     }
 
     const updateUserAvatar = async (avatarUrl: string) => {
         try {
             await api.patch('/api/users/me', { avatar: avatarUrl });
+            toast.success("Đã cập nhật ảnh đại diện!");
         } catch (error) {
             console.error("Failed to update user avatar:", error);
-            alert("Failed to update avatar in profile");
+            toast.error("Cập nhật ảnh đại diện thất bại.");
         }
     }
 

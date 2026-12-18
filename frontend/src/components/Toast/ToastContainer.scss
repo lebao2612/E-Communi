@@ -1,0 +1,104 @@
+@import "../../styles/_variables.scss";
+
+.toast-container {
+    position: fixed;
+    right: 20px;
+    bottom: 24px;
+    z-index: 10050;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 380px;
+    width: calc(100vw - 32px);
+    pointer-events: none;
+
+    .toast-item {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 15px;
+        border-radius: 14px;
+        background: rgba(40, 40, 40, 0.96);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        color: $text-white;
+        font-size: 0.88rem;
+        font-weight: 500;
+        animation: toastSlideIn 0.22s ease;
+
+        i {
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .toast-message {
+            flex: 1;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .toast-close {
+            background: transparent;
+            border: none;
+            color: $text-gray-secondary;
+            font-size: 1.2rem;
+            line-height: 1;
+            padding: 0 4px;
+            cursor: pointer;
+
+            &:hover {
+                color: $text-white;
+            }
+        }
+
+        &.toast-success {
+            border-color: rgba(16, 185, 129, 0.42);
+            i {
+                color: $accent-emerald;
+            }
+        }
+
+        &.toast-error {
+            border-color: rgba(239, 68, 68, 0.45);
+            i {
+                color: #f87171;
+            }
+        }
+
+        &.toast-warning {
+            border-color: rgba(234, 179, 8, 0.45);
+            i {
+                color: $highlight-yellow;
+            }
+        }
+
+        &.toast-info {
+            border-color: rgba(234, 179, 8, 0.3);
+            i {
+                color: $highlight-yellow;
+            }
+        }
+    }
+}
+
+@keyframes toastSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 768px) {
+    .toast-container {
+        top: 72px;
+        bottom: auto;
+        right: 50%;
+        transform: translateX(50%);
+    }
+}

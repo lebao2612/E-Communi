@@ -2,6 +2,8 @@ import { lazy, Suspense } from "react";
 import { useLocation, Routes, Route } from "react-router-dom";
 import ProtectedRoute from './components/ProtectedRoute';
 import Header from './components/Header/Header';
+import ToastContainer from './components/Toast/ToastContainer';
+import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
 import "./styles/global.scss";
 import "@fontsource/montserrat/index.css";
 
@@ -124,6 +126,8 @@ function App() {
           />
         </Routes>
       </Suspense>
+      {!shouldHideHeader && <MobileBottomNav />}
+      <ToastContainer />
     </>
   );
 }

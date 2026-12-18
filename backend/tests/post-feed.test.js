@@ -340,4 +340,141 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     const firstStage = aggregateSpy.mock.calls[0][0][0];
     expect(firstStage.$match.$and).toContainEqual({ postType: { $ne: 'repost' } });
   });
+
+  test('POST /api/posts rejects poll with fewer than 2 options (400)', async () => {
+    const { header } = makeAuthHeader();
+    const res = await request(app)
+      .post('/api/posts')
+      .set('Authorization', header)
+      .send({
+        content: 'Poll test',
+        poll: { options: ['Only one'] },
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/2.*4/i);
+  });
+
+  test('POST /api/posts rejects more than 1 video in media array (400)', async () => {
+    const { header } = makeAuthHeader();
+    const res = await request(app)
+      .post('/api/posts')
+      .set('Authorization', header)
+      .send({
+        content: 'Two videos',
+        media: [
+          { url: 'https://cdn.example.com/v1.mp4', type: 'video' },
+          { url: 'https://cdn.example.com/v2.mp4', type: 'video' },
+        ],
+      });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/1 video/i);
+  });
+
+  test('POST /api/posts/:id/vote atomically records a single vote (200)', async () => {
+    const { userId, header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId().toString();
+    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    jest.spyOn(Post, 'findById').mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        _id: postId,
+        poll: {
+          options: [
+            { text: 'React', votes: [] },
+            { text: 'Vue', votes: [] },
+          ],
+          expiresAt: futureDate,
+        },
+      }),
+    });
+
+    const updateSpy = jest.spyOn(Post, 'findOneAndUpdate').mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        poll: {
+          options: [
+            { text: 'React', votes: [userId] },
+            { text: 'Vue', votes: [] },
+          ],
+          expiresAt: futureDate,
+        },
+      }),
+    });
+
+    const res = await request(app)
+      .post(`/api/posts/${postId}/vote`)
+      .set('Authorization', header)
+      .send({ optionIndex: 0 });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.poll.options[0].votes).toContain(userId);
+    expect(updateSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: postId,
+        'poll.options.votes': expect.objectContaining({ $ne: expect.any(mongoose.Types.ObjectId) }),
+      }),
+      expect.objectContaining({
+        $addToSet: expect.objectContaining({ 'poll.options.0.votes': expect.any(mongoose.Types.ObjectId) }),
+      }),
+      { new: true }
+    );
+  });
+
+  test('POST /api/posts/:id/vote rejects voting on an expired poll (400)', async () => {
+    const { header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId().toString();
+    const pastDate = new Date(Date.now() - 60 * 1000);
+
+    jest.spyOn(Post, 'findById').mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        _id: postId,
+        poll: {
+          options: [
+            { text: 'A', votes: [] },
+            { text: 'B', votes: [] },
+          ],
+          expiresAt: pastDate,
+        },
+      }),
+    });
+
+    const res = await request(app)
+      .post(`/api/posts/${postId}/vote`)
+      .set('Authorization', header)
+      .send({ optionIndex: 0 });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/kết thúc/i);
+  });
+
+  test('POST /api/posts/:id/vote rejects duplicate vote atomically (400)', async () => {
+    const { header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId().toString();
+    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    jest.spyOn(Post, 'findById').mockReturnValue({
+      select: jest.fn().mockResolvedValue({
+        _id: postId,
+        poll: {
+          options: [
+            { text: 'A', votes: [] },
+            { text: 'B', votes: [] },
+          ],
+          expiresAt: futureDate,
+        },
+      }),
+    });
+    jest.spyOn(Post, 'findOneAndUpdate').mockReturnValue({
+      select: jest.fn().mockResolvedValue(null),
+    });
+
+    const res = await request(app)
+      .post(`/api/posts/${postId}/vote`)
+      .set('Authorization', header)
+      .send({ optionIndex: 1 });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toMatch(/đã tham gia/i);
+  });
 });

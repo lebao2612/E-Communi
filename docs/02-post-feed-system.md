@@ -54,8 +54,10 @@ graph TD
   | `PATCH` | `/api/posts/:id` | Yes | Chỉnh sửa bài viết (chỉ tác giả có quyền, cập nhật lại `hashtags`). |
   | `DELETE` | `/api/posts/:id` | Yes | Xóa bài viết (chỉ tác giả, xóa dây chuyền Comment, Notification, giảm `repostCount`, dọn `savedPosts`). |
   | `PUT` | `/api/posts/:id/like` | Yes | Thả tim / Bỏ thả tim bài viết (Toggle Like). |
-  | `POST` | `/api/posts/:id/repost` | Yes | Đăng lại / Hủy đăng lại bài viết (chống repost trùng, gửi thông báo `repost`). |
+  | `POST` | `/api/posts/:id/repost` | Yes | Đăng lại / Hủy đăng lại bài viết (chống tự repost & repost trùng, gửi thông báo `repost`). |
   | `PUT` | `/api/posts/:id/bookmark` | Yes | Lưu / Bỏ lưu bài viết atomic (`$addToSet` / `$pull`). |
+  | `POST` | `/api/posts/:id/vote` | Yes | Bình chọn Poll (atomic 1 lựa chọn/user, kiểm tra `expiresAt`). |
+  | `POST` | `/api/uploads/video` | Yes | Upload video ngắn tối đa `25MB` (MP4/WebM/MOV/OGG) lên Cloudinary cho bài viết. |
 
 ### 2.2 Frontend Integration
 

@@ -104,6 +104,17 @@ const chatUpload = multer({
     },
 });
 
+const videoUpload = multer({
+    storage: storage,
+    limits: { fileSize: 25 * 1024 * 1024 }, // Up to 25MB for short video posts
+    fileFilter: (req, file, cb) => {
+        if (!allowedVideoMimeTypes.has(file.mimetype)) {
+            return cb(new Error('Chỉ hỗ trợ định dạng video MP4, WebM, MOV hoặc OGG'));
+        }
+        cb(null, true);
+    },
+});
+
 const uploadToCloudinary = (fileBuffer, folder = 'e-community', options = {}) => {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
@@ -122,6 +133,7 @@ const uploadToCloudinary = (fileBuffer, folder = 'e-community', options = {}) =>
 module.exports = {
     upload,
     chatUpload,
+    videoUpload,
     allowedImageMimeTypes,
     allowedVideoMimeTypes,
     uploadToCloudinary,

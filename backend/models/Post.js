@@ -11,6 +11,37 @@ const postSchema = new mongoose.Schema({
         type: String,
     }],
 
+    media: [{
+        url: {
+            type: String,
+            required: true,
+        },
+        type: {
+            type: String,
+            enum: ['image', 'video'],
+            required: true,
+        },
+    }],
+
+    poll: {
+        options: [{
+            text: {
+                type: String,
+                required: true,
+                trim: true,
+                maxlength: 100,
+            },
+            votes: [{
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+            }],
+        }],
+        expiresAt: {
+            type: Date,
+            default: null,
+        },
+    },
+
     content: {
         type: String,
         default: '',

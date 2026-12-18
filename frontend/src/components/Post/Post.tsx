@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Post as PostType } from '../../types/post';
+import { Post as PostType, PostPoll } from '../../types/post';
 import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
 import { formatTimeAgo } from '../../utils/dateUtils';
@@ -11,6 +11,7 @@ import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuthStore } from '../../stores/authStore';
 import { useFeedStore } from '../../stores/feedStore';
+import { toast } from '../../stores/toastStore';
 
 interface PostProps {
     post: PostType;
@@ -289,9 +290,21 @@ const Post: React.FC<PostProps> = ({
     const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+    // Poll voting state (Task 7.2)
+    const [pollState, setPollState] = useState<PostPoll | null>(post.poll || null);
+    const [isVotingPoll, setIsVotingPoll] = useState(false);
+
     const isPostOwner = Boolean(user?._id && post.user?._id === user._id);
     const isOriginalOwner = Boolean(user?._id && repostTarget.user?._id === user._id);
-    const postImages = post.images?.length ? post.images : (post.image ? [post.image] : []);
+    const mediaVideos = (post.media || []).filter((m) => m.type === 'video' && m.url);
+    const mediaImageUrls = (post.media || []).filter((m) => m.type === 'image' && m.url).map((m) => m.url);
+    const postImages = post.images?.length
+        ? post.images
+        : (mediaImageUrls.length ? mediaImageUrls : (post.image ? [post.image] : []));
+
+    useEffect(() => {
+        setPollState(post.poll || null);
+    }, [post.poll]);
 
     useEffect(() => {
         setDisplayContent(post.quoteText || post.content || '');
@@ -715,6 +728,114 @@ const Post: React.FC<PostProps> = ({
         }
     };
 
+    const handleVotePoll = async (optionIndex: number) => {
+        if (!pollState || isVotingPoll) return;
+        setIsVotingPoll(true);
+        try {
+            const res = await api.post(`/api/posts/${post._id}/vote`, { optionIndex });
+            if (res.data?.poll) {
+                setPollState(res.data.poll);
+                updatePostInFeed({ ...post, poll: res.data.poll });
+            }
+            toast.success('Đã ghi nhận bình chọn của bạn!');
+        } catch (err: any) {
+            const msg = err?.response?.data?.error || 'Không thể bình chọn. Vui lòng thử lại.';
+            toast.error(msg);
+        } finally {
+            setIsVotingPoll(false);
+        }
+    };
+
+    const formatPollRemaining = (expiresAt?: string | null): { text: string; expired: boolean } => {
+        if (!expiresAt) return { text: 'Đang mở', expired: false };
+        const diffMs = new Date(expiresAt).getTime() - Date.now();
+        if (diffMs <= 0) return { text: 'Đã kết thúc', expired: true };
+        const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
+        if (diffHours >= 24) {
+            const days = Math.ceil(diffHours / 24);
+            return { text: `Còn ${days} ngày`, expired: false };
+        }
+        if (diffHours >= 1) {
+            return { text: `Còn ${diffHours} giờ`, expired: false };
+        }
+        const mins = Math.max(1, Math.ceil(diffMs / (60 * 1000)));
+        return { text: `Còn ${mins} phút`, expired: false };
+    };
+
+    const renderPostPoll = () => {
+        if (!pollState || !Array.isArray(pollState.options) || pollState.options.length < 2) {
+            return null;
+        }
+
+        const { text: remainingText, expired } = formatPollRemaining(pollState.expiresAt);
+        const totalVotes = pollState.options.reduce((sum, opt) => sum + (opt.votes?.length || 0), 0);
+        const userVotedIndex = user?._id
+            ? pollState.options.findIndex((opt) =>
+                (opt.votes || []).some((v: any) => (typeof v === 'string' ? v : v?._id) === user._id)
+            )
+            : -1;
+        const showResults = userVotedIndex !== -1 || expired;
+
+        return (
+            <div className='post-poll-card' onClick={(e) => e.stopPropagation()}>
+                <div className='poll-options'>
+                    {pollState.options.map((opt, idx) => {
+                        const voteCount = opt.votes?.length || 0;
+                        const pct = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0;
+                        const isChosen = idx === userVotedIndex;
+                        return (
+                            <button
+                                key={`${post._id}-poll-${idx}`}
+                                type='button'
+                                className={`poll-option-btn ${showResults ? 'revealed' : ''} ${isChosen ? 'chosen' : ''}`}
+                                disabled={showResults || isVotingPoll}
+                                onClick={() => void handleVotePoll(idx)}
+                            >
+                                {showResults && (
+                                    <span
+                                        className='poll-fill-bar'
+                                        style={{ width: `${pct}%` }}
+                                    />
+                                )}
+                                <span className='poll-option-label'>
+                                    {isChosen && <i className='fa-solid fa-circle-check chosen-icon'></i>}
+                                    <span>{opt.text}</span>
+                                </span>
+                                {showResults && (
+                                    <span className='poll-option-pct'>{pct}%</span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className='poll-meta-row'>
+                    <span>{totalVotes} lượt bình chọn</span>
+                    <span>·</span>
+                    <span className={expired ? 'poll-expired' : ''}>{remainingText}</span>
+                </div>
+            </div>
+        );
+    };
+
+    const renderPostVideos = () => {
+        if (mediaVideos.length === 0) return null;
+        return (
+            <div className='post-videos-wrap'>
+                {mediaVideos.map((vid, idx) => (
+                    <video
+                        key={`${vid.url}-${idx}`}
+                        src={vid.url}
+                        controls
+                        playsInline
+                        preload='metadata'
+                        className='post-video-player'
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                ))}
+            </div>
+        );
+    };
+
     const renderEmbeddedOriginal = () => {
         if (!isPureRepost && !isQuotePost) return null;
 
@@ -896,6 +1017,8 @@ const Post: React.FC<PostProps> = ({
                     </p>
                 )}
                 {renderPostImages(postImages)}
+                {renderPostVideos()}
+                {renderPostPoll()}
                 {renderEmbeddedOriginal()}
             </div>
 

@@ -1,6 +1,6 @@
 const multer = require('multer');
 
-const { upload, chatUpload, allowedImageMimeTypes, allowedVideoMimeTypes, hasValidImageSignature } = require('./uploadMiddleware');
+const { upload, chatUpload, videoUpload, allowedImageMimeTypes, allowedVideoMimeTypes, hasValidImageSignature } = require('./uploadMiddleware');
 const { createHttpError } = require('../utils/errorHelpers');
 
 const uploadSingleImage = (req, res, next) => {
@@ -104,6 +104,40 @@ const validateChatAttachments = (req, res, next) => {
     next();
 };
 
+const uploadSingleVideo = (req, res, next) => {
+    videoUpload.single('video')(req, res, (error) => {
+        if (!error) {
+            return next();
+        }
+
+        if (error instanceof multer.MulterError) {
+            const msg = error.code === 'LIMIT_FILE_SIZE'
+                ? 'Video vượt quá giới hạn tối đa 25MB'
+                : error.message;
+            return next(createHttpError(msg, 400));
+        }
+
+        return next(createHttpError(error.message || 'Invalid video upload payload', 400));
+    });
+};
+
+const validateUploadedVideo = (req, res, next) => {
+    if (!req.file) {
+        return next(createHttpError('Vui lòng chọn tệp video để tải lên', 400));
+    }
+
+    const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+    if (req.file.size > MAX_VIDEO_BYTES) {
+        return next(createHttpError('Video vượt quá giới hạn tối đa 25MB', 400));
+    }
+
+    if (!allowedVideoMimeTypes.has(req.file.mimetype)) {
+        return next(createHttpError('Chỉ hỗ trợ định dạng video MP4, WebM, MOV hoặc OGG', 400));
+    }
+
+    next();
+};
+
 module.exports = {
     uploadSingleImage,
     uploadMultipleImages,
@@ -111,4 +145,6 @@ module.exports = {
     validateUploadedImages,
     uploadChatAttachments,
     validateChatAttachments,
+    uploadSingleVideo,
+    validateUploadedVideo,
 };

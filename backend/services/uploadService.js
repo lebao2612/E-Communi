@@ -149,7 +149,21 @@ const uploadChatFile = async ({ file }) => {
     }
 };
 
+const uploadPostVideo = async ({ file }) => {
+    const result = await uploadToCloudinary(file.buffer, 'e-community/posts/videos', {
+        resource_type: 'video',
+    });
+
+    return {
+        message: 'Video uploaded successfully',
+        videoUrl: result.secure_url,
+        publicId: result.public_id,
+        type: 'video',
+    };
+};
+
 module.exports = {
     uploadImage,
     uploadChatFile,
+    uploadPostVideo,
 };

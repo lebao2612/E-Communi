@@ -13,9 +13,9 @@
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | **Giai đoạn 5** | Dọn nợ Core Social & UX Polish (CRUD Post, Like Comment, Điều hướng, Xóa Mock Data) | 🔴 P0 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
 | **Giai đoạn 6** | Bản sắc Threads — Vòng lặp Lan truyền & Khám phá (Repost/Quote, Bookmark, #Hashtag, @Mention, Hot Feed) | 🟠 P1 | 4 | `4 / 4` (100%) | 🟢 Hoàn thành |
-| **Giai đoạn 7** | Đa phương tiện & Trải nghiệm Mobile-First (Video Post, Polls, Skeleton, Toast, Mobile Bottom Nav) | 🟡 P2 | 3 | `0 / 3` (0%) | ⬜ Chưa bắt đầu |
+| **Giai đoạn 7** | Đa phương tiện & Trải nghiệm Mobile-First (Video Post, Polls, Skeleton, Toast, Mobile Bottom Nav) | 🟡 P2 | 3 | `3 / 3` (100%) | 🟢 Hoàn thành |
 | **Giai đoạn 8** | An toàn Cộng đồng & Khả năng Mở rộng (Block/Mute/Report, Reply Controls, Redis Socket Adapter) | 🔵 P3 | 3 | `0 / 3` (0%) | ⬜ Chưa bắt đầu |
-| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`8 / 14` (57%)** | 🟡 Đang triển khai |
+| **TỔNG** | **14 Tasks Nâng Cấp Lên Chuẩn Sản Phẩm Thương Mại** | — | **14** | **`11 / 14` (79%)** | 🟡 Đang triển khai |
 
 ---
 
@@ -117,22 +117,22 @@
 
 > **Mục tiêu:** Nâng cấp cảm giác sử dụng mượt mà ngang tầm ứng dụng di động hiện đại.
 
-#### [ ] Task 7.1 — Đăng Video ngắn trong Bài viết (`Post`)
+#### [x] Task 7.1 — Đăng Video ngắn trong Bài viết (`Post`) ✅
 - **Ưu tiên:** P2 | **Effort:** Trung bình | **Impact:** Cao
-- **Backend:** Mở rộng `Post.js` thêm `media: [{ url, type: 'image' | 'video' }]` (tương thích ngược với `images: [String]`), tái sử dụng pipeline upload video `25MB` lên Cloudinary (`resource_type: 'video'`).
-- **Frontend:** Cho phép chọn video trong `CreatePostModal.tsx` và phát `<video controls playsInline preload="metadata">` ngay trên `Post.tsx`.
+- **Backend:** Mở rộng `Post.js` thêm `media: [{ url, type: 'image' | 'video' }]` (tương thích ngược 100% với `images: [String]`), thêm `POST /api/uploads/video` (`videoUpload` tối đa `25MB`, định dạng MP4/WebM/MOV/OGG lên Cloudinary `resource_type: 'video'`).
+- **Frontend:** Chọn & xem trước video trong `CreatePostModal.tsx`, phát `<video controls playsInline preload="metadata">` ngay trên `Post.tsx` và hỗ trợ hiển thị badge Video trên tab Ảnh/Media của `Profile.tsx`.
 
-#### [ ] Task 7.2 — Bình chọn (Polls) trong Bài viết
+#### [x] Task 7.2 — Bình chọn (Polls) trong Bài viết ✅
 - **Ưu tiên:** P2 | **Effort:** Trung bình | **Impact:** Cao
-- **Backend:** Thêm sub-schema `poll: { options: [{ text, votes: [ObjectId] }], expiresAt }` trong `Post.js` + API `POST /api/posts/:id/vote` (atomic, mỗi user chỉ bầu 1 lựa chọn).
-- **Frontend:** Giao diện thêm 2–4 lựa chọn Poll trong `CreatePostModal` + thanh phần trăm kết quả mượt mà sau khi bình chọn trên `Post.tsx`.
+- **Backend:** Thêm sub-schema `poll: { options: [{ text, votes: [ObjectId] }], expiresAt }` trong `Post.js` + API `POST /api/posts/:id/vote` (atomic `$addToSet` với điều kiện `'poll.options.votes': { $ne: userId }`, kiểm tra hết hạn `expiresAt`).
+- **Frontend:** Giao diện tạo 2–4 lựa chọn Poll + thời hạn (1/3/7 ngày) trong `CreatePostModal.tsx` + thẻ kết quả phần trăm mượt mà trên `Post.tsx`.
 
-#### [ ] Task 7.3 — Skeleton Loading, Hệ thống Toast & Mobile Bottom Navigation
+#### [x] Task 7.3 — Skeleton Loading, Hệ thống Toast & Mobile Bottom Navigation ✅
 - **Ưu tiên:** P2 | **Effort:** Thấp | **Impact:** Cao
 - **Frontend:**
-  - [ ] Tạo `ToastContainer` + `useToastStore` (thay toàn bộ `alert()` trong `CreatePostModal.tsx` và các trang khác).
-  - [ ] Tạo `PostSkeleton` shimmer cards thay cho chữ *"Đang tải bài viết..."*.
-  - [ ] Thêm thanh điều hướng đáy màn hình (Bottom Tab Bar: Home, Search, Create Post, Chat, Profile) cho màn hình di động (`max-width: 768px`).
+  - [x] Tạo `ToastContainer` + `useToastStore` (thay sạch `alert()` trong `CreatePostModal.tsx` và `scripts/profile.ts`).
+  - [x] Tạo `PostSkeleton` shimmer cards thay cho chữ *"Đang tải bài viết..."* trên `Home.tsx` và `HashtagPage.tsx`.
+  - [x] Thêm `MobileBottomNav` (Home, Search, Create Post `+`, Chat với badge chưa đọc, Profile) cho màn hình di động (`max-width: 768px`), tự ẩn trong phòng chat 1-1 `/message/:id`.
 
 ---
 

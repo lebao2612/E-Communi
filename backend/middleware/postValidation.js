@@ -101,7 +101,7 @@ const validateGetPostsByUserQuery = (req, res, next) => {
 };
 
 const validateCreatePostBody = (req, res, next) => {
-    const { content, images, privacy, repostOf, quoteText } = req.body;
+    const { content, images, media, poll, privacy, repostOf, quoteText } = req.body;
 
     if (content !== undefined && typeof content !== 'string') {
         return next(createHttpError('content must be a string', 400));
@@ -119,6 +119,71 @@ const validateCreatePostBody = (req, res, next) => {
         return next(createHttpError('images must be an array', 400));
     }
 
+    let normalizedMedia = [];
+    if (media !== undefined) {
+        if (!Array.isArray(media)) {
+            return next(createHttpError('media must be an array', 400));
+        }
+        if (media.length > 10) {
+            return next(createHttpError('Tối đa 10 tệp phương tiện cho mỗi bài viết', 400));
+        }
+        let videoCount = 0;
+        for (const item of media) {
+            if (
+                !item ||
+                typeof item.url !== 'string' ||
+                !item.url.trim() ||
+                !['image', 'video'].includes(item.type)
+            ) {
+                return next(createHttpError('Định dạng media không hợp lệ', 400));
+            }
+            if (item.type === 'video') {
+                videoCount += 1;
+            }
+            normalizedMedia.push({ url: item.url.trim(), type: item.type });
+        }
+        if (videoCount > 1) {
+            return next(createHttpError('Mỗi bài viết chỉ hỗ trợ tối đa 1 video', 400));
+        }
+    }
+
+    let normalizedPoll = null;
+    if (poll !== undefined && poll !== null) {
+        if (typeof poll !== 'object' || !Array.isArray(poll.options)) {
+            return next(createHttpError('Dữ liệu bình chọn không hợp lệ', 400));
+        }
+        const cleanedOptions = poll.options
+            .map((opt) => (typeof opt === 'string' ? opt.trim() : (typeof opt?.text === 'string' ? opt.text.trim() : '')))
+            .filter(Boolean);
+
+        if (cleanedOptions.length < 2 || cleanedOptions.length > 4) {
+            return next(createHttpError('Bình chọn cần từ 2 đến 4 lựa chọn', 400));
+        }
+        if (cleanedOptions.some((text) => text.length > 100)) {
+            return next(createHttpError('Mỗi lựa chọn bình chọn tối đa 100 ký tự', 400));
+        }
+
+        let expiresAt = null;
+        if (poll.expiresAt) {
+            const parsedDate = new Date(poll.expiresAt);
+            if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {
+                return next(createHttpError('Thời hạn bình chọn không hợp lệ', 400));
+            }
+            expiresAt = parsedDate;
+        } else {
+            const durationHours = Number(poll.durationHours ?? 24);
+            if (!Number.isFinite(durationHours) || durationHours < 1 || durationHours > 168) {
+                return next(createHttpError('Thời hạn bình chọn phải từ 1 giờ đến 7 ngày', 400));
+            }
+            expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
+        }
+
+        normalizedPoll = {
+            options: cleanedOptions.map((text) => ({ text, votes: [] })),
+            expiresAt,
+        };
+    }
+
     if (privacy !== undefined && !['public', 'followers'].includes(privacy)) {
         return next(createHttpError('privacy must be public or followers', 400));
     }
@@ -127,9 +192,27 @@ const validateCreatePostBody = (req, res, next) => {
         ...(req.validated || {}),
         content,
         images,
+        media: normalizedMedia,
+        poll: normalizedPoll,
         privacy,
         repostOf: repostOf || null,
         quoteText: quoteText || '',
+    };
+
+    next();
+};
+
+const validateVotePollBody = (req, res, next) => {
+    const { optionIndex } = req.body;
+    const parsedIndex = Number(optionIndex);
+
+    if (!Number.isInteger(parsedIndex) || parsedIndex < 0 || parsedIndex > 3) {
+        return next(createHttpError('Lựa chọn bình chọn không hợp lệ', 400));
+    }
+
+    req.validated = {
+        ...(req.validated || {}),
+        optionIndex: parsedIndex,
     };
 
     next();
@@ -221,4 +304,5 @@ module.exports = {
     validateUpdatePostBody,
     validatePostIdParam,
     validateHashtagQuery,
+    validateVotePollBody,
 };

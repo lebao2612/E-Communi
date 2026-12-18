@@ -57,7 +57,12 @@ const Profile = () => {
     const isOwnProfile = Boolean(userLogin?._id && userParam?._id && userLogin._id === userParam._id);
 
     const mediaPosts = useMemo(
-        () => userPosts.filter((p) => Array.isArray(p.images) && p.images.length > 0),
+        () =>
+            userPosts.filter(
+                (p) =>
+                    (Array.isArray(p.images) && p.images.length > 0) ||
+                    (Array.isArray(p.media) && p.media.length > 0)
+            ),
         [userPosts]
     );
 
@@ -394,20 +399,33 @@ const Profile = () => {
                                     </div>
                                 ) : (
                                     <div className='profileMediaGrid'>
-                                        {mediaPosts.map((post) => (
-                                            <div
-                                                key={post._id}
-                                                className='profileMediaTile'
-                                                onClick={() => navigate(`/post/${post._id}`)}
-                                            >
-                                                <img src={post.images![0]} alt='media' />
-                                                {post.images && post.images.length > 1 && (
-                                                    <span className='mediaCountBadge'>
-                                                        <i className='fa-regular fa-clone'></i> {post.images.length}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ))}
+                                        {mediaPosts.map((post) => {
+                                            const firstVideo = (post.media || []).find((m) => m.type === 'video');
+                                            const firstImg = post.images?.[0] || (post.media || []).find((m) => m.type === 'image')?.url;
+                                            return (
+                                                <div
+                                                    key={post._id}
+                                                    className='profileMediaTile'
+                                                    onClick={() => navigate(`/post/${post._id}`)}
+                                                >
+                                                    {firstImg ? (
+                                                        <img src={firstImg} alt='media' />
+                                                    ) : firstVideo ? (
+                                                        <video src={firstVideo.url} preload='metadata' muted />
+                                                    ) : null}
+                                                    {firstVideo && (
+                                                        <span className='mediaCountBadge videoBadge'>
+                                                            <i className='fa-solid fa-play'></i> Video
+                                                        </span>
+                                                    )}
+                                                    {!firstVideo && post.images && post.images.length > 1 && (
+                                                        <span className='mediaCountBadge'>
+                                                            <i className='fa-regular fa-clone'></i> {post.images.length}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 )
                             )}

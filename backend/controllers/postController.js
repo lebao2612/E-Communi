@@ -16,6 +16,8 @@ exports.upPost = asyncHandler(async (req, res) => {
         userId: req.userId,
         content: req.validated.content,
         images: req.validated.images,
+        media: req.validated.media,
+        poll: req.validated.poll,
         privacy: req.validated.privacy,
         repostOf: req.validated.repostOf,
         quoteText: req.validated.quoteText,
@@ -93,6 +95,15 @@ exports.updatePost = asyncHandler(async (req, res) => {
         userId: req.userId,
         content: req.validated.content,
         privacy: req.validated.privacy,
+    });
+    res.status(200).json(result);
+});
+
+exports.votePoll = asyncHandler(async (req, res) => {
+    const result = await postService.votePoll({
+        postId: req.validated.postId,
+        userId: req.userId,
+        optionIndex: req.validated.optionIndex,
     });
     res.status(200).json(result);
 });

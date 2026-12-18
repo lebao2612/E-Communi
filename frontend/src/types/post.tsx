@@ -2,11 +2,29 @@ import { User } from "./user";
 
 export type PostTypeKind = 'original' | 'repost' | 'quote';
 
+export interface PostMediaItem {
+    url: string;
+    type: 'image' | 'video';
+}
+
+export interface PollOption {
+    _id?: string;
+    text: string;
+    votes: string[];
+}
+
+export interface PostPoll {
+    options: PollOption[];
+    expiresAt?: string | null;
+}
+
 export interface Post {
     _id: string;
     user?: User;
     image?: string;
     images?: string[];
+    media?: PostMediaItem[];
+    poll?: PostPoll | null;
     privacy?: string;
     content?: string;
     postType?: PostTypeKind;
