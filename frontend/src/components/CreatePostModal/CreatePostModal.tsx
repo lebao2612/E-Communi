@@ -2,11 +2,61 @@ import React, { useState, useRef } from 'react';
 import api from '../../api/axios';
 import { CreatePostModalProps } from './types';
 import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
+import CustomSelect, { CustomSelectOption } from '../CustomSelect/CustomSelect';
+import {
+    useMentionAutocomplete,
+    MentionSuggestionsPopover,
+} from '../MentionAutocomplete/MentionAutocomplete';
 import { toast } from '../../stores/toastStore';
 import './createPostModal.scss';
 
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg']);
+
+const PRIVACY_OPTIONS: CustomSelectOption<'public' | 'followers'>[] = [
+    {
+        value: 'public',
+        label: 'Công khai',
+        description: 'Mọi người trên BChat đều thấy',
+        icon: 'fa-solid fa-earth-asia',
+    },
+    {
+        value: 'followers',
+        label: 'Người theo dõi',
+        description: 'Chỉ người theo dõi bạn mới thấy',
+        icon: 'fa-solid fa-user-group',
+    },
+];
+
+const REPLY_POLICY_OPTIONS: CustomSelectOption<'everyone' | 'followers' | 'nobody'>[] = [
+    {
+        value: 'everyone',
+        label: 'Mọi người',
+        shortLabel: 'Bình luận: Mọi người',
+        description: 'Bất kỳ ai cũng có thể trả lời',
+        icon: 'fa-regular fa-comment-dots',
+    },
+    {
+        value: 'followers',
+        label: 'Người theo dõi',
+        shortLabel: 'Bình luận: Người theo dõi',
+        description: 'Chỉ người theo dõi bạn được trả lời',
+        icon: 'fa-solid fa-user-check',
+    },
+    {
+        value: 'nobody',
+        label: 'Tắt bình luận',
+        shortLabel: 'Tắt bình luận',
+        description: 'Không ai có thể bình luận bài này',
+        icon: 'fa-solid fa-comment-slash',
+    },
+];
+
+const POLL_DURATION_OPTIONS: CustomSelectOption<number>[] = [
+    { value: 24, label: '1 ngày', shortLabel: 'Thời hạn: 1 ngày', icon: 'fa-regular fa-clock' },
+    { value: 72, label: '3 ngày', shortLabel: 'Thời hạn: 3 ngày', icon: 'fa-regular fa-clock' },
+    { value: 168, label: '7 ngày', shortLabel: 'Thời hạn: 7 ngày', icon: 'fa-regular fa-clock' },
+];
 
 const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user, onPostCreated }) => {
     const [content, setContent] = useState('');
@@ -20,13 +70,19 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
     const [pollOptions, setPollOptions] = useState<string[]>(['', '']);
     const [pollDurationHours, setPollDurationHours] = useState<number>(24);
 
-    const [privacy, setPrivacy] = useState('public');
+    const [privacy, setPrivacy] = useState<'public' | 'followers'>('public');
     const [replyPolicy, setReplyPolicy] = useState<'everyone' | 'followers' | 'nobody'>('everyone');
     const [isLoading, setIsLoading] = useState(false);
     const [uploadStatus, setUploadStatus] = useState<string>('');
     const fileInputRef = useRef<HTMLInputElement>(null);
     const videoInputRef = useRef<HTMLInputElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const mention = useMentionAutocomplete({
+        value: content,
+        onChange: setContent,
+        inputRef: textareaRef,
+    });
 
     if (!isOpen) return null;
 
@@ -201,36 +257,57 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                     <div>
                         <div className="username">{user?.fullname}</div>
                         <div className="post-policy-row">
-                            <select
-                                className="privacy-selector"
+                            <CustomSelect
                                 value={privacy}
-                                onChange={(e) => setPrivacy(e.target.value)}
+                                options={PRIVACY_OPTIONS}
+                                onChange={setPrivacy}
+                                menuTitle="Ai có thể xem bài viết?"
                                 title="Ai có thể xem bài viết"
-                            >
-                                <option value="public">Công khai</option>
-                                <option value="followers">Người theo dõi</option>
-                            </select>
-                            <select
-                                className="privacy-selector reply-policy-selector"
+                                placement="bottom-left"
+                            />
+                            <CustomSelect
                                 value={replyPolicy}
-                                onChange={(e) => setReplyPolicy(e.target.value as 'everyone' | 'followers' | 'nobody')}
+                                options={REPLY_POLICY_OPTIONS}
+                                onChange={setReplyPolicy}
+                                menuTitle="Ai có thể bình luận?"
                                 title="Ai có thể bình luận"
-                            >
-                                <option value="everyone">Bình luận: Mọi người</option>
-                                <option value="followers">Bình luận: Người theo dõi</option>
-                                <option value="nobody">Tắt bình luận</option>
-                            </select>
+                                placement="bottom-left"
+                            />
                         </div>
                     </div>
                 </div>
 
-                <textarea
-                    ref={textareaRef}
-                    className="post-input"
-                    placeholder={`Bạn đang nghĩ gì, ${user?.fullname}? (Hỗ trợ #hashtag và @mention)`}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                />
+                <div className="mentionInputAnchor">
+                    <textarea
+                        ref={textareaRef}
+                        className="post-input"
+                        placeholder={`Bạn đang nghĩ gì, ${user?.fullname}? (Hỗ trợ #hashtag và @mention)`}
+                        value={content}
+                        onChange={(e) => {
+                            setContent(e.target.value);
+                            mention.syncMentionFromCursor(e.target.value, e.target.selectionStart);
+                        }}
+                        onClick={(e) => mention.syncMentionFromCursor(content, e.currentTarget.selectionStart)}
+                        onKeyUp={(e) => {
+                            if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
+                            mention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                        }}
+                        onKeyDown={(e) => {
+                            mention.handleKeyDown(e);
+                        }}
+                        onBlur={() => setTimeout(mention.closeMention, 120)}
+                    />
+                    <MentionSuggestionsPopover
+                        isOpen={mention.isOpen}
+                        query={mention.query}
+                        suggestions={mention.suggestions}
+                        isLoading={mention.isLoading}
+                        highlightedIndex={mention.highlightedIndex}
+                        onHoverIndex={mention.setHighlightedIndex}
+                        onSelect={mention.selectMentionUser}
+                        placement="bottom"
+                    />
+                </div>
 
                 {imagePreviews.length > 0 && (
                     <div className="image-preview-container">
@@ -299,15 +376,14 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
                             ) : (
                                 <span className="poll-limit-note">Tối đa 4 lựa chọn</span>
                             )}
-                            <select
-                                className="poll-duration-select"
+                            <CustomSelect
                                 value={pollDurationHours}
-                                onChange={(e) => setPollDurationHours(Number(e.target.value))}
-                            >
-                                <option value={24}>Thời hạn: 1 ngày</option>
-                                <option value={72}>Thời hạn: 3 ngày</option>
-                                <option value={168}>Thời hạn: 7 ngày</option>
-                            </select>
+                                options={POLL_DURATION_OPTIONS}
+                                onChange={setPollDurationHours}
+                                menuTitle="Thời hạn bình chọn"
+                                placement="top-right"
+                                compact
+                            />
                         </div>
                     </div>
                 )}

@@ -106,12 +106,14 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       const isMessagePage = currentPath.startsWith('/message');
       const isActiveConversation = isMessagePage && selectedFriendId === conversationFriendId;
 
-      if (!isActiveConversation && message.user1 !== currentUserId) {
+      const isSystemMessage = message.messageType === 'system';
+
+      if (!isActiveConversation && !isSystemMessage && message.user1 !== currentUserId) {
         useMessageStore.getState().incrementUnreadCount(conversationFriendId);
       }
 
-      // Play notification sound only for messages from other users
-      if (message.user1 !== currentUserId) {
+      // Play notification sound only for regular messages from other users (missed calls play sound via new_notification)
+      if (!isSystemMessage && message.user1 !== currentUserId) {
         playNotificationSound(0.3);
       }
     });

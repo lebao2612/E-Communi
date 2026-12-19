@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./home.scss";
-import '@fortawesome/fontawesome-free/css/all.min.css';
 import images from "../../assets/images/index";
 import api from "../../api/axios";
 import { useHomeLogic } from '../../scripts/home';

@@ -5,6 +5,8 @@ import { useProfileLogic } from '../../scripts/profile';
 import Post from '../../components/Post/Post';
 import RichText from '../../components/RichText/RichText';
 import ReportModal from '../../components/ReportModal/ReportModal';
+import NotFoundState from '../../components/NotFoundState/NotFoundState';
+import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import api from '../../api/axios';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
@@ -32,9 +34,12 @@ interface UserReplyItem {
 const Profile = () => {
 
     const {
+        username,
         userLogin,
         userParam,
         userPosts,
+        isLoadingProfile,
+        profileError,
         handleButtonMessage,
         handleAvatarUpload,
         handleCoverUpload,
@@ -265,7 +270,25 @@ const Profile = () => {
 
     return (
         <div className='profilePage'>
-            {userParam && (
+            {isLoadingProfile && (
+                <div style={{ width: 'min(920px, 92vw)', margin: '24px auto' }}>
+                    <PostSkeleton count={2} />
+                </div>
+            )}
+
+            {!isLoadingProfile && (profileError || !userParam) && (
+                <NotFoundState
+                    type='user'
+                    targetLabel={username ? `@${username}` : undefined}
+                    description={
+                        profileError === 'error'
+                            ? 'Không thể tải trang cá nhân lúc này. Vui lòng thử lại sau.'
+                            : undefined
+                    }
+                />
+            )}
+
+            {!isLoadingProfile && userParam && (
                 <div>
                     <div className='media-container'>
                         <div className='coverBannerWrap'>

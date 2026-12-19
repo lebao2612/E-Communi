@@ -52,6 +52,9 @@ router.post('/unfollow/:id', authMiddleware, validateUserIdParam, userController
 router.get('/followers/:id', validateUserIdParam, userController.getFollowers);
 router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 
+// Mention autocomplete suggestions (must be declared before /:username)
+router.get('/mentions/suggest', authMiddleware, userController.suggestMentions);
+
 // Safety system: Block & Mute (Task 8.1)
 router.get('/safety/lists', authMiddleware, userController.getSafetyLists);
 router.post('/block/:id', authMiddleware, validateUserIdParam, userController.blockUser);

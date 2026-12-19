@@ -5,9 +5,11 @@ import Header from './components/Header/Header';
 import ToastContainer from './components/Toast/ToastContainer';
 import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
 import GlobalCallOverlay from './components/GlobalCallOverlay/GlobalCallOverlay';
+import NotFoundState from './components/NotFoundState/NotFoundState';
 import { WebRTCProvider } from './contexts/WebRTCContext';
 import "./styles/global.scss";
 import "@fontsource/montserrat/index.css";
+import "@fortawesome/fontawesome-free/css/all.min.css";
 
 // Route-level code splitting (Task 4.1)
 const Home = lazy(() => import("./pages/HomePage/Home"));
@@ -123,6 +125,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ChangeProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <ProtectedRoute>
+                <NotFoundState type="page" />
               </ProtectedRoute>
             }
           />

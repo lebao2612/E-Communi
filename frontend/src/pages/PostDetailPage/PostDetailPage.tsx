@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import { Post as PostType } from '../../types/post';
 import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
+import NotFoundState from '../../components/NotFoundState/NotFoundState';
 import { useAuth } from '../../contexts/AuthContext';
 import './PostDetailPage.scss';
 
@@ -72,14 +73,12 @@ const PostDetailPage: React.FC = () => {
             <div className="postDetailContainer">
                 {isLoading && <PostSkeleton count={1} />}
 
-                {error && (
-                    <div className="postErrorState">
-                        <i className="fa-solid fa-circle-exclamation"></i>
-                        <p>{error}</p>
-                        <button type="button" className="homeBtn" onClick={() => navigate('/')}>
-                            Trở về Trang chủ
-                        </button>
-                    </div>
+                {!isLoading && error && (
+                    <NotFoundState
+                        type="post"
+                        description={error}
+                        compact
+                    />
                 )}
 
                 {!isLoading && !error && post && (

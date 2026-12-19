@@ -5,6 +5,11 @@ import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
 import { formatTimeAgo } from '../../utils/dateUtils';
 import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
+import CustomSelect, { CustomSelectOption } from '../CustomSelect/CustomSelect';
+import {
+    useMentionAutocomplete,
+    MentionSuggestionsPopover,
+} from '../MentionAutocomplete/MentionAutocomplete';
 import RichText from '../RichText/RichText';
 import ReportModal from '../ReportModal/ReportModal';
 import './Post.scss';
@@ -25,6 +30,45 @@ interface PostProps {
 }
 
 const MAX_REPLY_DEPTH = 3;
+
+const POST_PRIVACY_OPTIONS: CustomSelectOption<'public' | 'followers'>[] = [
+    {
+        value: 'public',
+        label: 'Công khai',
+        description: 'Mọi người trên BChat đều thấy',
+        icon: 'fa-solid fa-earth-asia',
+    },
+    {
+        value: 'followers',
+        label: 'Người theo dõi',
+        description: 'Chỉ người theo dõi bạn mới thấy',
+        icon: 'fa-solid fa-user-group',
+    },
+];
+
+const POST_REPLY_OPTIONS: CustomSelectOption<ReplyPolicy>[] = [
+    {
+        value: 'everyone',
+        label: 'Mọi người',
+        shortLabel: 'Bình luận: Mọi người',
+        description: 'Bất kỳ ai cũng có thể trả lời',
+        icon: 'fa-regular fa-comment-dots',
+    },
+    {
+        value: 'followers',
+        label: 'Người theo dõi',
+        shortLabel: 'Bình luận: Người theo dõi',
+        description: 'Chỉ người theo dõi bạn được trả lời',
+        icon: 'fa-solid fa-user-check',
+    },
+    {
+        value: 'nobody',
+        label: 'Tắt bình luận',
+        shortLabel: 'Tắt bình luận',
+        description: 'Không ai có thể bình luận bài này',
+        icon: 'fa-solid fa-comment-slash',
+    },
+];
 
 interface CommentThreadProps {
     comments: Comment[];
@@ -297,6 +341,22 @@ const Post: React.FC<PostProps> = ({
     const [commentInput, setCommentInput] = useState('');
     const commentInputRef = useRef<HTMLInputElement>(null);
     const [isLoadingComments, setIsLoadingComments] = useState(false);
+
+    const commentMention = useMentionAutocomplete({
+        value: commentInput,
+        onChange: setCommentInput,
+        inputRef: commentInputRef,
+    });
+    const editMention = useMentionAutocomplete({
+        value: editContent,
+        onChange: setEditContent,
+        inputRef: editTextareaRef,
+    });
+    const quoteMention = useMentionAutocomplete({
+        value: quoteInput,
+        onChange: setQuoteInput,
+        inputRef: quoteTextareaRef,
+    });
 
     useEffect(() => {
         if (!defaultShowComments) return;
@@ -1257,17 +1317,39 @@ const Post: React.FC<PostProps> = ({
             {canComment ? (
                 <div className='writeComment'>
                     <img src={currentUserAvatar} alt='avatar' className='avaUser' />
-                    <input
-                        ref={commentInputRef}
-                        type='text'
-                        placeholder='Write your comment...'
-                        className='inputComment'
-                        value={commentInput}
-                        onChange={e => setCommentInput(e.target.value)}
-                        onKeyDown={e => {
-                            if (e.key === 'Enter') handleCommentSubmit();
-                        }}
-                    />
+                    <div className='mentionInputAnchor'>
+                        <input
+                            ref={commentInputRef}
+                            type='text'
+                            placeholder='Write your comment...'
+                            className='inputComment'
+                            value={commentInput}
+                            onChange={e => {
+                                setCommentInput(e.target.value);
+                                commentMention.syncMentionFromCursor(e.target.value, e.target.selectionStart);
+                            }}
+                            onClick={e => commentMention.syncMentionFromCursor(commentInput, e.currentTarget.selectionStart)}
+                            onKeyUp={e => {
+                                if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
+                                commentMention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                            }}
+                            onKeyDown={e => {
+                                if (commentMention.handleKeyDown(e)) return;
+                                if (e.key === 'Enter') handleCommentSubmit();
+                            }}
+                            onBlur={() => setTimeout(commentMention.closeMention, 120)}
+                        />
+                        <MentionSuggestionsPopover
+                            isOpen={commentMention.isOpen}
+                            query={commentMention.query}
+                            suggestions={commentMention.suggestions}
+                            isLoading={commentMention.isLoading}
+                            highlightedIndex={commentMention.highlightedIndex}
+                            onHoverIndex={commentMention.setHighlightedIndex}
+                            onSelect={commentMention.selectMentionUser}
+                            placement='top'
+                        />
+                    </div>
                     <EmojiPickerButton
                         placement='top-right'
                         ariaLabel='Chèn emoji vào bình luận'
@@ -1364,14 +1446,38 @@ const Post: React.FC<PostProps> = ({
                             <button type='button' onClick={() => setIsEditModalOpen(false)}>×</button>
                         </div>
                         <div className='postActionModalBody'>
-                            <textarea
-                                ref={editTextareaRef}
-                                className='editPostTextarea'
-                                rows={4}
-                                value={editContent}
-                                onChange={(e) => setEditContent(e.target.value)}
-                                placeholder='Nội dung bài viết...'
-                            />
+                            <div className='mentionInputAnchor'>
+                                <textarea
+                                    ref={editTextareaRef}
+                                    className='editPostTextarea'
+                                    rows={4}
+                                    value={editContent}
+                                    onChange={(e) => {
+                                        setEditContent(e.target.value);
+                                        editMention.syncMentionFromCursor(e.target.value, e.target.selectionStart);
+                                    }}
+                                    onClick={(e) => editMention.syncMentionFromCursor(editContent, e.currentTarget.selectionStart)}
+                                    onKeyUp={(e) => {
+                                        if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
+                                        editMention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        editMention.handleKeyDown(e);
+                                    }}
+                                    onBlur={() => setTimeout(editMention.closeMention, 120)}
+                                    placeholder='Nội dung bài viết...'
+                                />
+                                <MentionSuggestionsPopover
+                                    isOpen={editMention.isOpen}
+                                    query={editMention.query}
+                                    suggestions={editMention.suggestions}
+                                    isLoading={editMention.isLoading}
+                                    highlightedIndex={editMention.highlightedIndex}
+                                    onHoverIndex={editMention.setHighlightedIndex}
+                                    onSelect={editMention.selectMentionUser}
+                                    placement='bottom'
+                                />
+                            </div>
                             <div className='editPostToolbar'>
                                 <EmojiPickerButton
                                     placement='top-left'
@@ -1381,23 +1487,22 @@ const Post: React.FC<PostProps> = ({
                                     }
                                 />
                                 <div className='editPolicySelectors'>
-                                    <select
-                                        className='editPrivacySelect'
-                                        value={editPrivacy}
-                                        onChange={(e) => setEditPrivacy(e.target.value)}
-                                    >
-                                        <option value='public'>Công khai</option>
-                                        <option value='followers'>Chỉ người theo dõi</option>
-                                    </select>
-                                    <select
-                                        className='editPrivacySelect'
+                                    <CustomSelect
+                                        value={(editPrivacy === 'followers' ? 'followers' : 'public') as 'public' | 'followers'}
+                                        options={POST_PRIVACY_OPTIONS}
+                                        onChange={(val) => setEditPrivacy(val)}
+                                        menuTitle='Ai có thể xem bài viết?'
+                                        placement='top-right'
+                                        compact
+                                    />
+                                    <CustomSelect
                                         value={editReplyPolicy}
-                                        onChange={(e) => setEditReplyPolicy(e.target.value as ReplyPolicy)}
-                                    >
-                                        <option value='everyone'>Bình luận: Mọi người</option>
-                                        <option value='followers'>Bình luận: Người theo dõi</option>
-                                        <option value='nobody'>Tắt bình luận</option>
-                                    </select>
+                                        options={POST_REPLY_OPTIONS}
+                                        onChange={setEditReplyPolicy}
+                                        menuTitle='Ai có thể bình luận?'
+                                        placement='top-right'
+                                        compact
+                                    />
                                 </div>
                             </div>
                             {editError && <p className='editPostError'>{editError}</p>}
@@ -1431,15 +1536,39 @@ const Post: React.FC<PostProps> = ({
                             <button type='button' onClick={() => setIsQuoteModalOpen(false)}>×</button>
                         </div>
                         <div className='postActionModalBody'>
-                            <textarea
-                                ref={quoteTextareaRef}
-                                className='editPostTextarea'
-                                rows={3}
-                                value={quoteInput}
-                                onChange={(e) => setQuoteInput(e.target.value)}
-                                placeholder='Viết suy nghĩ của bạn... (Hỗ trợ #hashtag và @mention)'
-                                autoFocus
-                            />
+                            <div className='mentionInputAnchor'>
+                                <textarea
+                                    ref={quoteTextareaRef}
+                                    className='editPostTextarea'
+                                    rows={3}
+                                    value={quoteInput}
+                                    onChange={(e) => {
+                                        setQuoteInput(e.target.value);
+                                        quoteMention.syncMentionFromCursor(e.target.value, e.target.selectionStart);
+                                    }}
+                                    onClick={(e) => quoteMention.syncMentionFromCursor(quoteInput, e.currentTarget.selectionStart)}
+                                    onKeyUp={(e) => {
+                                        if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
+                                        quoteMention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                                    }}
+                                    onKeyDown={(e) => {
+                                        quoteMention.handleKeyDown(e);
+                                    }}
+                                    onBlur={() => setTimeout(quoteMention.closeMention, 120)}
+                                    placeholder='Viết suy nghĩ của bạn... (Hỗ trợ #hashtag và @mention)'
+                                    autoFocus
+                                />
+                                <MentionSuggestionsPopover
+                                    isOpen={quoteMention.isOpen}
+                                    query={quoteMention.query}
+                                    suggestions={quoteMention.suggestions}
+                                    isLoading={quoteMention.isLoading}
+                                    highlightedIndex={quoteMention.highlightedIndex}
+                                    onHoverIndex={quoteMention.setHighlightedIndex}
+                                    onSelect={quoteMention.selectMentionUser}
+                                    placement='bottom'
+                                />
+                            </div>
                             <div className='editPostToolbar'>
                                 <EmojiPickerButton
                                     placement='top-left'
@@ -1448,14 +1577,14 @@ const Post: React.FC<PostProps> = ({
                                         insertEmojiAtCursor(quoteTextareaRef.current, quoteInput, emoji, setQuoteInput)
                                     }
                                 />
-                                <select
-                                    className='editPrivacySelect'
+                                <CustomSelect
                                     value={quotePrivacy}
-                                    onChange={(e) => setQuotePrivacy(e.target.value as 'public' | 'followers')}
-                                >
-                                    <option value='public'>Công khai</option>
-                                    <option value='followers'>Chỉ người theo dõi</option>
-                                </select>
+                                    options={POST_PRIVACY_OPTIONS}
+                                    onChange={setQuotePrivacy}
+                                    menuTitle='Ai có thể xem bài viết?'
+                                    placement='bottom-right'
+                                    compact
+                                />
                             </div>
                             <div className='quotePreviewBox'>
                                 <div className='quotePreviewAuthor'>

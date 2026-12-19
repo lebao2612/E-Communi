@@ -70,10 +70,14 @@ graph TD
    * **Hạn chế**: Nếu mở rộng cuộc gọi nhóm trên 3-4 người, băng thông của từng client sẽ bị quá tải (mỗi client phải gửi video cho N-1 người còn lại).
    * **Giải pháp Senior**: Cần tích hợp Media Server dạng SFU (Selective Forwarding Unit) như **Mediasoup**, **Janus**, hoặc **LiveKit** nếu muốn làm cuộc gọi nhóm.
 
-2. ~~**Chưa Có Xử Lý Timeout Cuộc Gọi (Missed Call / Cuộc gọi nhỡ)**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.3):**
-   * Server `realtimeService.js` duy trì `pendingCalls` Map với timer **40 giây** đồng bộ với client fallback timer.
-   * Khi hết 40s không phản hồi: phát `call_missed` cho cả 2 phía, tạo `Notification` (`type: 'missed_call'`) + push realtime `new_notification`, đồng thời lưu tin nhắn hệ thống (`messageType: 'system'`) vào lịch sử chat.
-   * Giao diện Header hiển thị thông báo cuộc gọi nhỡ (bấm vào mở thẳng khung chat với người gọi).
+2. ~~**Chưa Có Xử Lý Timeout & Lưu Lịch Sử Cuộc Gọi (Call History / Missed Call)**~~ ✅ **ĐÃ HOÀN THIỆN:**
+   * Server `realtimeService.js` duy trì cả `pendingCalls` Map (timer **40 giây** đồng bộ với client) và `activeCalls` Map (ghi nhận `startedAt` để tính thời lượng chính xác).
+   * Tự động lưu tin nhắn hệ thống (`messageType: 'system'`) vào MongoDB `Message` và phát realtime `receiveMessage` cho cả 2 phía ở **đầy đủ 4 kịch bản**:
+     * **Kết thúc sau khi đã nghe máy** (`end_call` hoặc `disconnect` giữa chừng): `📞 Cuộc gọi thoại đã kết thúc • X phút Y giây` / `📹 Cuộc gọi video đã kết thúc • ...`
+     * **Người nhận từ chối** (`reject_call`): `📞 Cuộc gọi thoại bị từ chối` / `📹 Cuộc gọi video bị từ chối`
+     * **Người gọi hủy trước khi bắt máy** (`end_call` / `disconnect` lúc đang đổ chuông): `📞 Cuộc gọi thoại đã bị hủy` + tạo thông báo `missed_call`
+     * **Quá 40 giây không trả lời**: `📞 Cuộc gọi thoại nhỡ` / `📹 Cuộc gọi video nhỡ` + tạo thông báo `missed_call`
+   * Giao diện khung chat hiển thị bong bóng lịch sử cuộc gọi kèm giờ gọi (`HH:mm`), và giao diện Header hiển thị thông báo cuộc gọi nhỡ (bấm vào mở thẳng khung chat với người gọi).
 
 3. ~~**Chưa Có Tính Năng Chia Sẻ Màn Hình (Screen Sharing)**~~ ✅ **ĐÃ HOÀN THIỆN (Task 3.4):**
    * Sử dụng `navigator.mediaDevices.getDisplayMedia()` + `RTCRtpSender.replaceTrack()` chuyển đổi mượt giữa Camera và Màn hình **không ngắt kết nối P2P**.

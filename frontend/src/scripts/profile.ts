@@ -17,16 +17,46 @@ export const useProfileLogic = () => {
 
     const [userParam, setUserParam] = useState<User>();
     const [userPosts, setUserPosts] = useState<Post[]>([]);
+    const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
+    const [profileError, setProfileError] = useState<'not_found' | 'error' | null>(null);
 
     useEffect(() => {
         if (!username) return;
+        let cancelled = false;
+
+        setIsLoadingProfile(true);
+        setProfileError(null);
+        setUserParam(undefined);
+        setUserPosts([]);
+
         api.get(`/api/users/${username}`)
             .then(response => {
-                setUserParam(response.data)
+                if (cancelled) return;
+                if (response.data && response.data._id) {
+                    setUserParam(response.data);
+                } else {
+                    setProfileError('not_found');
+                }
             })
             .catch(error => {
+                if (cancelled) return;
                 console.error("Error: ", error);
+                const status = error?.response?.status;
+                if (status === 404 || status === 400) {
+                    setProfileError('not_found');
+                } else {
+                    setProfileError('error');
+                }
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setIsLoadingProfile(false);
+                }
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [username]);
 
 
@@ -175,9 +205,12 @@ export const useProfileLogic = () => {
     }
 
     return {
+        username,
         userLogin,
         userParam,
         userPosts,
+        isLoadingProfile,
+        profileError,
         love,
         handleClickLove,
         handleButtonMessage,

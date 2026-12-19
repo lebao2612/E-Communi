@@ -29,7 +29,8 @@
     .emoji-popover {
         position: absolute;
         z-index: 3000;
-        width: 300px;
+        width: 304px;
+        height: 316px;
         background: $bg-card;
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 14px;
@@ -127,11 +128,16 @@
                 font-size: 1rem;
                 cursor: pointer;
                 opacity: 0.6;
+                outline: none;
                 transition: all 0.15s ease;
 
                 &:hover {
                     opacity: 0.95;
                     background: rgba(255, 255, 255, 0.06);
+                }
+
+                &:focus-visible {
+                    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.6);
                 }
 
                 &.active {
@@ -143,10 +149,13 @@
         }
 
         .emoji-grid {
+            flex: 1;
+            min-height: 0;
             display: grid;
             grid-template-columns: repeat(7, 1fr);
+            grid-auto-rows: 36px;
+            align-content: start;
             gap: 4px;
-            max-height: 205px;
             overflow-y: auto;
             padding-right: 2px;
 

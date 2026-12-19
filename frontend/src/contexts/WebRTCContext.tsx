@@ -574,6 +574,7 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
         socket.emit('accept_call', {
             callerId: callerEnv.callerId,
+            type: callerEnv.type,
         });
     }, [callerEnv, socket, getMedia, setCallAccepted]);
 

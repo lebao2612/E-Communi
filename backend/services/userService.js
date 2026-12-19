@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
@@ -296,6 +297,78 @@ const getSafetyLists = async (currentUserId) => {
     };
 };
 
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const suggestMentions = async ({ currentUserId, q = '', limit = 8 }) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 8, 1), 15);
+    const cleaned = String(q || '').trim().replace(/^@+/, '').slice(0, 40);
+
+    let excludeIds = [];
+    let followingSet = new Set();
+
+    if (currentUserId && mongoose.Types.ObjectId.isValid(currentUserId)) {
+        const viewer = await User.findById(currentUserId)
+            .select('blockedUsers blockedBy following')
+            .lean();
+        if (viewer) {
+            excludeIds = [
+                ...(viewer.blockedUsers || []),
+                ...(viewer.blockedBy || []),
+            ];
+            followingSet = new Set((viewer.following || []).map((id) => String(id)));
+        }
+    }
+
+    const filter = {};
+    if (excludeIds.length > 0) {
+        filter._id = { $nin: excludeIds };
+    }
+
+    if (cleaned) {
+        const regex = new RegExp(escapeRegex(cleaned), 'i');
+        filter.$or = [{ username: regex }, { fullname: regex }];
+    }
+
+    // Fetch a slightly wider pool so we can rank prefix + following matches cleanly
+    const candidates = await User.find(filter)
+        .select('_id username fullname avatar')
+        .limit(safeLimit * 4)
+        .lean();
+
+    const lowerQ = cleaned.toLowerCase();
+    const ranked = candidates
+        .map((u) => {
+            const uname = String(u.username || '').toLowerCase();
+            const fname = String(u.fullname || '').toLowerCase();
+            const isFollowing = followingSet.has(String(u._id));
+            const isSelf = currentUserId && String(u._id) === String(currentUserId);
+
+            let score = 0;
+            if (isFollowing) score += 20;
+            if (isSelf) score -= 5;
+            if (lowerQ) {
+                if (uname === lowerQ) score += 100;
+                else if (uname.startsWith(lowerQ)) score += 60;
+                else if (fname.startsWith(lowerQ)) score += 40;
+                else if (uname.includes(lowerQ)) score += 25;
+                else if (fname.includes(lowerQ)) score += 15;
+            }
+            return {
+                _id: u._id,
+                username: u.username,
+                fullname: u.fullname,
+                avatar: u.avatar,
+                isFollowing,
+                _score: score,
+            };
+        })
+        .sort((a, b) => b._score - a._score || String(a.username).localeCompare(String(b.username)))
+        .slice(0, safeLimit)
+        .map(({ _score, ...user }) => user);
+
+    return { users: ranked };
+};
+
 module.exports = {
     getAllUsers,
     getUserByUsername,
@@ -311,4 +384,5 @@ module.exports = {
     muteUser,
     unmuteUser,
     getSafetyLists,
+    suggestMentions,
 };

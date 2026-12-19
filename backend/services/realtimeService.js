@@ -13,6 +13,39 @@ let ioInstance = null;
 let realtimeAdapterMode = 'memory';
 let closeAdapterFn = async () => {};
 
+const formatCallDuration = (durationMs) => {
+    const totalSeconds = Math.max(1, Math.round(Math.max(0, Number(durationMs) || 0) / 1000));
+    if (totalSeconds < 60) {
+        return `${totalSeconds} giây`;
+    }
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    if (hours > 0) {
+        return minutes > 0 ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+    }
+    return seconds > 0 ? `${minutes} phút ${seconds} giây` : `${minutes} phút`;
+};
+
+const buildCallHistoryLabel = ({ type, outcome, durationMs = 0 }) => {
+    const isVideo = type === 'video';
+    const icon = isVideo ? '📹' : '📞';
+    const callName = isVideo ? 'Cuộc gọi video' : 'Cuộc gọi thoại';
+
+    switch (outcome) {
+        case 'completed':
+            return `${icon} ${callName} đã kết thúc • ${formatCallDuration(durationMs)}`;
+        case 'rejected':
+            return `${icon} ${callName} bị từ chối`;
+        case 'cancelled':
+            return `${icon} ${callName} đã bị hủy`;
+        case 'missed':
+        default:
+            return `${icon} ${callName} nhỡ`;
+    }
+};
+
 const isValidObjectId = (value) => {
     if (typeof value !== 'string') return false;
     return mongoose.Types.ObjectId.isValid(value);
@@ -64,6 +97,20 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     // Pending ringing calls tracking: `${callerId}_${receiverId}` -> { timeoutId, callerId, receiverId, type }
     const pendingCalls = new Map();
 
+    // Active connected calls tracking: canonical sorted `${idA}_${idB}` -> { callerId, receiverId, type, startedAt }
+    const activeCalls = new Map();
+
+    const getActiveCallKey = (userA, userB) => [String(userA), String(userB)].sort().join('_');
+
+    const takeActiveCall = (userA, userB) => {
+        const key = getActiveCallKey(userA, userB);
+        const existing = activeCalls.get(key);
+        if (existing) {
+            activeCalls.delete(key);
+        }
+        return existing || null;
+    };
+
     const clearPendingCall = (callerId, receiverId) => {
         const key = `${callerId}_${receiverId}`;
         const existing = pendingCalls.get(key);
@@ -71,7 +118,34 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             clearTimeout(existing.timeoutId);
             pendingCalls.delete(key);
         }
-        return existing;
+        return existing || null;
+    };
+
+    const persistCallSystemMessage = async ({ callerId, receiverId, type, outcome, durationMs = 0, notifyMissed = false }) => {
+        try {
+            if (notifyMissed) {
+                const notification = new Notification({
+                    recipient: receiverId,
+                    sender: callerId,
+                    type: 'missed_call',
+                });
+                await notification.save();
+                await notification.populate('sender', 'username fullname avatar');
+                io.to(receiverId).emit('new_notification', notification);
+            }
+
+            const content = buildCallHistoryLabel({ type, outcome, durationMs });
+            const systemMsg = await Message.create({
+                user1: callerId,
+                user2: receiverId,
+                content,
+                messageType: 'system',
+            });
+            io.to(callerId).emit('receiveMessage', systemMsg);
+            io.to(receiverId).emit('receiveMessage', systemMsg);
+        } catch (err) {
+            console.error(`⚠️ Failed to persist call history (${outcome}):`, err.message);
+        }
     };
 
     const handleMissedCallTimeout = async ({ callerId, receiverId, type }) => {
@@ -91,30 +165,13 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             reason: 'timeout',
         });
 
-        try {
-            // 1. Create missed_call Notification for receiver
-            const notification = new Notification({
-                recipient: receiverId,
-                sender: callerId,
-                type: 'missed_call',
-            });
-            await notification.save();
-            await notification.populate('sender', 'username fullname avatar');
-            io.to(receiverId).emit('new_notification', notification);
-
-            // 2. Save a system message in chat history and push to both users
-            const label = type === 'video' ? '📹 Cuộc gọi video nhỡ' : '📞 Cuộc gọi thoại nhỡ';
-            const systemMsg = await Message.create({
-                user1: callerId,
-                user2: receiverId,
-                content: label,
-                messageType: 'system',
-            });
-            io.to(callerId).emit('receiveMessage', systemMsg);
-            io.to(receiverId).emit('receiveMessage', systemMsg);
-        } catch (err) {
-            console.error('⚠️ Failed to persist missed call notification/message:', err.message);
-        }
+        await persistCallSystemMessage({
+            callerId,
+            receiverId,
+            type,
+            outcome: 'missed',
+            notifyMissed: true,
+        });
 
         console.log(`⏱️ Call timed out (40s) from ${callerId} to ${receiverId}`);
     };
@@ -279,12 +336,22 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                 return;
             }
 
-            clearPendingCall(callerId, socket.userId);
+            const pending = clearPendingCall(callerId, socket.userId);
+            const callType = pending?.type || (VALID_CALL_TYPES.has(data?.type) ? data.type : 'audio');
+
+            // Ghi nhận thời điểm cuộc gọi bắt đầu kết nối để tính thời lượng khi kết thúc
+            activeCalls.set(getActiveCallKey(callerId, socket.userId), {
+                callerId,
+                receiverId: socket.userId,
+                type: callType,
+                startedAt: Date.now(),
+            });
 
             const payload = {
                 ...data,
                 callerId,
                 receiverId: socket.userId,
+                type: callType,
             };
 
             io.to(callerId).emit('call_accepted', payload);
@@ -298,7 +365,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                 return;
             }
 
-            clearPendingCall(callerId, socket.userId);
+            const pending = clearPendingCall(callerId, socket.userId);
 
             const payload = {
                 ...data,
@@ -308,6 +375,15 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
 
             io.to(callerId).emit('call_rejected', payload);
             console.log(`❌ Call rejected from ${payload.receiverId} by ${callerId}`);
+
+            if (pending) {
+                void persistCallSystemMessage({
+                    callerId: pending.callerId,
+                    receiverId: pending.receiverId,
+                    type: pending.type,
+                    outcome: 'rejected',
+                });
+            }
         });
 
         socket.on('end_call', (data) => {
@@ -317,11 +393,39 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                 return;
             }
 
-            clearPendingCall(socket.userId, toUserId);
-            clearPendingCall(toUserId, socket.userId);
+            const activeCall = takeActiveCall(socket.userId, toUserId);
+            const pendingByMe = clearPendingCall(socket.userId, toUserId);
+            const pendingByOther = clearPendingCall(toUserId, socket.userId);
 
             io.to(toUserId).emit('call_ended', { by: socket.userId });
             console.log(`🛑 Call ended for ${toUserId}`);
+
+            if (activeCall) {
+                const durationMs = Date.now() - activeCall.startedAt;
+                void persistCallSystemMessage({
+                    callerId: activeCall.callerId,
+                    receiverId: activeCall.receiverId,
+                    type: activeCall.type,
+                    outcome: 'completed',
+                    durationMs,
+                });
+            } else if (pendingByMe) {
+                // Người gọi bấm hủy trước khi đối phương kịp bắt máy
+                void persistCallSystemMessage({
+                    callerId: pendingByMe.callerId,
+                    receiverId: pendingByMe.receiverId,
+                    type: pendingByMe.type,
+                    outcome: 'cancelled',
+                    notifyMissed: true,
+                });
+            } else if (pendingByOther) {
+                void persistCallSystemMessage({
+                    callerId: pendingByOther.callerId,
+                    receiverId: pendingByOther.receiverId,
+                    type: pendingByOther.type,
+                    outcome: 'rejected',
+                });
+            }
         });
 
         // Screen Sharing signaling (Task 3.4)
@@ -348,12 +452,37 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                 socket.typingTargets.clear();
             }
 
-            // Cancel any ringing calls initiated by this disconnected user
+            // Cancel any ringing calls initiated by this disconnected user & persist history
             for (const [key, callInfo] of pendingCalls.entries()) {
                 if (callInfo.callerId === socket.userId) {
                     clearTimeout(callInfo.timeoutId);
                     pendingCalls.delete(key);
                     io.to(callInfo.receiverId).emit('call_ended', { by: socket.userId });
+                    void persistCallSystemMessage({
+                        callerId: callInfo.callerId,
+                        receiverId: callInfo.receiverId,
+                        type: callInfo.type,
+                        outcome: 'cancelled',
+                        notifyMissed: true,
+                    });
+                }
+            }
+
+            // End any active connected calls involving this disconnected user & persist duration
+            for (const [key, activeCall] of activeCalls.entries()) {
+                if (activeCall.callerId === socket.userId || activeCall.receiverId === socket.userId) {
+                    activeCalls.delete(key);
+                    const partnerId =
+                        activeCall.callerId === socket.userId ? activeCall.receiverId : activeCall.callerId;
+                    io.to(partnerId).emit('call_ended', { by: socket.userId });
+                    const durationMs = Date.now() - activeCall.startedAt;
+                    void persistCallSystemMessage({
+                        callerId: activeCall.callerId,
+                        receiverId: activeCall.receiverId,
+                        type: activeCall.type,
+                        outcome: 'completed',
+                        durationMs,
+                    });
                 }
             }
 
@@ -389,4 +518,6 @@ module.exports = {
     getIO,
     getRealtimeAdapterMode,
     closeRealtimeServices,
+    formatCallDuration,
+    buildCallHistoryLabel,
 };

@@ -279,4 +279,15 @@ exports.changePassword = asyncHandler(async (req, res) => {
   });
 });
 
+// [GET] /api/users/mentions/suggest?q=&limit=8 (Gợi ý username khi gõ @mention)
+exports.suggestMentions = asyncHandler(async (req, res) => {
+  const result = await userService.suggestMentions({
+    currentUserId: req.userId,
+    q: req.query.q || '',
+    limit: req.query.limit || 8,
+  });
+
+  res.json(result);
+});
+
 

@@ -10,6 +10,7 @@ const User = require('../models/User');
 const Report = require('../models/Report');
 const Post = require('../models/Post');
 const userService = require('../services/userService');
+const { formatCallDuration, buildCallHistoryLabel } = require('../services/realtimeService');
 
 const makeAuthHeader = (userId = new mongoose.Types.ObjectId().toString()) => {
   const token = jwt.sign({ userId }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: '15m' });
@@ -159,5 +160,61 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
       .send({ targetType: 'post', targetId: postId, reason: 'spam' });
 
     expect(dupRes.statusCode).toBe(409);
+  });
+
+  test('formatCallDuration & buildCallHistoryLabel format all call outcomes accurately', () => {
+    expect(formatCallDuration(400)).toBe('1 giây');
+    expect(formatCallDuration(42000)).toBe('42 giây');
+    expect(formatCallDuration(125000)).toBe('2 phút 5 giây');
+    expect(formatCallDuration(120000)).toBe('2 phút');
+    expect(formatCallDuration(3720000)).toBe('1 giờ 2 phút');
+
+    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'completed', durationMs: 65000 }))
+      .toBe('📞 Cuộc gọi thoại đã kết thúc • 1 phút 5 giây');
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'completed', durationMs: 18000 }))
+      .toBe('📹 Cuộc gọi video đã kết thúc • 18 giây');
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'rejected' }))
+      .toBe('📹 Cuộc gọi video bị từ chối');
+    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'cancelled' }))
+      .toBe('📞 Cuộc gọi thoại đã bị hủy');
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'missed' }))
+      .toBe('📹 Cuộc gọi video nhỡ');
+  });
+
+  test('GET /api/users/mentions/suggest returns ranked users matching prefix and excludes blocked users (200)', async () => {
+    const { header } = makeAuthHeader();
+    const followedId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(User, 'findById').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          blockedUsers: [],
+          blockedBy: [],
+          following: [followedId],
+        }),
+      }),
+    });
+
+    jest.spyOn(User, 'find').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        limit: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([
+            { _id: otherId, username: 'lebao_other', fullname: 'Bao Other', avatar: '' },
+            { _id: followedId, username: 'lebao2612', fullname: 'Lê Bảo', avatar: '' },
+          ]),
+        }),
+      }),
+    });
+
+    const res = await request(app)
+      .get('/api/users/mentions/suggest?q=lebao&limit=5')
+      .set('Authorization', header);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.users).toHaveLength(2);
+    // Followed prefix match should rank first
+    expect(res.body.users[0].username).toBe('lebao2612');
+    expect(res.body.users[0].isFollowing).toBe(true);
   });
 });

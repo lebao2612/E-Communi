@@ -223,9 +223,16 @@ const Message = () => {
                         )}
                         {messages.map((message) => {
                             if (message.messageType === 'system') {
+                                const timeLabel = message.sentAt
+                                    ? new Date(message.sentAt).toLocaleTimeString('vi-VN', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                    })
+                                    : null;
                                 return (
                                     <div className='systemMessage' key={message._id}>
                                         <span>{message.content}</span>
+                                        {timeLabel && <small className='systemMessageTime'>{timeLabel}</small>}
                                     </div>
                                 );
                             }
