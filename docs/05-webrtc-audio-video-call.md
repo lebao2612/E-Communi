@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-12-17  
+> **Cập nhật gần nhất**: 2026-12-19  
 
 ---
 
@@ -32,28 +32,31 @@ graph TD
   * Cho phép client đăng ký Peer ID ngẫu nhiên hoặc theo format quy định.
 
 * **Twilio ICE Server Service (`backend/services/webrtcService.js`)**:
-  * API Endpoint: `GET /api/webrtc/turn-credentials`
-  * Tự động tạo temporary TURN/STUN credentials qua Twilio SDK (`twilio.tokens.create()`).
+  * API Endpoint: `GET /api/webrtc/ice-servers`
+  * Tự động tạo temporary TURN/STUN credentials qua Twilio SDK (`twilio.tokens.create()`), có **TTL cache 15 phút + in-flight deduplication** và timeout 4.5s (tự fallback về Google STUN mặc định nếu Twilio chậm/chưa cấu hình) giúp PeerJS khởi tạo gần như tức thì.
   * Giúp kết nối WebRTC duy trì ổn định ngay cả khi cả 2 client đều đứng sau Symmetric NAT / Router mạng di động 4G/5G.
 
 * **Socket Signaling Events**:
   | Event Name | Direction | Payload | Mô Tả |
   | :--- | :--- | :--- | :--- |
-  | `request_call` | Client -> Server -> Target | `{ receiverId, type, callerPeerId, callerName, callerAvatar }` | Gửi lời mời cuộc gọi thoại / video. |
-  | `incoming_call` | Server -> Receiver | Full call payload | Hiển thị Modal cuộc gọi đến trên màn hình người nhận. |
-  | `accept_call` | Receiver -> Server -> Caller | `{ callerId, receiverPeerId }` | Người nhận đồng ý nghe cuộc gọi. |
-  | `call_accepted` | Server -> Caller | Receiver details + Peer ID | Người gọi khởi tạo kết nối P2P Media Stream. |
+  | `request_call` | Client -> Server -> Target | `{ receiverId, type, callerName, callerAvatar }` | Gửi lời mời cuộc gọi thoại / video (tự kiểm tra trạng thái chặn 2 chiều và trạng thái online qua `io.in(receiverId).fetchSockets()` tương thích Redis Adapter). |
+  | `call_unavailable` | Server -> Caller | `{ receiverId, reason, message }` | Phản hồi ngay lập tức nếu người nhận đang offline hoặc hai bên đang chặn nhau. |
+  | `incoming_call` | Server -> Receiver | Full call payload | Hiển thị Modal cuộc gọi đến toàn cục (`GlobalCallOverlay`) ở bất kỳ trang nào. |
+  | `accept_call` | Receiver -> Server -> Caller | `{ callerId }` | Người nhận đồng ý nghe cuộc gọi. |
+  | `call_accepted` | Server -> Caller | `{ callerId, receiverId }` | Người gọi khởi tạo kết nối P2P Media Stream qua PeerJS. |
   | `reject_call` | Receiver -> Server -> Caller | `{ callerId }` | Người nhận bấm từ chối cuộc gọi. |
   | `end_call` | Either -> Server -> Target | `{ toUserId }` | Dừng cuộc gọi và giải phóng camera/micro. |
 
 ### 2.2 Frontend Integration
 
+* **Global WebRTC Provider (`frontend/src/contexts/WebRTCContext.tsx`) & Hook (`useWebRTC`)**:
+  * Khởi tạo duy nhất 1 `Peer` instance cho toàn bộ phiên đăng nhập ngay tại `App.tsx`, tránh hủy/tạo lại khi chuyển trang (loại bỏ lỗi `unavailable-id`).
+  * Tự động reconnect khi mất kết nối PeerJS, giới hạn thời gian chờ ICE (3.5s) và tự động fallback sang **Audio-only** nếu camera đang bị khóa bởi tab/ứng dụng khác (`NotReadableError`) khi test 2 tài khoản trên cùng 1 máy.
 * **WebRTC Store (`frontend/src/stores/webrtcStore.ts`)**:
-  * Quản lý trạng thái cuộc gọi: `idle`, `calling`, `incoming`, `connected`, `ended`.
-  * Quản lý trạng thái Bật/Tắt Micro (Mute/Unmute) và Bật/Tắt Camera.
-* **UI Component (`frontend/src/components/IncomingCallModal`)**:
-  * Modal nổi lên với chuông báo hiệu khi có cuộc gọi đến.
-  * Nút "Chấp nhận" (Xanh) và "Từ chối" (Đỏ) thiết kế nổi bật.
+  * Quản lý trạng thái cuộc gọi: `localStream`, `remoteStream`, `receivingCall`, `isCalling`, `callAccepted`, `partnerName`, `partnerAvatar`, Mute/Unmute, Camera, Screen Sharing.
+* **Global Call UI (`frontend/src/components/GlobalCallOverlay/` & `IncomingCallModal/`)**:
+  * Nhận và trả lời cuộc gọi từ **mọi trang** (Trang chủ, Profile, Tin nhắn kể cả khi chưa mở khung chat).
+  * Khung gọi nổi (có nút phóng to/thu nhỏ, bộ đếm thời gian, đồng bộ `srcObject` theo vòng đời mount của `<video>` và tách biệt `<audio>` cho Audio Call để chống vang tiếng đôi).
 
 ---
 

@@ -4,6 +4,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Header from './components/Header/Header';
 import ToastContainer from './components/Toast/ToastContainer';
 import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
+import GlobalCallOverlay from './components/GlobalCallOverlay/GlobalCallOverlay';
+import { WebRTCProvider } from './contexts/WebRTCContext';
 import "./styles/global.scss";
 import "@fontsource/montserrat/index.css";
 
@@ -42,7 +44,7 @@ function App() {
   const shouldHideHeader = hideHeaderRoutes.includes(location.pathname);
 
   return (
-    <>
+    <WebRTCProvider>
       {!shouldHideHeader && <Header />}
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -127,8 +129,9 @@ function App() {
         </Routes>
       </Suspense>
       {!shouldHideHeader && <MobileBottomNav />}
+      {!shouldHideHeader && <GlobalCallOverlay />}
       <ToastContainer />
-    </>
+    </WebRTCProvider>
   );
 }
 

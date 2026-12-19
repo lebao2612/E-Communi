@@ -7,6 +7,7 @@ const VALID_CALL_TYPES = new Set(['audio', 'video']);
 const CALL_TIMEOUT_MS = 40000; // 40 seconds timeout for unanswered calls (Task 3.3)
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
+const User = require('../models/User');
 const { attachRedisAdapter } = require('../config/redisAdapter');
 let ioInstance = null;
 let realtimeAdapterMode = 'memory';
@@ -191,7 +192,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             io.to(receiverId).emit('user_stop_typing', { senderId: socket.userId });
         });
 
-        socket.on('request_call', (data) => {
+        socket.on('request_call', async (data) => {
             const receiverId = data?.receiverId;
             const type = data?.type;
 
@@ -208,6 +209,39 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             if (!VALID_CALL_TYPES.has(type)) {
                 emitPayloadError(socket, 'request_call', 'type must be audio or video');
                 return;
+            }
+
+            // Kiểm tra trạng thái chặn 2 chiều trước khi cho gọi
+            try {
+                const isBlocked = await User.exists({
+                    _id: socket.userId,
+                    $or: [{ blockedUsers: receiverId }, { blockedBy: receiverId }],
+                });
+                if (isBlocked) {
+                    socket.emit('call_unavailable', {
+                        receiverId,
+                        reason: 'blocked',
+                        message: 'Không thể thực hiện cuộc gọi vì hai tài khoản đang chặn nhau.',
+                    });
+                    return;
+                }
+            } catch (err) {
+                console.warn('⚠️ Failed to check block status for call:', err.message);
+            }
+
+            // Kiểm tra người nhận có đang online trên bất kỳ server instance nào không (hỗ trợ cả Redis Adapter)
+            try {
+                const receiverSockets = await io.in(receiverId).fetchSockets();
+                if (!receiverSockets || receiverSockets.length === 0) {
+                    socket.emit('call_unavailable', {
+                        receiverId,
+                        reason: 'offline',
+                        message: 'Người dùng hiện không trực tuyến.',
+                    });
+                    return;
+                }
+            } catch (err) {
+                console.warn('⚠️ Failed to check receiver sockets:', err.message);
             }
 
             const payload = {

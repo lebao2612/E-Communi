@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import images from '../../assets/images';
 import './message.scss'
 import { useMessageLogic } from '../../scripts/message'
 import { useWebRTC } from '../../hooks/useWebRTC';
-import IncomingCallModal from '../../components/IncomingCallModal/IncomingCallModal';
 import EmojiPickerButton, { insertEmojiAtCursor } from '../../components/EmojiPicker/EmojiPickerButton';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { Message as MessageItem } from '../../types/message';
@@ -33,17 +32,6 @@ const handleDownloadAttachment = async (url: string, filename = 'attachment') =>
             ? url.replace('/upload/', '/upload/fl_attachment/')
             : url;
         window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-    }
-};
-
-const safePlay = (element: HTMLMediaElement | null) => {
-    if (!element) return;
-
-    const playPromise = element.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-            // Ignore autoplay rejections; user interaction will start playback later.
-        });
     }
 };
 
@@ -79,62 +67,13 @@ const Message = () => {
     const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
 
     const {
-        localStream,
-        remoteStream,
-        receivingCall,
         isCalling,
-        callerEnv,
         callAccepted,
-        activeCallType,
         callStatusMessage,
-        isMuted,
-        isCameraOff,
-        isScreenSharing,
-        isPartnerScreenSharing,
         callUser,
-        answerCall,
-        rejectCall,
-        leaveCall,
-        toggleAudio,
-        toggleVideo,
-        toggleScreenShare,
     } = useWebRTC();
 
     const onlineUserIds = usePresenceStore((state) => state.onlineUserIds);
-
-    const localMediaRef = useRef<HTMLVideoElement | null>(null);
-    const remoteMediaRef = useRef<HTMLVideoElement | null>(null);
-    const localAudioRef = useRef<HTMLAudioElement | null>(null);
-    const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
-
-    useEffect(() => {
-        if (localMediaRef.current) {
-            localMediaRef.current.srcObject = localStream;
-            safePlay(localMediaRef.current);
-        }
-        if (localAudioRef.current) {
-            localAudioRef.current.srcObject = localStream;
-            safePlay(localAudioRef.current);
-        }
-    }, [localStream]);
-
-    useEffect(() => {
-        if (remoteMediaRef.current) {
-            remoteMediaRef.current.srcObject = remoteStream;
-            safePlay(remoteMediaRef.current);
-        }
-        if (remoteAudioRef.current) {
-            remoteAudioRef.current.srcObject = remoteStream;
-            safePlay(remoteAudioRef.current);
-        }
-    }, [remoteStream]);
-
-    const isVideoCall = Boolean(
-        activeCallType === 'video' ||
-        callerEnv?.type === 'video' ||
-        (localStream && localStream.getVideoTracks().length > 0) ||
-        (remoteStream && remoteStream.getVideoTracks().length > 0)
-    );
 
     const renderMessageContent = (message: MessageItem, isMine: boolean) => {
         const attachments = message.attachments || [];
@@ -196,13 +135,6 @@ const Message = () => {
 
     return (
         <div className='messagePage'>
-            <IncomingCallModal
-                isVisible={Boolean(receivingCall && callerEnv && !callAccepted)}
-                callerEnv={callerEnv}
-                onAccept={answerCall}
-                onReject={rejectCall}
-            />
-
             <div className='messageList'>
                 <div className='messageHeader'>
                     <div className='messageTitle'>
@@ -281,76 +213,6 @@ const Message = () => {
                             </p>
                         </div>
                     )}
-
-                    {isCalling && !callAccepted && (
-                        <div className='callBanner calling'>
-                            <p>
-                                <span className='ringingDot'></span>
-                                Đang gọi {activeCallType === 'video' ? 'video' : 'thoại'}... (tự động hủy sau 40s)
-                            </p>
-                            <button className='callBtn end' onClick={leaveCall}>Hủy cuộc gọi</button>
-                        </div>
-                    )}
-
-                    {callAccepted && (
-                        <div className='callBanner active'>
-                            <p>
-                                {isScreenSharing
-                                    ? '🖥️ Bạn đang chia sẻ màn hình'
-                                    : isPartnerScreenSharing
-                                        ? '🖥️ Đối phương đang chia sẻ màn hình'
-                                        : 'Cuộc gọi đang kết nối'}
-                            </p>
-                            <div className='callActions'>
-                                <button
-                                    type='button'
-                                    className={`callBtn control ${isMuted ? 'toggledOff' : ''}`}
-                                    onClick={toggleAudio}
-                                    title={isMuted ? 'Bật micro' : 'Tắt micro'}
-                                >
-                                    <i className={`fa-solid ${isMuted ? 'fa-microphone-slash' : 'fa-microphone'}`}></i>
-                                </button>
-                                {isVideoCall && (
-                                    <>
-                                        <button
-                                            type='button'
-                                            className={`callBtn control ${isCameraOff ? 'toggledOff' : ''}`}
-                                            onClick={toggleVideo}
-                                            title={isCameraOff ? 'Bật camera' : 'Tắt camera'}
-                                        >
-                                            <i className={`fa-solid ${isCameraOff ? 'fa-video-slash' : 'fa-video'}`}></i>
-                                        </button>
-                                        <button
-                                            type='button'
-                                            className={`callBtn control ${isScreenSharing ? 'screenActive' : ''}`}
-                                            onClick={toggleScreenShare}
-                                            title={isScreenSharing ? 'Dừng chia sẻ màn hình' : 'Chia sẻ màn hình'}
-                                        >
-                                            <i className='fa-solid fa-desktop'></i>
-                                        </button>
-                                    </>
-                                )}
-                                <button type='button' className='callBtn end' onClick={leaveCall}>
-                                    Kết thúc
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
-                    {callAccepted && isVideoCall && (
-                        <div className={`videoCallPanel ${isPartnerScreenSharing ? 'screenShareMode' : ''}`}>
-                            {isPartnerScreenSharing && (
-                                <span className='screenShareBadge'>
-                                    <i className='fa-solid fa-desktop'></i> Đang chia sẻ màn hình
-                                </span>
-                            )}
-                            <video ref={remoteMediaRef} autoPlay playsInline className='videoRemote' />
-                            <video ref={localMediaRef} autoPlay playsInline muted className='videoLocal' />
-                        </div>
-                    )}
-
-                    <audio ref={localAudioRef} autoPlay muted />
-                    <audio ref={remoteAudioRef} autoPlay />
 
                     <div className='chatMessgae' ref={chatContainerRef} onScroll={handleChatScroll}>
                         {isLoadingOlderMessages && (

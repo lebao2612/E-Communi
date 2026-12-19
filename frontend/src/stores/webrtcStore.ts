@@ -17,6 +17,8 @@ interface WebRTCStoreState {
   callAccepted: boolean;
   activeCallType: 'audio' | 'video' | null;
   currentPartnerId: string | null;
+  partnerName: string | null;
+  partnerAvatar: string | null;
   callStatusMessage: string | null;
   isMuted: boolean;
   isCameraOff: boolean;
@@ -25,7 +27,7 @@ interface WebRTCStoreState {
   setLocalStream: (stream: MediaStream | null) => void;
   setRemoteStream: (stream: MediaStream | null) => void;
   setIncomingCall: (callData: CallData) => void;
-  setOutgoingCall: (partnerId: string, type: 'audio' | 'video') => void;
+  setOutgoingCall: (partnerId: string, type: 'audio' | 'video', partnerName?: string, partnerAvatar?: string) => void;
   setCallAccepted: (accepted: boolean) => void;
   setCurrentPartnerId: (partnerId: string | null) => void;
   setCallStatusMessage: (msg: string | null) => void;
@@ -45,6 +47,8 @@ export const useWebRTCStore = create<WebRTCStoreState>((set) => ({
   callAccepted: false,
   activeCallType: null,
   currentPartnerId: null,
+  partnerName: null,
+  partnerAvatar: null,
   callStatusMessage: null,
   isMuted: false,
   isCameraOff: false,
@@ -62,15 +66,19 @@ export const useWebRTCStore = create<WebRTCStoreState>((set) => ({
       callerEnv: callData,
       activeCallType: callData.type,
       currentPartnerId: callData.callerId,
+      partnerName: callData.callerName || 'Người dùng',
+      partnerAvatar: callData.callerAvatar || null,
       callStatusMessage: null,
     }),
 
-  setOutgoingCall: (partnerId, type) =>
+  setOutgoingCall: (partnerId, type, partnerName, partnerAvatar) =>
     set({
       isCalling: true,
       receivingCall: false,
       activeCallType: type,
       currentPartnerId: partnerId,
+      partnerName: partnerName || 'Người dùng',
+      partnerAvatar: partnerAvatar || null,
       callStatusMessage: null,
     }),
 
@@ -103,6 +111,8 @@ export const useWebRTCStore = create<WebRTCStoreState>((set) => ({
       callAccepted: false,
       activeCallType: null,
       currentPartnerId: null,
+      partnerName: null,
+      partnerAvatar: null,
       isMuted: false,
       isCameraOff: false,
       isScreenSharing: false,
