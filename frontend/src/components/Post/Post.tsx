@@ -21,6 +21,7 @@ interface PostProps {
     onPostUpdated?: (updatedPost: PostType) => void;
     onPostDeleted?: (postId: string) => void;
     onUnbookmarked?: (postId: string) => void;
+    defaultShowComments?: boolean;
 }
 
 const MAX_REPLY_DEPTH = 3;
@@ -228,6 +229,7 @@ const Post: React.FC<PostProps> = ({
     onPostUpdated,
     onPostDeleted,
     onUnbookmarked,
+    defaultShowComments = false,
 }) => {
     const { user } = useAuth();
     const setAuthUser = useAuthStore((state) => state.setUser);
@@ -291,10 +293,32 @@ const Post: React.FC<PostProps> = ({
     const [commentsCount, setCommentsCount] = useState<number>(
         typeof post.commentsCount === 'number' ? post.commentsCount : (post.comments?.length || 0)
     );
-    const [showComments, setShowComments] = useState(false);
+    const [showComments, setShowComments] = useState(defaultShowComments);
     const [commentInput, setCommentInput] = useState('');
     const commentInputRef = useRef<HTMLInputElement>(null);
     const [isLoadingComments, setIsLoadingComments] = useState(false);
+
+    useEffect(() => {
+        if (!defaultShowComments) return;
+        let cancelled = false;
+        setIsLoadingComments(true);
+        api.get('/api/comments/post/' + post._id)
+            .then((res) => {
+                if (cancelled) return;
+                const fetchedTree: Comment[] = res.data.data || [];
+                setComments(fetchedTree);
+                const countTree = (tree: Comment[]): number =>
+                    tree.reduce((sum, item) => sum + 1 + (item.replies ? countTree(item.replies) : 0), 0);
+                setCommentsCount(countTree(fetchedTree));
+            })
+            .catch((err) => console.error('Failed to fetch comments', err))
+            .finally(() => {
+                if (!cancelled) setIsLoadingComments(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [defaultShowComments, post._id]);
     const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 

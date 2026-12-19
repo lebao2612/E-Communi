@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { Post as PostType } from '../../types/post';
 import Post from '../../components/Post/Post';
+import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
 import './PostDetailPage.scss';
 
@@ -13,6 +14,14 @@ const PostDetailPage: React.FC = () => {
     const [post, setPost] = useState<PostType | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
+
+    const handleGoBack = useCallback(() => {
+        if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate('/');
+        }
+    }, [navigate]);
 
     useEffect(() => {
         if (!postId) return;
@@ -35,23 +44,39 @@ const PostDetailPage: React.FC = () => {
 
     return (
         <div className="postDetailPage">
-            <div className="postDetailContainer">
-                <button className="backBtn" onClick={() => navigate(-1)}>
-                    <i className="fa-solid fa-arrow-left"></i> Quay lại
+            {/* Full-width aligned top navigation bar so Back sits cleanly on the outer left */}
+            <div className="postDetailTopBar">
+                <button type="button" className="backBtn" onClick={handleGoBack}>
+                    <i className="fa-solid fa-arrow-left"></i>
+                    <span>Quay lại</span>
                 </button>
 
-                {isLoading && (
-                    <div className="postLoadingState">
-                        <i className="fa-solid fa-circle-notch fa-spin"></i>
-                        <p>Đang tải bài viết...</p>
-                    </div>
-                )}
+                <div className="topBarCenter">
+                    <span className="pageTitle">Chi tiết bài viết</span>
+                </div>
+
+                <div className="topBarRight">
+                    {post?.user?.username && (
+                        <button
+                            type="button"
+                            className="authorQuickBtn"
+                            onClick={() => navigate(`/${post.user!.username}`)}
+                        >
+                            <span>Trang cá nhân @{post.user.username}</span>
+                            <i className="fa-solid fa-arrow-up-right-from-square"></i>
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            <div className="postDetailContainer">
+                {isLoading && <PostSkeleton count={1} />}
 
                 {error && (
                     <div className="postErrorState">
                         <i className="fa-solid fa-circle-exclamation"></i>
                         <p>{error}</p>
-                        <button className="homeBtn" onClick={() => navigate('/')}>
+                        <button type="button" className="homeBtn" onClick={() => navigate('/')}>
                             Trở về Trang chủ
                         </button>
                     </div>
@@ -59,7 +84,12 @@ const PostDetailPage: React.FC = () => {
 
                 {!isLoading && !error && post && (
                     <div className="postWrapper">
-                        <Post post={post} currentUserAvatar={user?.avatar} />
+                        <Post
+                            post={post}
+                            currentUserAvatar={user?.avatar}
+                            onPostUpdated={(updated) => setPost((prev) => (prev ? { ...prev, ...updated } : updated))}
+                            onPostDeleted={() => navigate('/')}
+                        />
                     </div>
                 )}
             </div>
