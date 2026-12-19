@@ -15,6 +15,18 @@ const allowedVideoMimeTypes = new Set([
     'video/ogg',
 ]);
 
+const allowedAudioMimeTypes = new Set([
+    'audio/webm',
+    'audio/ogg',
+    'audio/mp4',
+    'audio/mpeg',
+    'audio/wav',
+    'audio/x-wav',
+    'audio/aac',
+]);
+
+const normalizeMime = (mime = '') => String(mime).split(';')[0].trim().toLowerCase();
+
 const allowedChatFileMimeTypes = new Set([
     ...allowedImageMimeTypes,
     ...allowedVideoMimeTypes,
@@ -115,6 +127,17 @@ const videoUpload = multer({
     },
 });
 
+const audioUpload = multer({
+    storage: storage,
+    limits: { fileSize: 10 * 1024 * 1024 }, // Up to 10MB for voice messages
+    fileFilter: (req, file, cb) => {
+        if (!allowedAudioMimeTypes.has(normalizeMime(file.mimetype))) {
+            return cb(new Error('Định dạng âm thanh không được hỗ trợ (WebM, OGG, MP4, MP3, WAV)'));
+        }
+        cb(null, true);
+    },
+});
+
 const uploadToCloudinary = (fileBuffer, folder = 'e-community', options = {}) => {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
@@ -134,8 +157,11 @@ module.exports = {
     upload,
     chatUpload,
     videoUpload,
+    audioUpload,
     allowedImageMimeTypes,
     allowedVideoMimeTypes,
+    allowedAudioMimeTypes,
+    normalizeMime,
     uploadToCloudinary,
     hasValidImageSignature,
 };

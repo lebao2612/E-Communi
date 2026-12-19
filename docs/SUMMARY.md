@@ -2,7 +2,7 @@
 
 > **Dự án**: E-Community (BChat) - Mạng Xã Hội & Nền Tảng Trò Chuyện Trực Tuyến  
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
-> **Cập nhật gần nhất**: 2026-12-17  
+> **Cập nhật gần nhất**: 2026-12-19  
 > **Thư mục tài liệu**: [d:/Project/E-Community/docs/](file:///d:/Project/E-Community/docs/)  
 
 ---
@@ -37,6 +37,7 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 10 | [GROUP3-QA-REPORT.md](file:///d:/Project/E-Community/docs/GROUP3-QA-REPORT.md) | Báo cáo QA chi tiết Nhóm 3 (Chat Media/Video, Typing Indicator, Call Timeout 40s, Screen Sharing). | 🟢 Hoàn thiện 100% |
 | 11 | [ROADMAP-PHASE-5-TO-8.md](file:///d:/Project/E-Community/docs/ROADMAP-PHASE-5-TO-8.md) | **Lộ trình & Checklist theo dõi tiến độ Giai đoạn 5–8** (So sánh chuẩn Threads — 14 Tasks P0→P3). | 🟢 14/14 (100% Hoàn thành!) |
 | 12 | [PHASE5-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE5-QA-REPORT.md) | **Báo cáo Kỹ thuật & Kiểm thử QA Giai đoạn 5** (5.1–5.4 + 3 bug ẩn đã phát hiện & sửa). | 🟢 Hoàn thiện 100% |
+| 13 | [PHASE-9-TO-11-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-9-TO-11-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 9–11 (Mức 1 & Mức 2)** — Hybrid Search, Chat Pro + Voice Message, Profile Pro, Admin RBAC Dashboard (`52/52` Jest pass). | 🟢 Hoàn thiện 100% |
 
 ---
 
@@ -125,3 +126,4 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 - **Giai đoạn 6 (P1):** ✅ **HOÀN THÀNH 100%** — Repost & Quote Post, Bookmark + 4 Profile Tabs, `#Hashtag` + Chủ đề nổi bật + `@Mention` Notification, Hot/Trending Feed (Time-Decay `G=1.5`).
 - **Giai đoạn 7 (P2):** ✅ **HOÀN THÀNH 100%** — Video ngắn trong bài viết (`25MB` Cloudinary), Polls bình chọn atomic (`2–4` lựa chọn), `ToastContainer` (xóa sạch `alert()`), `PostSkeleton` shimmer & `MobileBottomNav`.
 - **Giai đoạn 8 (P3):** ✅ **HOÀN THÀNH 100%** — Block/Mute/Report + Quản lý an toàn trong Cài đặt, Reply Controls (`everyone | followers | nobody`), `@socket.io/redis-adapter` Pub/Sub (tự động kích hoạt qua `REDIS_URL`, fallback In-Memory + Graceful Shutdown).
+- **Giai đoạn 9–11 (Mức 1 & Mức 2):** ✅ **HOÀN THÀNH 100%** — Hybrid Search + Hashtag tab + Recent Searches, Bảo mật `GET /api/users/` + dọn asset `4.78 MB` + ErrorBoundary + Sound Toggle, Chat Pro (Read Receipts realtime, Reaction, Reply, Thu hồi, Voice Message), Profile Pro (Pin Post, Social Links, Tích xanh, Gợi ý bạn chung), và Admin Moderation Dashboard RBAC (`/admin`) — xem [PHASE-9-TO-11-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-9-TO-11-REPORT.md).

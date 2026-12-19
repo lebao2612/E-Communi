@@ -77,4 +77,9 @@ describe('Health & Auth API Validation', () => {
     expect(res.statusCode).toBe(400);
     expect(res.body.error).toMatch(/6 chữ số/i);
   });
+
+  test('GET /api/users/ requires authentication to prevent unauthenticated scraping (401)', async () => {
+    const res = await request(app).get('/api/users/');
+    expect(res.statusCode).toBe(401);
+  });
 });

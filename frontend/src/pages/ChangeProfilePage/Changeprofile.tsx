@@ -2,11 +2,26 @@ import './changeprofile.scss';
 import { useHomeLogic } from '../../scripts/home';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
+import { hasCustomCoverImage } from '../../utils/coverHelper';
+import { SocialLinkItem } from '../../types/user';
 import api from '../../api/axios';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const MAX_BIO_LENGTH = 160;
+const MAX_SOCIAL_LINKS = 5;
+
+const detectPlatformFromUrl = (url: string): string => {
+    const lower = url.toLowerCase();
+    if (lower.includes('facebook.com') || lower.includes('fb.com')) return 'facebook';
+    if (lower.includes('instagram.com')) return 'instagram';
+    if (lower.includes('github.com')) return 'github';
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+    if (lower.includes('twitter.com') || lower.includes('x.com')) return 'x';
+    if (lower.includes('linkedin.com')) return 'linkedin';
+    if (lower.includes('tiktok.com')) return 'tiktok';
+    return 'website';
+};
 
 const ChangeProfile = () => {
     const { user } = useHomeLogic();
@@ -16,6 +31,8 @@ const ChangeProfile = () => {
     const [newFullName, setNewFullName] = useState(user?.fullname || '');
     const [newUserName, setNewUserName] = useState(user?.username || '');
     const [newUserBio, setNewUserBio] = useState(user?.bio || '');
+    const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>([]);
+    const [newLinkUrl, setNewLinkUrl] = useState('');
 
     // Pending local previews — only uploaded & saved when clicking "Lưu thay đổi"
     const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
@@ -29,6 +46,16 @@ const ChangeProfile = () => {
             setNewFullName(user.fullname || '');
             setNewUserName(user.username || '');
             setNewUserBio(user.bio || '');
+            const existingLinks = Array.isArray(user.socialLinks)
+                ? user.socialLinks
+                    .map((item) =>
+                        typeof item === 'string'
+                            ? { platform: detectPlatformFromUrl(item), url: item }
+                            : item
+                    )
+                    .filter((item): item is SocialLinkItem => Boolean(item && item.url))
+                : [];
+            setSocialLinks(existingLinks);
         }
     }, [user]);
 
@@ -101,9 +128,10 @@ const ChangeProfile = () => {
 
         setIsSaving(true);
         try {
-            const payload: Record<string, string> = {
+            const payload: Record<string, any> = {
                 fullname: trimmedFullname,
                 bio: newUserBio.trim(),
+                socialLinks,
             };
 
             if (pendingAvatarFile) {
@@ -155,11 +183,15 @@ const ChangeProfile = () => {
                 {/* Facebook-style Cover + Overlapping Avatar Preview */}
                 <div className="edit-profile-hero">
                     <div className="hero-cover-box">
-                        <img
-                            className="hero-cover-img"
-                            src={coverPreviewUrl || user?.coverImage}
-                            alt="Ảnh bìa"
-                        />
+                        {coverPreviewUrl || hasCustomCoverImage(user?.coverImage) ? (
+                            <img
+                                className="hero-cover-img"
+                                src={coverPreviewUrl || user?.coverImage}
+                                alt="Ảnh bìa"
+                            />
+                        ) : (
+                            <div className="hero-cover-img defaultCoverGradient" aria-label="Ảnh bìa mặc định" />
+                        )}
                         <div className="hero-cover-scrim" />
                         <input
                             type="file"
@@ -256,12 +288,77 @@ const ChangeProfile = () => {
                         </div>
                         <textarea
                             id="bio"
-                            rows={3}
+                            rows={2}
                             maxLength={MAX_BIO_LENGTH}
                             placeholder="Giới thiệu ngắn gọn về bản thân bạn..."
                             value={newUserBio}
                             onChange={(e) => setNewUserBio(e.target.value)}
                         />
+                    </div>
+
+                    <div className="field-group">
+                        <div className="field-label-bar">
+                            <label htmlFor="social-link-input">Liên kết mạng xã hội</label>
+                            <span className="char-counter">{socialLinks.length} / {MAX_SOCIAL_LINKS}</span>
+                        </div>
+                        <div className="social-links-input-row">
+                            <input
+                                id="social-link-input"
+                                type="url"
+                                placeholder="https://github.com/username hoặc https://facebook.com/..."
+                                value={newLinkUrl}
+                                disabled={socialLinks.length >= MAX_SOCIAL_LINKS}
+                                onChange={(e) => setNewLinkUrl(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        const trimmed = newLinkUrl.trim();
+                                        if (!/^https?:\/\/.+/i.test(trimmed)) {
+                                            toast.warning('Liên kết cần bắt đầu bằng http:// hoặc https://');
+                                            return;
+                                        }
+                                        if (socialLinks.length < MAX_SOCIAL_LINKS) {
+                                            setSocialLinks((prev) => [...prev, { platform: detectPlatformFromUrl(trimmed), url: trimmed }]);
+                                            setNewLinkUrl('');
+                                        }
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className="btn-add-social"
+                                disabled={socialLinks.length >= MAX_SOCIAL_LINKS || !newLinkUrl.trim()}
+                                onClick={() => {
+                                    const trimmed = newLinkUrl.trim();
+                                    if (!/^https?:\/\/.+/i.test(trimmed)) {
+                                        toast.warning('Liên kết cần bắt đầu bằng http:// hoặc https://');
+                                        return;
+                                    }
+                                    setSocialLinks((prev) => [...prev, { platform: detectPlatformFromUrl(trimmed), url: trimmed }]);
+                                    setNewLinkUrl('');
+                                }}
+                            >
+                                Thêm
+                            </button>
+                        </div>
+                        {socialLinks.length > 0 && (
+                            <div className="social-links-chips">
+                                {socialLinks.map((item, idx) => (
+                                    <span className="social-link-chip" key={`${item.url}-${idx}`}>
+                                        <span className="chip-url">
+                                            {item.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            aria-label="Xóa liên kết"
+                                            onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))}
+                                        >
+                                            ×
+                                        </button>
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
 

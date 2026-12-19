@@ -12,6 +12,8 @@ const {
     validateChatAttachments,
     uploadSingleVideo,
     validateUploadedVideo,
+    uploadSingleAudio,
+    validateUploadedAudio,
 } = require('../middleware/uploadValidation');
 
 const uploadLimiter = rateLimit({
@@ -25,6 +27,7 @@ const uploadLimiter = rateLimit({
 router.post('/upload', authMiddleware, uploadLimiter, uploadSingleImage, validateUploadedImage, uploadController.uploadImage);
 router.post('/multiple', authMiddleware, uploadLimiter, uploadMultipleImages, validateUploadedImages, uploadController.uploadMultipleImages);
 router.post('/video', authMiddleware, uploadLimiter, uploadSingleVideo, validateUploadedVideo, uploadController.uploadVideo);
+router.post('/audio', authMiddleware, uploadLimiter, uploadSingleAudio, validateUploadedAudio, uploadController.uploadAudio);
 router.post('/chat', authMiddleware, uploadLimiter, uploadChatAttachments, validateChatAttachments, uploadController.uploadChatAttachments);
 
 module.exports = router;

@@ -530,4 +530,51 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     expect(res.statusCode).toBe(403);
     expect(res.body.error).toMatch(/người theo dõi/i);
   });
+
+  test('GET /api/search?q=leb&type=all returns partial-match users, posts, and hashtags (Task 9.1)', async () => {
+    const { header } = makeAuthHeader();
+
+    jest.spyOn(User, 'findById').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ blockedUsers: [], blockedBy: [] }),
+      }),
+    });
+    jest.spyOn(User, 'find').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        skip: jest.fn().mockReturnValue({
+          limit: jest.fn().mockReturnValue({
+            lean: jest.fn().mockResolvedValue([
+              { _id: new mongoose.Types.ObjectId(), username: 'lebao2612', fullname: 'Lê Bảo' },
+            ]),
+          }),
+        }),
+      }),
+    });
+    jest.spyOn(Post, 'find').mockReturnValue({
+      populate: jest.fn().mockReturnValue({
+        populate: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnValue({
+            skip: jest.fn().mockReturnValue({
+              limit: jest.fn().mockReturnValue({
+                lean: jest.fn().mockResolvedValue([
+                  { _id: new mongoose.Types.ObjectId(), content: 'Hello #lebao', privacy: 'public' },
+                ]),
+              }),
+            }),
+          }),
+        }),
+      }),
+    });
+    jest.spyOn(Post, 'aggregate').mockResolvedValue([{ tag: 'lebao', count: 3 }]);
+
+    const res = await request(app)
+      .get('/api/search?q=leb&type=all')
+      .set('Authorization', header);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.users).toHaveLength(1);
+    expect(res.body.data.posts).toHaveLength(1);
+    expect(res.body.data.hashtags).toEqual([{ tag: 'lebao', count: 3 }]);
+  });
 });

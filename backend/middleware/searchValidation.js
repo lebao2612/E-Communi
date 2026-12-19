@@ -23,8 +23,8 @@ const validateSearchQuery = (req, res, next) => {
         return next(createHttpError('Search query is required', 400));
     }
 
-    if (type !== undefined && !['users', 'posts', 'all'].includes(type)) {
-        return next(createHttpError('type must be users, posts, or all', 400));
+    if (type !== undefined && !['users', 'posts', 'hashtags', 'all'].includes(type)) {
+        return next(createHttpError('type must be users, posts, hashtags, or all', 400));
     }
 
     if (page === null) {

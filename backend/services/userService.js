@@ -1,12 +1,36 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { createNotification } = require('./notificationService');
 
 const SAFE_USER_SELECT = '-password -refreshToken';
 
-const getAllUsers = async () => User.find().select(SAFE_USER_SELECT);
+const getAllUsers = async ({ currentUserId = null, limit = 50, skip = 0 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const safeSkip = Math.max(Number(skip) || 0, 0);
+
+    const filter = { isSuspended: { $ne: true } };
+    if (currentUserId && mongoose.Types.ObjectId.isValid(currentUserId)) {
+        const viewer = await User.findById(currentUserId).select('blockedUsers blockedBy').lean();
+        if (viewer) {
+            const blockedIds = [
+                ...(viewer.blockedUsers || []),
+                ...(viewer.blockedBy || []),
+            ];
+            if (blockedIds.length > 0) {
+                filter._id = { $nin: blockedIds };
+            }
+        }
+    }
+
+    return User.find(filter)
+        .select(SAFE_USER_SELECT)
+        .sort({ createdAt: -1 })
+        .skip(safeSkip)
+        .limit(safeLimit);
+};
 
 const getUserByUsername = async (username) => {
     const user = await User.findOne({ username }).select(SAFE_USER_SELECT);
@@ -369,6 +393,88 @@ const suggestMentions = async ({ currentUserId, q = '', limit = 8 }) => {
     return { users: ranked };
 };
 
+const togglePinPost = async ({ currentUserId, postId }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    ensureObjectId(postId, 'postId');
+
+    const post = await Post.findById(postId).select('_id user');
+    if (!post) {
+        throw createHttpError('Bài viết không tồn tại', 404);
+    }
+    if (String(post.user) !== String(currentUserId)) {
+        throw createHttpError('Bạn chỉ có thể ghim bài viết của chính mình', 403);
+    }
+
+    const user = await User.findById(currentUserId).select('pinnedPost');
+    if (!user) {
+        throw createHttpError('User not found', 404);
+    }
+
+    const isAlreadyPinned = user.pinnedPost && String(user.pinnedPost) === String(postId);
+    const nextPinnedPost = isAlreadyPinned ? null : postId;
+
+    await User.findByIdAndUpdate(currentUserId, { pinnedPost: nextPinnedPost });
+
+    return {
+        message: isAlreadyPinned ? 'Đã bỏ ghim bài viết' : 'Đã ghim bài viết lên đầu trang cá nhân',
+        pinnedPost: nextPinnedPost,
+    };
+};
+
+const getSuggestedUsers = async ({ currentUserId, limit = 6 }) => {
+    ensureObjectId(currentUserId, 'currentUserId');
+    const safeLimit = Math.min(Math.max(Number(limit) || 6, 1), 20);
+
+    const viewer = await User.findById(currentUserId)
+        .select('following blockedUsers blockedBy')
+        .lean();
+
+    if (!viewer) {
+        return { users: [] };
+    }
+
+    const followingIds = (viewer.following || []).map((id) => String(id));
+    const followingSet = new Set(followingIds);
+    const excludeIds = [
+        String(currentUserId),
+        ...followingIds,
+        ...(viewer.blockedUsers || []).map((id) => String(id)),
+        ...(viewer.blockedBy || []).map((id) => String(id)),
+    ];
+
+    const candidates = await User.find({
+        _id: { $nin: excludeIds },
+        isSuspended: { $ne: true },
+    })
+        .select('_id username fullname avatar bio isVerifiedBadge followers')
+        .limit(safeLimit * 6)
+        .lean();
+
+    const ranked = candidates
+        .map((candidate) => {
+            const candidateFollowerIds = (candidate.followers || []).map((id) => String(id));
+            let mutualCount = 0;
+            for (const fId of candidateFollowerIds) {
+                if (followingSet.has(fId)) mutualCount += 1;
+            }
+            return {
+                _id: candidate._id,
+                username: candidate.username,
+                fullname: candidate.fullname,
+                avatar: candidate.avatar,
+                bio: candidate.bio || '',
+                isVerifiedBadge: Boolean(candidate.isVerifiedBadge),
+                mutualCount,
+                followerCount: candidateFollowerIds.length,
+            };
+        })
+        .sort((a, b) => b.mutualCount - a.mutualCount || b.followerCount - a.followerCount)
+        .slice(0, safeLimit)
+        .map(({ followerCount, ...rest }) => rest);
+
+    return { users: ranked };
+};
+
 module.exports = {
     getAllUsers,
     getUserByUsername,
@@ -385,4 +491,6 @@ module.exports = {
     unmuteUser,
     getSafetyLists,
     suggestMentions,
+    togglePinPost,
+    getSuggestedUsers,
 };

@@ -9,25 +9,60 @@
     color: $text-white;
 
     .search-header {
-        margin-bottom: 24px;
+        margin-bottom: 20px;
+
+        .search-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+
+            .search-leading-icon {
+                position: absolute;
+                left: 18px;
+                color: $text-gray-secondary;
+                font-size: 14px;
+                pointer-events: none;
+            }
+
+            .search-clear-btn {
+                position: absolute;
+                right: 12px;
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                border: none;
+                background: rgba(255, 255, 255, 0.08);
+                color: $text-gray-primary;
+                font-size: 16px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+
+                &:hover {
+                    background: rgba(255, 255, 255, 0.16);
+                    color: $text-white;
+                }
+            }
+        }
 
         .search-input {
             width: 100%;
-            padding: 14px 22px;
+            padding: 13px 44px 13px 44px;
             font-size: 15px;
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 24px;
             outline: none;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.25s ease;
             background: rgba(255, 255, 255, 0.04);
             color: $text-white;
             font-family: inherit;
             box-sizing: border-box;
 
             &:focus {
-                border-color: rgba(99, 102, 241, 0.6);
-                box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
-                background: rgba(255, 255, 255, 0.08);
+                border-color: rgba(234, 179, 8, 0.6);
+                box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.15);
+                background: rgba(255, 255, 255, 0.07);
             }
 
             &::placeholder {
@@ -40,15 +75,19 @@
         display: flex;
         gap: 8px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        margin-bottom: 24px;
+        margin-bottom: 20px;
         padding-bottom: 4px;
 
         .tab-btn {
             flex: 1;
-            padding: 12px 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 11px 6px;
             background: none;
             border: none;
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 600;
             color: $text-gray-secondary;
             cursor: pointer;
@@ -56,17 +95,30 @@
             transition: all 0.2s ease;
             border-radius: 10px;
 
+            .tab-count {
+                font-size: 11px;
+                padding: 1px 7px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.08);
+                color: $text-gray-primary;
+            }
+
             &.active {
-                color: $text-white;
+                color: $highlight-yellow;
+
+                .tab-count {
+                    background: rgba(234, 179, 8, 0.18);
+                    color: $highlight-yellow;
+                }
 
                 &::after {
                     content: '';
                     position: absolute;
                     bottom: -5px;
-                    left: 20%;
-                    width: 60%;
+                    left: 18%;
+                    width: 64%;
                     height: 3px;
-                    background: $accent-gradient;
+                    background: $highlight-yellow;
                     border-radius: 3px;
                 }
             }
@@ -89,13 +141,165 @@
         .no-results,
         .search-empty-state {
             text-align: center;
-            padding: 48px 20px;
+            padding: 36px 20px;
             color: $text-gray-secondary;
             font-size: 15px;
             background: $glass-bg;
             backdrop-filter: blur(16px);
             border-radius: 20px;
             border: 1px solid $glass-border;
+
+            >i {
+                font-size: 1.8rem;
+                color: rgba(234, 179, 8, 0.65);
+                margin-bottom: 10px;
+                display: block;
+            }
+
+            p {
+                margin: 0;
+            }
+        }
+
+        .recent-searches-box {
+            text-align: left;
+
+            .recent-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 14px;
+
+                span {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: $text-white;
+
+                    i {
+                        color: $highlight-yellow;
+                    }
+                }
+
+                button {
+                    background: transparent;
+                    border: none;
+                    color: $text-gray-secondary;
+                    font-size: 12px;
+                    font-weight: 600;
+                    cursor: pointer;
+
+                    &:hover {
+                        color: #fca5a5;
+                    }
+                }
+            }
+
+            .recent-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+
+                .recent-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 6px 10px 6px 14px;
+                    border-radius: 999px;
+                    background: rgba(255, 255, 255, 0.06);
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+
+                    .recent-chip-label {
+                        background: transparent;
+                        border: none;
+                        color: $text-white;
+                        font-size: 13px;
+                        cursor: pointer;
+                        padding: 0;
+
+                        &:hover {
+                            color: $highlight-yellow;
+                        }
+                    }
+
+                    .recent-chip-remove {
+                        background: transparent;
+                        border: none;
+                        color: $text-gray-muted;
+                        font-size: 15px;
+                        line-height: 1;
+                        cursor: pointer;
+                        padding: 0 2px;
+
+                        &:hover {
+                            color: #fca5a5;
+                        }
+                    }
+                }
+            }
+        }
+
+        .hashtags-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            .hashtag-result-card {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                padding: 14px 16px;
+                border-radius: 16px;
+                border: 1px solid $glass-border;
+                background: $glass-bg;
+                color: $text-white;
+                text-align: left;
+                cursor: pointer;
+                transition: transform 0.2s ease, border-color 0.2s ease;
+
+                &:hover {
+                    transform: translateY(-2px);
+                    border-color: rgba(234, 179, 8, 0.45);
+                }
+
+                .hashtag-icon-wrap {
+                    width: 42px;
+                    height: 42px;
+                    border-radius: 12px;
+                    background: rgba(234, 179, 8, 0.14);
+                    color: $highlight-yellow;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 1.1rem;
+                    flex-shrink: 0;
+                }
+
+                .hashtag-meta {
+                    flex: 1;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+
+                    strong {
+                        font-size: 15px;
+                        color: $text-white;
+                    }
+
+                    span {
+                        font-size: 12.5px;
+                        color: $text-gray-muted;
+                    }
+                }
+
+                .hashtag-arrow {
+                    color: $text-gray-muted;
+                    font-size: 13px;
+                }
+            }
         }
 
         .users-list {
@@ -223,4 +427,4 @@
             }
         }
     }
-}
+}

@@ -20,16 +20,33 @@ const messageSchema = new mongoose.Schema({
 
   attachments: [{
     url: { type: String, required: true },
-    type: { type: String, enum: ['image', 'video', 'file'], required: true },
+    type: { type: String, enum: ['image', 'video', 'audio', 'file'], required: true },
     name: { type: String, default: '' },
     size: { type: Number, default: 0 },
     mimeType: { type: String, default: '' },
+    duration: { type: Number, default: 0 },
   }],
 
   messageType: {
     type: String,
     enum: ['text', 'media', 'system'],
     default: 'text',
+  },
+
+  replyTo: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Message',
+    default: null,
+  },
+
+  reactions: [{
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    emoji: { type: String, required: true, maxlength: 16 },
+  }],
+
+  isDeleted: {
+    type: Boolean,
+    default: false,
   },
 
   isRead: {

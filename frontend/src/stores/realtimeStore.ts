@@ -118,6 +118,31 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       }
     });
 
+    // Realtime Read Receipts ("Đã xem")
+    socket.on('conversation_read', (data: { readerId?: string; readAt?: string }) => {
+      const currentUserId = useAuthStore.getState().user?._id;
+      if (!currentUserId || !data?.readerId) return;
+      useMessageStore.getState().markSentMessagesRead(data.readerId, currentUserId, data.readAt);
+    });
+
+    // Realtime Message Reactions
+    socket.on('message_reaction_updated', (data: { messageId?: string; user1?: string; user2?: string; reactions?: any[] }) => {
+      const currentUserId = useAuthStore.getState().user?._id;
+      if (!currentUserId || !data?.messageId) return;
+      const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+      if (!friendId) return;
+      useMessageStore.getState().updateMessageReactions(friendId, data.messageId, data.reactions || []);
+    });
+
+    // Realtime Message Unsent
+    socket.on('message_unsent', (data: { messageId?: string; user1?: string; user2?: string }) => {
+      const currentUserId = useAuthStore.getState().user?._id;
+      if (!currentUserId || !data?.messageId) return;
+      const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+      if (!friendId) return;
+      useMessageStore.getState().markMessageUnsent(friendId, data.messageId);
+    });
+
     activeSocket = socket;
     set({ socket, connected: socket.connected });
     return socket;

@@ -7,6 +7,35 @@ import RichText from '../../components/RichText/RichText';
 import ReportModal from '../../components/ReportModal/ReportModal';
 import NotFoundState from '../../components/NotFoundState/NotFoundState';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
+import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
+import { hasCustomCoverImage } from '../../utils/coverHelper';
+import { SocialLinkItem } from '../../types/user';
+
+const SOCIAL_PLATFORM_META: Record<string, { icon: string; label: string }> = {
+    facebook: { icon: 'fa-brands fa-facebook', label: 'Facebook' },
+    instagram: { icon: 'fa-brands fa-instagram', label: 'Instagram' },
+    github: { icon: 'fa-brands fa-github', label: 'GitHub' },
+    youtube: { icon: 'fa-brands fa-youtube', label: 'YouTube' },
+    x: { icon: 'fa-brands fa-x-twitter', label: 'X / Twitter' },
+    linkedin: { icon: 'fa-brands fa-linkedin', label: 'LinkedIn' },
+    tiktok: { icon: 'fa-brands fa-tiktok', label: 'TikTok' },
+    website: { icon: 'fa-solid fa-link', label: 'Website' },
+};
+
+const normalizeSocialLinks = (links?: Array<SocialLinkItem | string>): SocialLinkItem[] => {
+    if (!Array.isArray(links)) return [];
+    return links
+        .map((item) => {
+            if (typeof item === 'string' && /^https?:\/\//i.test(item.trim())) {
+                return { platform: 'website', url: item.trim() };
+            }
+            if (item && typeof item === 'object' && typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim())) {
+                return { platform: item.platform || 'website', url: item.url.trim() };
+            }
+            return null;
+        })
+        .filter((x): x is SocialLinkItem => Boolean(x));
+};
 import api from '../../api/axios';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
@@ -292,7 +321,11 @@ const Profile = () => {
                 <div>
                     <div className='media-container'>
                         <div className='coverBannerWrap'>
-                            <img src={userParam.coverImage} alt='background' className='backgroundImg' />
+                            {hasCustomCoverImage(userParam.coverImage) ? (
+                                <img src={userParam.coverImage} alt='background' className='backgroundImg' />
+                            ) : (
+                                <div className='backgroundImg defaultCoverGradient' aria-label='Ảnh bìa mặc định' />
+                            )}
                             {isOwnProfile && (
                                 <>
                                     <input
@@ -335,7 +368,10 @@ const Profile = () => {
                                     {/* <i className="fa-solid fa-camera"></i> */}
                                 </div>
                                 <div className='namePr'>
-                                    <p className='name'>{userParam.fullname}</p>
+                                    <p className='name'>
+                                        {userParam.fullname}
+                                        <VerifiedBadge verified={userParam.isVerifiedBadge} size='lg' />
+                                    </p>
                                     <p className='username'>@{userParam.username}</p>
                                     <div className='followInfo'>
                                         <p
@@ -439,6 +475,24 @@ const Profile = () => {
                                             <p>{userParam.bio}</p>
                                         </li>
                                     )}
+                                    {normalizeSocialLinks(userParam.socialLinks).map((link, idx) => {
+                                        const meta = SOCIAL_PLATFORM_META[link.platform] || SOCIAL_PLATFORM_META.website;
+                                        const shortHost = link.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+                                        return (
+                                            <li key={`${link.url}-${idx}`} className='socialLinkRow'>
+                                                <i className={meta.icon} aria-hidden='true'></i>
+                                                <a
+                                                    href={link.url}
+                                                    target='_blank'
+                                                    rel='noopener noreferrer'
+                                                    className='profileSocialAnchor'
+                                                    title={link.url}
+                                                >
+                                                    {shortHost}
+                                                </a>
+                                            </li>
+                                        );
+                                    })}
                                 </ul>
                             </div>
 
@@ -509,13 +563,30 @@ const Profile = () => {
                                         <p className='textEmpty'>Chưa có bài viết nào</p>
                                     </div>
                                 ) : (
-                                    userPosts.map((post) => (
-                                        <Post
-                                            key={post._id}
-                                            post={post}
-                                            currentUserAvatar={userLogin?.avatar}
-                                        />
-                                    ))
+                                    [...userPosts]
+                                        .sort((a, b) => {
+                                            const aPinned = userParam.pinnedPost && String(a._id) === String(userParam.pinnedPost) ? 1 : 0;
+                                            const bPinned = userParam.pinnedPost && String(b._id) === String(userParam.pinnedPost) ? 1 : 0;
+                                            return bPinned - aPinned;
+                                        })
+                                        .map((post) => {
+                                            const isPostPinned = Boolean(
+                                                userParam.pinnedPost && String(post._id) === String(userParam.pinnedPost)
+                                            );
+                                            return (
+                                                <Post
+                                                    key={post._id}
+                                                    post={post}
+                                                    currentUserAvatar={userLogin?.avatar}
+                                                    isPinned={isPostPinned}
+                                                    onTogglePin={(postId, nowPinned) => {
+                                                        setUserParam((prev: any) =>
+                                                            prev ? { ...prev, pinnedPost: nowPinned ? postId : null } : prev
+                                                        );
+                                                    }}
+                                                />
+                                            );
+                                        })
                                 )
                             )}
 

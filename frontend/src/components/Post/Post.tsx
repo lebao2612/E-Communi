@@ -12,6 +12,7 @@ import {
 } from '../MentionAutocomplete/MentionAutocomplete';
 import RichText from '../RichText/RichText';
 import ReportModal from '../ReportModal/ReportModal';
+import VerifiedBadge from '../VerifiedBadge/VerifiedBadge';
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
@@ -27,6 +28,8 @@ interface PostProps {
     onPostDeleted?: (postId: string) => void;
     onUnbookmarked?: (postId: string) => void;
     defaultShowComments?: boolean;
+    isPinned?: boolean;
+    onTogglePin?: (postId: string, pinned: boolean) => void;
 }
 
 const MAX_REPLY_DEPTH = 3;
@@ -274,6 +277,8 @@ const Post: React.FC<PostProps> = ({
     onPostDeleted,
     onUnbookmarked,
     defaultShowComments = false,
+    isPinned = false,
+    onTogglePin,
 }) => {
     const { user } = useAuth();
     const setAuthUser = useAuthStore((state) => state.setUser);
@@ -1071,6 +1076,12 @@ const Post: React.FC<PostProps> = ({
 
     return (
         <div className='friendPost' ref={lastPostElementRef}>
+            {isPinned && (
+                <div className='pinnedPostBanner'>
+                    <i className='fa-solid fa-thumbtack'></i>
+                    <span>Bài viết đã ghim</span>
+                </div>
+            )}
             {isPureRepost && (
                 <div className='repostBanner'>
                     <i className='fa-solid fa-retweet'></i>
@@ -1105,6 +1116,7 @@ const Post: React.FC<PostProps> = ({
                             style={{ cursor: post.user?.username ? 'pointer' : 'default' }}
                         >
                             {post.user?.fullname}
+                            <VerifiedBadge verified={post.user?.isVerifiedBadge} size='sm' />
                         </p>
                         <span
                             className='postDate clickableDate'
@@ -1159,6 +1171,26 @@ const Post: React.FC<PostProps> = ({
                                                 <span>Chỉnh sửa bài viết</span>
                                             </button>
                                         )}
+                                        <button
+                                            type='button'
+                                            onClick={async () => {
+                                                setShowOwnerMenu(false);
+                                                try {
+                                                    const res = await api.put(`/api/users/pin-post/${post._id}`);
+                                                    const nowPinned = Boolean(res.data?.pinnedPost && String(res.data.pinnedPost) === String(post._id));
+                                                    if (user) {
+                                                        setAuthUser({ ...user, pinnedPost: res.data?.pinnedPost || null });
+                                                    }
+                                                    onTogglePin?.(post._id, nowPinned);
+                                                    toast.success(res.data?.message || (nowPinned ? 'Đã ghim bài viết!' : 'Đã bỏ ghim bài viết'));
+                                                } catch (err: any) {
+                                                    toast.error(err?.response?.data?.error || 'Không thể ghim bài viết.');
+                                                }
+                                            }}
+                                        >
+                                            <i className='fa-solid fa-thumbtack'></i>
+                                            <span>{isPinned || user?.pinnedPost === post._id ? 'Bỏ ghim bài viết' : 'Ghim lên trang cá nhân'}</span>
+                                        </button>
                                         <button
                                             type='button'
                                             className='dangerAction'
@@ -1295,7 +1327,7 @@ const Post: React.FC<PostProps> = ({
             {showComments && (
                 <div className='commentsSection'>
                     {isLoadingComments ? (
-                        <p className='loadingComments'>Loading comments...</p>
+                        <p className='loadingComments'>Đang tải bình luận...</p>
                     ) : (
                         <CommentThread
                             comments={comments}
@@ -1321,7 +1353,7 @@ const Post: React.FC<PostProps> = ({
                         <input
                             ref={commentInputRef}
                             type='text'
-                            placeholder='Write your comment...'
+                            placeholder='Viết bình luận... (Hỗ trợ @nhắc đến)'
                             className='inputComment'
                             value={commentInput}
                             onChange={e => {

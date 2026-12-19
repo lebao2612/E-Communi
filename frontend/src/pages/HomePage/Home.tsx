@@ -7,6 +7,7 @@ import { useHomeLogic } from '../../scripts/home';
 import CreatePostModal from '../../components/CreatePostModal/CreatePostModal';
 import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
+import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
 
@@ -36,6 +37,31 @@ const Home = () => {
     const navigate = useNavigate();
     const [followBusyIds, setFollowBusyIds] = useState<Record<string, boolean>>({});
     const [trendingTags, setTrendingTags] = useState<Array<{ tag: string; count: number }>>([]);
+    const [smartSuggestions, setSmartSuggestions] = useState<Array<{
+        _id: string;
+        username: string;
+        fullname: string;
+        avatar?: string;
+        isVerifiedBadge?: boolean;
+        mutualCount?: number;
+    }>>([]);
+
+    useEffect(() => {
+        if (!user?._id) return;
+        let cancelled = false;
+        api.get('/api/users/suggestions', { params: { limit: 5 } })
+            .then((res) => {
+                if (!cancelled && Array.isArray(res.data?.users)) {
+                    setSmartSuggestions(res.data.users);
+                }
+            })
+            .catch(() => {
+                // Fallback cleanly to allUsers
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [user?._id]);
 
     useEffect(() => {
         let cancelled = false;
@@ -62,10 +88,13 @@ const Home = () => {
 
     const suggestedUsers = useMemo(() => {
         if (!user) return [];
+        if (smartSuggestions.length > 0) {
+            return smartSuggestions.slice(0, 4);
+        }
         const notFollowing = allUsers.filter((u) => u._id !== user._id && !followingIdSet.has(u._id));
         const base = notFollowing.length > 0 ? notFollowing : allUsers.filter((u) => u._id !== user._id);
-        return base.slice(0, 4);
-    }, [allUsers, user, followingIdSet]);
+        return base.slice(0, 4).map((u) => ({ ...u, mutualCount: 0 }));
+    }, [smartSuggestions, allUsers, user, followingIdSet]);
 
     const handleQuickToggleFollow = async (targetUserId: string) => {
         if (!user || followBusyIds[targetUserId]) return;
@@ -149,8 +178,15 @@ const Home = () => {
                                                             className="suggestedAva"
                                                         />
                                                         <div className="suggestedMeta">
-                                                            <p className="suggestedName">{candidate.fullname}</p>
-                                                            <p className="suggestedHandle">@{candidate.username}</p>
+                                                            <p className="suggestedName">
+                                                                {candidate.fullname}
+                                                                <VerifiedBadge verified={candidate.isVerifiedBadge} size="sm" />
+                                                            </p>
+                                                            <p className="suggestedHandle">
+                                                                {candidate.mutualCount && candidate.mutualCount > 0
+                                                                    ? `Có ${candidate.mutualCount} người theo dõi chung`
+                                                                    : `@${candidate.username}`}
+                                                            </p>
                                                         </div>
                                                     </div>
                                                     <button
@@ -214,7 +250,7 @@ const Home = () => {
                                 <img src={user.avatar} alt="avatar" className="imgPost" />
                                 <input
                                     type="text"
-                                    placeholder={`What's on your mind, ${user.fullname}?`}
+                                    placeholder={`Bạn đang nghĩ gì, ${user.fullname}?`}
                                     className="inputPost"
                                     readOnly={true}
                                     onClick={() => setIsModalOpen(true)}
@@ -332,7 +368,7 @@ const Home = () => {
                         </div>
 
                         <div className="friends-container">
-                            <p className="contact-head">Contacts</p>
+                            <p className="contact-head">Liên hệ</p>
                             <div className="friendList">
                                 {allUsers.map(friend => (
                                     <div

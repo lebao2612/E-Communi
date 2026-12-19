@@ -162,8 +162,26 @@ const uploadPostVideo = async ({ file }) => {
     };
 };
 
+const uploadChatAudio = async ({ file }) => {
+    const result = await uploadToCloudinary(file.buffer, 'e-community/chat/audio', {
+        resource_type: 'video',
+    });
+
+    return {
+        message: 'Voice message uploaded successfully',
+        attachment: {
+            url: result.secure_url,
+            type: 'audio',
+            name: decodeOriginalFilename(file.originalname || 'voice-message.webm'),
+            size: file.size || file.buffer?.length || 0,
+            mimeType: file.mimetype || 'audio/webm',
+        },
+    };
+};
+
 module.exports = {
     uploadImage,
     uploadChatFile,
     uploadPostVideo,
+    uploadChatAudio,
 };

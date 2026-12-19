@@ -21,8 +21,8 @@ router.patch('/me', authMiddleware, validateUpdateUserBody, userController.updat
 router.put('/update', authMiddleware, validateUpdateUserBody, userController.updateUser);
 router.patch('/change-password', authMiddleware, authLimiter, validateChangePasswordBody, userController.changePassword);
 
-// GET /api/users/
-router.get('/', userController.getAllUsers);
+// GET /api/users/ (Yêu cầu đăng nhập + hỗ trợ phân trang an toàn)
+router.get('/', authMiddleware, userController.getAllUsers);
 
 // POST /api/users/login (Áp dụng authLimiter chống brute-force)
 router.post('/login', authLimiter, validateLoginBody, userController.login);
@@ -52,8 +52,10 @@ router.post('/unfollow/:id', authMiddleware, validateUserIdParam, userController
 router.get('/followers/:id', validateUserIdParam, userController.getFollowers);
 router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 
-// Mention autocomplete suggestions (must be declared before /:username)
+// Mention autocomplete & Smart Mutual-Friends Suggestions (must be declared before /:username)
 router.get('/mentions/suggest', authMiddleware, userController.suggestMentions);
+router.get('/suggestions', authMiddleware, userController.getSuggestedUsers);
+router.put('/pin-post/:postId', authMiddleware, userController.togglePinPost);
 
 // Safety system: Block & Mute (Task 8.1)
 router.get('/safety/lists', authMiddleware, userController.getSafetyLists);

@@ -1,13 +1,39 @@
 const mongoose = require('mongoose');
 const { createHttpError } = require('../utils/errorHelpers');
 
+const sanitizeSocialLinks = (links) => {
+    if (!Array.isArray(links)) return [];
+    const allowedPlatforms = new Set(['facebook', 'instagram', 'github', 'youtube', 'x', 'linkedin', 'tiktok', 'website']);
+    const cleaned = [];
+
+    for (const item of links.slice(0, 5)) {
+        if (typeof item === 'string') {
+            const url = item.trim();
+            if (/^https?:\/\/.+/i.test(url)) {
+                cleaned.push({ platform: 'website', url: url.slice(0, 300) });
+            }
+            continue;
+        }
+        if (item && typeof item === 'object' && typeof item.url === 'string') {
+            const url = item.url.trim();
+            if (!/^https?:\/\/.+/i.test(url)) continue;
+            const rawPlatform = typeof item.platform === 'string' ? item.platform.trim().toLowerCase() : 'website';
+            cleaned.push({
+                platform: allowedPlatforms.has(rawPlatform) ? rawPlatform : 'website',
+                url: url.slice(0, 300),
+            });
+        }
+    }
+    return cleaned;
+};
+
 const parseAllowedUpdates = (updates) => {
-    const allowedUpdates = ['fullname', 'bio', 'avatar', 'coverImage'];
+    const allowedUpdates = ['fullname', 'bio', 'avatar', 'coverImage', 'socialLinks'];
     const result = {};
 
     Object.keys(updates || {}).forEach((key) => {
         if (allowedUpdates.includes(key)) {
-            result[key] = updates[key];
+            result[key] = key === 'socialLinks' ? sanitizeSocialLinks(updates[key]) : updates[key];
         }
     });
 

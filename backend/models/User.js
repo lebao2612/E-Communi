@@ -60,7 +60,29 @@ const userSchema = new mongoose.Schema({
 
   coverImage: {
     type: String,
-    default: "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+    default: ""
+  },
+
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user',
+  },
+
+  isVerifiedBadge: {
+    type: Boolean,
+    default: false,
+  },
+
+  isSuspended: {
+    type: Boolean,
+    default: false,
+  },
+
+  pinnedPost: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Post',
+    default: null,
   },
 
   bio: {

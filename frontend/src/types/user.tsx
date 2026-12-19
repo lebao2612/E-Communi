@@ -1,3 +1,8 @@
+export interface SocialLinkItem {
+    platform: 'facebook' | 'instagram' | 'github' | 'youtube' | 'x' | 'linkedin' | 'tiktok' | 'website' | string;
+    url: string;
+}
+
 export interface User {
     _id: string;
     username: string;
@@ -7,7 +12,11 @@ export interface User {
     coverImage: string;
     bio: string;
     createdAt: string;
-    socialLinks: string[];
+    role?: 'user' | 'admin';
+    isVerifiedBadge?: boolean;
+    isSuspended?: boolean;
+    pinnedPost?: string | null;
+    socialLinks: Array<SocialLinkItem | string>;
     followers?: string[];
     following?: string[];
     savedPosts?: string[];

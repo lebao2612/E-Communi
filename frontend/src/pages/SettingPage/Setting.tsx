@@ -5,6 +5,11 @@ import { toast } from '../../stores/toastStore';
 import { useNavigate } from 'react-router-dom';
 import api, { setAccessToken } from '../../api/axios';
 import images from '../../assets/images';
+import {
+    isNotificationSoundEnabled,
+    setNotificationSoundEnabled,
+    playNotificationSound,
+} from '../../utils/notificationSound';
 import './setting.scss';
 
 interface SafetyUserItem {
@@ -23,6 +28,19 @@ const Setting = () => {
     const [blockedList, setBlockedList] = useState<SafetyUserItem[]>([]);
     const [mutedList, setMutedList] = useState<SafetyUserItem[]>([]);
     const [isLoadingSafety, setIsLoadingSafety] = useState(false);
+    const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isNotificationSoundEnabled());
+
+    const handleToggleSound = () => {
+        const next = !soundEnabled;
+        setSoundEnabled(next);
+        setNotificationSoundEnabled(next);
+        if (next) {
+            playNotificationSound(0.25, true);
+            toast.success('Đã bật âm thanh thông báo & tin nhắn.');
+        } else {
+            toast.info('Đã tắt âm thanh thông báo.');
+        }
+    };
 
     useEffect(() => {
         if (!showSafetyPanel) return;
@@ -157,6 +175,16 @@ const Setting = () => {
                         </div>
                         <i className="fa-solid fa-chevron-right"></i>
                     </div>
+
+                    {user?.role === 'admin' && (
+                        <div className="settingItem" onClick={() => navigate('/admin')}>
+                            <div className="itemInfo">
+                                <span className="itemTitle">Bảng điều khiển Quản trị (Admin)</span>
+                                <span className="itemDesc">Duyệt báo cáo vi phạm, cấp tích xanh và thống kê hệ thống</span>
+                            </div>
+                            <i className="fa-solid fa-shield-halved" style={{ color: '#eab308' }}></i>
+                        </div>
+                    )}
 
                     <div
                         className={`settingItem ${showChangePassword ? 'expanded' : ''}`}
@@ -357,17 +385,34 @@ const Setting = () => {
 
                 <div className="settingSection">
                     <h3>Tùy chọn ứng dụng</h3>
-                    <div className="settingItem">
+                    <div className="settingItem" onClick={handleToggleSound}>
                         <div className="itemInfo">
-                            <span className="itemTitle">Giao diện (Chủ đề)</span>
-                            <span className="itemDesc">Chế độ tối (Mặc định)</span>
+                            <span className="itemTitle">Âm thanh thông báo &amp; tin nhắn</span>
+                            <span className="itemDesc">
+                                {soundEnabled
+                                    ? 'Đang bật — phát tiếng ting khi có tin nhắn hoặc thông báo mới'
+                                    : 'Đang tắt — nhận thông báo im lặng'}
+                            </span>
                         </div>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={soundEnabled}
+                            className={`settingToggleSwitch ${soundEnabled ? 'isOn' : ''}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSound();
+                            }}
+                        >
+                            <span className="toggleKnob" />
+                        </button>
                     </div>
                     <div className="settingItem">
                         <div className="itemInfo">
-                            <span className="itemTitle">Thông báo</span>
-                            <span className="itemDesc">Thông báo thời gian thực trong trang</span>
+                            <span className="itemTitle">Giao diện (Chủ đề)</span>
+                            <span className="itemDesc">Dark &amp; Gold (Mặc định)</span>
                         </div>
+                        <span className="settingBadge">Dark</span>
                     </div>
                 </div>
 

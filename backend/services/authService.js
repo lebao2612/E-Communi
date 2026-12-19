@@ -108,6 +108,10 @@ const login = async ({ identifier, username, password }) => {
         throw createHttpError('Tài khoản không tồn tại', 404);
     }
 
+    if (user.isSuspended) {
+        throw createHttpError('Tài khoản của bạn đã bị tạm khóa bởi quản trị viên.', 403);
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
         throw createHttpError('Mật khẩu không chính xác', 401);
@@ -144,6 +148,10 @@ const refreshToken = async (inputRefreshToken) => {
     const user = await User.findById(payload.userId);
     if (!user) {
         throw createHttpError('Tài khoản không tồn tại', 404);
+    }
+
+    if (user.isSuspended) {
+        throw createHttpError('Tài khoản của bạn đã bị tạm khóa bởi quản trị viên.', 403);
     }
 
     // Token Reuse Detection (Phát hiện tấn công phát lại / đánh cắp token):
@@ -651,6 +659,10 @@ const changePassword = async ({ userId, currentPassword, newPassword, confirmPas
     const user = await User.findById(userId);
     if (!user) {
         throw createHttpError('Tài khoản không tồn tại', 404);
+    }
+
+    if (user.isSuspended) {
+        throw createHttpError('Tài khoản của bạn đã bị tạm khóa bởi quản trị viên.', 403);
     }
 
     const isCurrentMatch = await bcrypt.compare(currentPassword, user.password);

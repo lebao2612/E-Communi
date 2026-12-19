@@ -66,6 +66,14 @@ button {
     outline-offset: 2px;
 }
 
+/* Sleek Default Cover Gradient for users without a custom cover image */
+.defaultCoverGradient {
+    background:
+        radial-gradient(circle at 20% 25%, rgba(234, 179, 8, 0.24) 0%, transparent 52%),
+        radial-gradient(circle at 82% 75%, rgba(99, 102, 241, 0.22) 0%, transparent 50%),
+        linear-gradient(135deg, #1d1d21 0%, #27272c 52%, #18181b 100%);
+}
+
 @include down(sm) {
     body {
         padding-bottom: calc(70px + env(safe-area-inset-bottom));

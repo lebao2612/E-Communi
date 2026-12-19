@@ -1,32 +1,48 @@
+const SOUND_PREF_KEY = 'bchat_sound_enabled';
+
+export const isNotificationSoundEnabled = (): boolean => {
+  try {
+    const raw = localStorage.getItem(SOUND_PREF_KEY);
+    if (raw === null) return true;
+    return raw === 'true';
+  } catch {
+    return true;
+  }
+};
+
+export const setNotificationSoundEnabled = (enabled: boolean): void => {
+  try {
+    localStorage.setItem(SOUND_PREF_KEY, String(enabled));
+  } catch {
+    // Ignore storage errors
+  }
+};
+
 /**
  * Play a notification sound using Web Audio API
- * Creates a simple "ting" bell sound
+ * Respects user's sound preference in Settings unless force=true
  */
-export const playNotificationSound = (volume: number = 0.3) => {
+export const playNotificationSound = (volume: number = 0.3, force: boolean = false) => {
+  if (!force && !isNotificationSoundEnabled()) {
+    return;
+  }
+
   try {
-    // Use AudioContext to create a beep/ting sound
     const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
-    // Create oscillator for the sound
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
-    
+
     oscillator.connect(gainNode);
     gainNode.connect(audioContext.destination);
-    
-    // Set sound parameters for a pleasant "ting"
-    oscillator.frequency.value = 800; // Hz - higher pitch for notification
+
+    oscillator.frequency.value = 800;
     oscillator.type = 'sine';
-    
-    // Set volume
+
     gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
-    
-    // Fade out
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-    
-    // Play for 500ms
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.45);
+
     oscillator.start(audioContext.currentTime);
-    oscillator.stop(audioContext.currentTime + 0.5);
+    oscillator.stop(audioContext.currentTime + 0.45);
   } catch (error) {
     console.warn('Failed to play notification sound:', error);
   }

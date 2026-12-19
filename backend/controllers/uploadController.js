@@ -55,9 +55,19 @@ const uploadVideo = asyncHandler(async (req, res) => {
     res.status(200).json(result);
 });
 
+const uploadAudio = asyncHandler(async (req, res) => {
+    const result = await uploadService.uploadChatAudio({
+        file: req.file,
+        userId: req.userId,
+    });
+
+    res.status(200).json(result);
+});
+
 module.exports = {
     uploadImage,
     uploadMultipleImages,
     uploadChatAttachments,
     uploadVideo,
+    uploadAudio,
 };

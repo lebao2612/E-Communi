@@ -1,6 +1,16 @@
 const multer = require('multer');
 
-const { upload, chatUpload, videoUpload, allowedImageMimeTypes, allowedVideoMimeTypes, hasValidImageSignature } = require('./uploadMiddleware');
+const {
+    upload,
+    chatUpload,
+    videoUpload,
+    audioUpload,
+    allowedImageMimeTypes,
+    allowedVideoMimeTypes,
+    allowedAudioMimeTypes,
+    normalizeMime,
+    hasValidImageSignature,
+} = require('./uploadMiddleware');
 const { createHttpError } = require('../utils/errorHelpers');
 
 const uploadSingleImage = (req, res, next) => {
@@ -138,6 +148,31 @@ const validateUploadedVideo = (req, res, next) => {
     next();
 };
 
+const uploadSingleAudio = (req, res, next) => {
+    audioUpload.single('audio')(req, res, (error) => {
+        if (!error) {
+            return next();
+        }
+        if (error instanceof multer.MulterError) {
+            const msg = error.code === 'LIMIT_FILE_SIZE'
+                ? 'Tin nhắn thoại vượt quá giới hạn 10MB'
+                : error.message;
+            return next(createHttpError(msg, 400));
+        }
+        return next(createHttpError(error.message || 'Tệp âm thanh không hợp lệ', 400));
+    });
+};
+
+const validateUploadedAudio = (req, res, next) => {
+    if (!req.file) {
+        return next(createHttpError('Vui lòng gửi tệp âm thanh', 400));
+    }
+    if (!allowedAudioMimeTypes.has(normalizeMime(req.file.mimetype))) {
+        return next(createHttpError('Định dạng âm thanh không được hỗ trợ', 400));
+    }
+    next();
+};
+
 module.exports = {
     uploadSingleImage,
     uploadMultipleImages,
@@ -147,4 +182,6 @@ module.exports = {
     validateChatAttachments,
     uploadSingleVideo,
     validateUploadedVideo,
+    uploadSingleAudio,
+    validateUploadedAudio,
 };

@@ -9,7 +9,6 @@ import friend1 from './friend1.svg';
 import friend2 from './friend2.svg';
 import anhnen from './anhnen.jpg';
 import mylove from './mylove.jpg';
-import ace from './aotuong.jpg';
 
 const images = {
   logo,
@@ -23,7 +22,6 @@ const images = {
   friend2,
   anhnen,
   mylove,
-  ace,
 };
 
 export default images;

@@ -6,7 +6,11 @@ const { getRefreshTokenCookieOptions } = require('../utils/cookieOptions');
 
 // [GET] /api/users/
 exports.getAllUsers = asyncHandler(async (req, res) => {
-  const users = await userService.getAllUsers();
+  const users = await userService.getAllUsers({
+    currentUserId: req.userId,
+    limit: req.query.limit,
+    skip: req.query.skip,
+  });
   res.json(users);
 });
 
@@ -285,6 +289,26 @@ exports.suggestMentions = asyncHandler(async (req, res) => {
     currentUserId: req.userId,
     q: req.query.q || '',
     limit: req.query.limit || 8,
+  });
+
+  res.json(result);
+});
+
+// [GET] /api/users/suggestions?limit=6 (Gợi ý theo dõi dựa trên bạn chung)
+exports.getSuggestedUsers = asyncHandler(async (req, res) => {
+  const result = await userService.getSuggestedUsers({
+    currentUserId: req.userId,
+    limit: req.query.limit || 6,
+  });
+
+  res.json(result);
+});
+
+// [PUT] /api/users/pin-post/:postId (Ghim / Bỏ ghim bài viết trên trang cá nhân)
+exports.togglePinPost = asyncHandler(async (req, res) => {
+  const result = await userService.togglePinPost({
+    currentUserId: req.userId,
+    postId: req.params.postId,
   });
 
   res.json(result);

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Message } from '../types/message';
+import { Message, MessageReaction } from '../types/message';
 import { User } from '../types/user';
 
 interface MessageStoreState {
@@ -26,6 +26,9 @@ interface MessageStoreState {
   setUnreadCountByFriendId: (data: Record<string, number>) => void;
   resetAllUnreadCounts: () => void;
   setFriendTyping: (friendId: string, isTyping: boolean) => void;
+  markSentMessagesRead: (friendId: string, currentUserId: string, readAt?: string) => void;
+  updateMessageReactions: (friendId: string, messageId: string, reactions: MessageReaction[]) => void;
+  markMessageUnsent: (friendId: string, messageId: string) => void;
 }
 
 export const useMessageStore = create<MessageStoreState>((set) => ({
@@ -135,4 +138,51 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
         [friendId]: isTyping,
       },
     })),
+
+  markSentMessagesRead: (friendId, currentUserId, readAt) =>
+    set((state) => {
+      const existing = state.messagesByFriendId[friendId];
+      if (!existing || existing.length === 0) return state;
+      const nowIso = readAt || new Date().toISOString();
+      return {
+        messagesByFriendId: {
+          ...state.messagesByFriendId,
+          [friendId]: existing.map((m) =>
+            m.user1 === currentUserId && !m.isRead
+              ? { ...m, isRead: true, readAt: nowIso }
+              : m
+          ),
+        },
+      };
+    }),
+
+  updateMessageReactions: (friendId, messageId, reactions) =>
+    set((state) => {
+      const existing = state.messagesByFriendId[friendId];
+      if (!existing) return state;
+      return {
+        messagesByFriendId: {
+          ...state.messagesByFriendId,
+          [friendId]: existing.map((m) =>
+            m._id === messageId ? { ...m, reactions } : m
+          ),
+        },
+      };
+    }),
+
+  markMessageUnsent: (friendId, messageId) =>
+    set((state) => {
+      const existing = state.messagesByFriendId[friendId];
+      if (!existing) return state;
+      return {
+        messagesByFriendId: {
+          ...state.messagesByFriendId,
+          [friendId]: existing.map((m) =>
+            m._id === messageId
+              ? { ...m, isDeleted: true, content: '', attachments: [], reactions: [] }
+              : m
+          ),
+        },
+      };
+    }),
 }));

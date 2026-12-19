@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useLocation, Routes, Route } from "react-router-dom";
 import ProtectedRoute from './components/ProtectedRoute';
 import Header from './components/Header/Header';
@@ -7,6 +7,8 @@ import MobileBottomNav from './components/MobileBottomNav/MobileBottomNav';
 import GlobalCallOverlay from './components/GlobalCallOverlay/GlobalCallOverlay';
 import NotFoundState from './components/NotFoundState/NotFoundState';
 import { WebRTCProvider } from './contexts/WebRTCContext';
+import { useNotificationStore } from './stores/notificationStore';
+import { useMessageStore } from './stores/messageStore';
 import "./styles/global.scss";
 import "@fontsource/montserrat/index.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
@@ -23,6 +25,7 @@ const ChangeProfile = lazy(() => import("./pages/ChangeProfilePage/Changeprofile
 const Search = lazy(() => import("./pages/SearchPage/Search"));
 const PostDetailPage = lazy(() => import("./pages/PostDetailPage/PostDetailPage"));
 const HashtagPage = lazy(() => import("./pages/HashtagPage/HashtagPage"));
+const Admin = lazy(() => import("./pages/AdminPage/Admin"));
 
 const PageLoader = () => (
   <div
@@ -44,6 +47,17 @@ function App() {
   const location = useLocation();
   const hideHeaderRoutes = ['/login', '/register', '/forgot-password'];
   const shouldHideHeader = hideHeaderRoutes.includes(location.pathname);
+
+  const unreadNotifCount = useNotificationStore((state) => state.unreadCount);
+  const unreadCountByFriendId = useMessageStore((state) => state.unreadCountByFriendId);
+
+  // Dynamic browser tab title with live unread badge count
+  useEffect(() => {
+    const unreadMessages = Object.values(unreadCountByFriendId).reduce((sum, n) => sum + (n || 0), 0);
+    const totalUnread = unreadNotifCount + unreadMessages;
+    const prefix = totalUnread > 0 ? `(${totalUnread > 99 ? '99+' : totalUnread}) ` : '';
+    document.title = `${prefix}BChat - E-Community`;
+  }, [unreadNotifCount, unreadCountByFriendId]);
 
   return (
     <WebRTCProvider>
@@ -105,10 +119,10 @@ function App() {
             }
           />
           <Route
-            path="/:username"
+            path="/admin"
             element={
               <ProtectedRoute>
-                <Profile />
+                <Admin />
               </ProtectedRoute>
             }
           />
@@ -125,6 +139,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ChangeProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/:username"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />

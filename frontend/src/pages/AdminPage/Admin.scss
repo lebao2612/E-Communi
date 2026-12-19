@@ -1,0 +1,476 @@
+@import "../../styles/_variables.scss";
+
+.adminPage {
+    min-height: calc(100dvh - 68px);
+    background: $bg-main;
+    color: $text-white;
+    padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 28px);
+
+    .adminContainer {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .adminHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+
+        .adminBadge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: $highlight-yellow;
+            background: rgba(234, 179, 8, 0.14);
+            border: 1px solid rgba(234, 179, 8, 0.35);
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+            font-weight: 800;
+        }
+
+        .adminBackBtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: $text-white;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+
+            &:hover {
+                border-color: $highlight-yellow;
+                color: $highlight-yellow;
+            }
+        }
+    }
+
+    .adminTabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 10px;
+
+        .adminTabBtn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+            color: $text-gray-primary;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+
+            &.active {
+                background: rgba(234, 179, 8, 0.16);
+                border-color: rgba(234, 179, 8, 0.55);
+                color: $highlight-yellow;
+            }
+
+            .pendingCountPill {
+                background: #ef4444;
+                color: #fff;
+                font-size: 0.72rem;
+                padding: 1px 7px;
+                border-radius: 999px;
+            }
+        }
+    }
+
+    .kpiGrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 14px;
+        margin-bottom: 18px;
+
+        .kpiCard {
+            background: $bg-card;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+
+            &.highlight {
+                border-color: rgba(234, 179, 8, 0.45);
+                background: rgba(234, 179, 8, 0.08);
+            }
+
+            .kpiLabel {
+                font-size: 0.8rem;
+                color: $text-gray-secondary;
+            }
+
+            .kpiValue {
+                font-size: 1.6rem;
+                font-weight: 800;
+                color: $text-white;
+            }
+        }
+    }
+
+    .activityChartCard {
+        background: $bg-card;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 20px;
+
+        .chartHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+
+            h3 {
+                margin: 0;
+                font-size: 1rem;
+            }
+
+            .chartLegend {
+                display: flex;
+                gap: 14px;
+                font-size: 0.8rem;
+                color: $text-gray-secondary;
+
+                span {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                }
+
+                .dot {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 3px;
+                    display: inline-block;
+
+                    &.users { background: #38bdf8; }
+                    &.posts { background: $highlight-yellow; }
+                }
+            }
+        }
+
+        .barChartGrid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            align-items: end;
+            min-height: 165px;
+
+            .barDayCol {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+
+                .barsPair {
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 5px;
+                    height: 132px;
+
+                    .bar {
+                        width: 22px;
+                        border-radius: 6px 6px 2px 2px;
+                        display: flex;
+                        align-items: flex-start;
+                        justify-content: center;
+                        padding-top: 2px;
+                        font-size: 0.68rem;
+                        font-weight: 700;
+
+                        &.users {
+                            background: rgba(56, 189, 248, 0.85);
+                            color: #0b1120;
+                        }
+
+                        &.posts {
+                            background: $highlight-yellow;
+                            color: #18181b;
+                        }
+                    }
+                }
+
+                .barLabel {
+                    font-size: 0.76rem;
+                    color: $text-gray-muted;
+                }
+            }
+        }
+    }
+
+    .reportFilterBar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+
+        .filterPill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.04);
+            color: $text-gray-primary;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+
+            &.active {
+                background: rgba(234, 179, 8, 0.16);
+                border-color: $highlight-yellow;
+                color: $highlight-yellow;
+            }
+        }
+    }
+
+    .reportsList,
+    .adminUsersList {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .reportCard {
+        background: $bg-card;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+
+        .reportCardTop {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+
+            .reportTypeBadge {
+                font-size: 0.72rem;
+                font-weight: 700;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(56, 189, 248, 0.16);
+                color: #7dd3fc;
+
+                &.user {
+                    background: rgba(234, 179, 8, 0.16);
+                    color: $highlight-yellow;
+                }
+            }
+
+            .reportReason {
+                font-size: 0.88rem;
+                font-weight: 700;
+            }
+
+            .reportStatusTag {
+                margin-left: auto;
+                font-size: 0.72rem;
+                text-transform: uppercase;
+                font-weight: 700;
+                padding: 3px 9px;
+                border-radius: 999px;
+                background: rgba(255, 255, 255, 0.08);
+            }
+        }
+
+        .reportMeta {
+            margin: 0;
+            font-size: 0.84rem;
+            color: $text-gray-secondary;
+        }
+
+        .reportPreviewBox {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 0.86rem;
+
+            &.deleted {
+                color: $text-gray-muted;
+                font-style: italic;
+            }
+        }
+
+        .reportActions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+    }
+
+    .adminUserSearchBar {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 14px;
+
+        input {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: $bg-card;
+            color: $text-white;
+            outline: none;
+
+            &:focus {
+                border-color: $highlight-yellow;
+            }
+        }
+
+        button {
+            padding: 10px 18px;
+            border-radius: 12px;
+            border: none;
+            background: $highlight-yellow;
+            color: #18181b;
+            font-weight: 700;
+            cursor: pointer;
+        }
+    }
+
+    .adminUserRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        background: $bg-card;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 12px 16px;
+
+        .adminUserIdentity {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+
+            img {
+                width: 42px;
+                height: 42px;
+                border-radius: 50%;
+                object-fit: cover;
+            }
+
+            div {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+
+                strong {
+                    font-size: 0.92rem;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    flex-wrap: wrap;
+                }
+
+                span {
+                    font-size: 0.78rem;
+                    color: $text-gray-muted;
+                }
+            }
+
+            .roleTag {
+                font-size: 0.68rem;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: rgba(234, 179, 8, 0.18);
+                color: $highlight-yellow;
+            }
+
+            .suspendedTag {
+                font-size: 0.68rem;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: rgba(239, 68, 68, 0.2);
+                color: #fca5a5;
+            }
+        }
+
+        .adminUserActions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+    }
+
+    .modBtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid transparent;
+
+        &.danger {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+        }
+
+        &.warn {
+            background: rgba(245, 158, 11, 0.18);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fcd34d;
+        }
+
+        &.verified {
+            background: rgba(234, 179, 8, 0.2);
+            border-color: rgba(234, 179, 8, 0.55);
+            color: $highlight-yellow;
+        }
+
+        &.safe {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #86efac;
+        }
+
+        &.neutral {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: $text-white;
+        }
+    }
+
+    .adminEmpty {
+        text-align: center;
+        color: $text-gray-secondary;
+        padding: 36px 16px;
+        background: $bg-card;
+        border-radius: 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+}

@@ -8,6 +8,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     content: req.validated.content,
     attachments: req.validated.attachments,
     messageType: req.validated.messageType,
+    replyTo: req.validated.replyTo,
   });
 
   res.status(201).json(result);
@@ -38,9 +39,30 @@ const markConversationAsRead = asyncHandler(async (req, res) => {
   res.status(200).json(result);
 });
 
+const reactToMessage = asyncHandler(async (req, res) => {
+  const result = await messageService.reactToMessage({
+    messageId: req.validated.messageId,
+    currentUserId: req.userId,
+    emoji: req.validated.emoji,
+  });
+
+  res.status(200).json(result);
+});
+
+const unsendMessage = asyncHandler(async (req, res) => {
+  const result = await messageService.unsendMessage({
+    messageId: req.validated.messageId,
+    currentUserId: req.userId,
+  });
+
+  res.status(200).json(result);
+});
+
 module.exports = {
   sendMessage,
   getMessagesBetweenUsers,
   getUnreadSummary,
   markConversationAsRead,
+  reactToMessage,
+  unsendMessage,
 };

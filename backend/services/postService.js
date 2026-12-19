@@ -12,10 +12,10 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 
 const POST_POPULATE = [
-    { path: 'user', select: 'username fullname avatar' },
+    { path: 'user', select: 'username fullname avatar isVerifiedBadge' },
     {
         path: 'repostOf',
-        populate: { path: 'user', select: 'username fullname avatar' },
+        populate: { path: 'user', select: 'username fullname avatar isVerifiedBadge' },
     },
 ];
 
@@ -729,7 +729,7 @@ const getSinglePostById = async (postId) => {
         .populate(POST_POPULATE)
         .populate({
             path: 'comments',
-            populate: { path: 'user', select: 'username fullname avatar' },
+            populate: { path: 'user', select: 'username fullname avatar isVerifiedBadge' },
         });
 
     if (!post) {

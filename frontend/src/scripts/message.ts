@@ -57,6 +57,16 @@ export const useMessageLogic = () => {
     const [pendingFiles, setPendingFiles] = useState<PendingChatFile[]>([]);
     const [isUploadingFiles, setIsUploadingFiles] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
+    const [replyingToMessage, setReplyingToMessage] = useState<Message | null>(null);
+    const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+    const [recordingSeconds, setRecordingSeconds] = useState(0);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const voiceStreamRef = useRef<MediaStream | null>(null);
+    const voiceChunksRef = useRef<Blob[]>([]);
+    const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const recordingSecondsRef = useRef(0);
+    const updateMessageReactions = useMessageStore((state) => state.updateMessageReactions);
+    const markMessageUnsent = useMessageStore((state) => state.markMessageUnsent);
 
     const typingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastTypingEmitRef = useRef<number>(0);
@@ -242,6 +252,9 @@ export const useMessageLogic = () => {
             if (inCurrentConversation) {
                 shouldAutoScrollRef.current = true;
                 scrollBehaviorRef.current = 'smooth';
+                if (activeFriendId && message.user1 === activeFriendId && message.messageType !== 'system') {
+                    void markConversationAsRead(activeFriendId);
+                }
             }
             if (message.user1) {
                 setFriendTyping(message.user1, false);
@@ -322,6 +335,7 @@ export const useMessageLogic = () => {
         if (activeFriendIdRef.current && activeFriendIdRef.current !== friend._id) {
             emitStopTyping(activeFriendIdRef.current);
         }
+        setReplyingToMessage(null);
         window.history.pushState({}, "", `/message/${friend._id}`);
         shouldAutoScrollRef.current = true;
         scrollBehaviorRef.current = 'auto';
@@ -419,6 +433,7 @@ export const useMessageLogic = () => {
             content: inputText.trim(),
             attachments: uploadedAttachments,
             messageType: uploadedAttachments.length > 0 ? 'media' : 'text',
+            ...(replyingToMessage?._id ? { replyTo: replyingToMessage._id } : {}),
         };
 
         try {
@@ -434,6 +449,7 @@ export const useMessageLogic = () => {
             }
 
             setInputText('');
+            setReplyingToMessage(null);
             emitStopTyping(userChoosen._id);
             clearPendingFiles();
             shouldAutoScrollRef.current = true;
@@ -444,6 +460,176 @@ export const useMessageLogic = () => {
             setIsUploadingFiles(false);
         }
     };
+
+    const handleReactMessage = useCallback(async (messageId: string, emoji: string) => {
+        if (!userChoosen || !currentUser || !messageId) return;
+        try {
+            const res = await api.put(`/api/messages/${messageId}/react`, { emoji });
+            const reactions = res.data?.data?.reactions || [];
+            updateMessageReactions(userChoosen._id, messageId, reactions);
+        } catch (err) {
+            console.error('React message failed:', err);
+        }
+    }, [userChoosen, currentUser, updateMessageReactions]);
+
+    const handleUnsendMessage = useCallback(async (messageId: string) => {
+        if (!userChoosen || !currentUser || !messageId) return;
+        try {
+            await api.delete(`/api/messages/${messageId}`);
+            markMessageUnsent(userChoosen._id, messageId);
+        } catch (err) {
+            console.error('Unsend message failed:', err);
+        }
+    }, [userChoosen, currentUser, markMessageUnsent]);
+
+    const cleanupVoiceRecorder = useCallback(() => {
+        if (voiceTimerRef.current) {
+            clearInterval(voiceTimerRef.current);
+            voiceTimerRef.current = null;
+        }
+        if (voiceStreamRef.current) {
+            voiceStreamRef.current.getTracks().forEach((t) => t.stop());
+            voiceStreamRef.current = null;
+        }
+        mediaRecorderRef.current = null;
+        voiceChunksRef.current = [];
+        recordingSecondsRef.current = 0;
+        setIsRecordingVoice(false);
+        setRecordingSeconds(0);
+    }, []);
+
+    const startVoiceRecording = useCallback(async () => {
+        if (!userChoosen || !currentUser || isRecordingVoice || isUploadingFiles) return;
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+            setUploadError('Trình duyệt không hỗ trợ ghi âm tin nhắn thoại.');
+            return;
+        }
+
+        setUploadError(null);
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            voiceStreamRef.current = stream;
+            voiceChunksRef.current = [];
+
+            const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                ? 'audio/webm;codecs=opus'
+                : MediaRecorder.isTypeSupported('audio/webm')
+                    ? 'audio/webm'
+                    : '';
+            const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
+
+            recorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    voiceChunksRef.current.push(event.data);
+                }
+            };
+
+            recorder.start(250);
+            mediaRecorderRef.current = recorder;
+            recordingSecondsRef.current = 0;
+            setRecordingSeconds(0);
+            setIsRecordingVoice(true);
+
+            voiceTimerRef.current = setInterval(() => {
+                recordingSecondsRef.current += 1;
+                setRecordingSeconds(recordingSecondsRef.current);
+            }, 1000);
+        } catch (err: any) {
+            setUploadError(
+                err?.name === 'NotAllowedError'
+                    ? 'Vui lòng cấp quyền Micro trên trình duyệt để ghi âm tin nhắn thoại.'
+                    : 'Không thể khởi động Micro để ghi âm.'
+            );
+            cleanupVoiceRecorder();
+        }
+    }, [userChoosen, currentUser, isRecordingVoice, isUploadingFiles, cleanupVoiceRecorder]);
+
+    const cancelVoiceRecording = useCallback(() => {
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== 'inactive') {
+            recorder.onstop = null;
+            try {
+                recorder.stop();
+            } catch {
+                // Ignore
+            }
+        }
+        cleanupVoiceRecorder();
+    }, [cleanupVoiceRecorder]);
+
+    const sendVoiceRecording = useCallback(async () => {
+        const recorder = mediaRecorderRef.current;
+        if (!recorder || !userChoosen || !currentUser) {
+            cleanupVoiceRecorder();
+            return;
+        }
+
+        const durationSec = Math.max(1, recordingSecondsRef.current);
+        const targetFriendId = userChoosen._id;
+        const replyId = replyingToMessage?._id || null;
+
+        await new Promise<void>((resolve) => {
+            recorder.onstop = () => resolve();
+            if (recorder.state !== 'inactive') {
+                recorder.stop();
+            } else {
+                resolve();
+            }
+        });
+
+        const mimeType = recorder.mimeType || 'audio/webm';
+        const blob = new Blob(voiceChunksRef.current, { type: mimeType });
+        cleanupVoiceRecorder();
+
+        if (blob.size < 200) {
+            setUploadError('Đoạn ghi âm quá ngắn. Vui lòng thử lại.');
+            return;
+        }
+
+        setIsUploadingFiles(true);
+        try {
+            const ext = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'm4a' : 'webm';
+            const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
+            const formData = new FormData();
+            formData.append('audio', file);
+
+            const uploadRes = await api.post('/api/uploads/audio', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
+            const uploadedAtt = uploadRes.data?.attachment;
+            if (!uploadedAtt?.url) throw new Error('Audio upload failed');
+
+            const res = await api.post('/api/messages/send', {
+                user2: targetFriendId,
+                content: '',
+                attachments: [{ ...uploadedAtt, duration: durationSec }],
+                messageType: 'media',
+                ...(replyId ? { replyTo: replyId } : {}),
+            });
+
+            const savedMessage = res.data.data;
+            appendMessage(targetFriendId, savedMessage);
+            if (socket) {
+                socket.emit('sendMessage', {
+                    ...savedMessage,
+                    receiverId: targetFriendId,
+                });
+            }
+            setReplyingToMessage(null);
+            shouldAutoScrollRef.current = true;
+            scrollBehaviorRef.current = 'smooth';
+        } catch (err: any) {
+            setUploadError(err?.response?.data?.error || 'Không thể gửi tin nhắn thoại. Vui lòng thử lại.');
+        } finally {
+            setIsUploadingFiles(false);
+        }
+    }, [userChoosen, currentUser, replyingToMessage, cleanupVoiceRecorder, appendMessage, socket]);
+
+    useEffect(() => {
+        return () => {
+            cleanupVoiceRecorder();
+        };
+    }, [cleanupVoiceRecorder]);
 
     const handleSearchFriend = (e: ChangeEvent<HTMLInputElement>) => {
         setFriendSearch(e.target.value);
@@ -495,5 +681,14 @@ export const useMessageLogic = () => {
         handleRemovePendingFile,
         isFriendTyping,
         handleInputTextChange,
+        replyingToMessage,
+        setReplyingToMessage,
+        handleReactMessage,
+        handleUnsendMessage,
+        isRecordingVoice,
+        recordingSeconds,
+        startVoiceRecording,
+        cancelVoiceRecording,
+        sendVoiceRecording,
     };
 };

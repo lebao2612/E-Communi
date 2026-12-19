@@ -15,7 +15,7 @@ const parseLimit = (value, fallback = 20) => {
 };
 
 const validateSendMessageBody = (req, res, next) => {
-    const { user2, content = '', attachments = [], messageType } = req.body;
+    const { user2, content = '', attachments = [], messageType, replyTo = null } = req.body;
 
     if (!req.userId || !mongoose.Types.ObjectId.isValid(req.userId)) {
         return next(createHttpError('Invalid user IDs', 400));
@@ -38,8 +38,8 @@ const validateSendMessageBody = (req, res, next) => {
         if (!item || typeof item.url !== 'string' || !item.url.trim()) {
             return next(createHttpError('Invalid attachment URL', 400));
         }
-        if (!['image', 'video', 'file'].includes(item.type)) {
-            return next(createHttpError('Attachment type must be image, video, or file', 400));
+        if (!['image', 'video', 'audio', 'file'].includes(item.type)) {
+            return next(createHttpError('Attachment type must be image, video, audio, or file', 400));
         }
         sanitizedAttachments.push({
             url: item.url.trim(),
@@ -47,7 +47,12 @@ const validateSendMessageBody = (req, res, next) => {
             name: typeof item.name === 'string' ? item.name.slice(0, 200) : '',
             size: typeof item.size === 'number' && item.size >= 0 ? item.size : 0,
             mimeType: typeof item.mimeType === 'string' ? item.mimeType.slice(0, 120) : '',
+            ...(typeof item.duration === 'number' && item.duration >= 0 ? { duration: item.duration } : {}),
         });
+    }
+
+    if (replyTo !== null && replyTo !== undefined && replyTo !== '' && !mongoose.Types.ObjectId.isValid(replyTo)) {
+        return next(createHttpError('Invalid replyTo message ID', 400));
     }
 
     if (!content.trim() && sanitizedAttachments.length === 0) {
@@ -68,6 +73,7 @@ const validateSendMessageBody = (req, res, next) => {
         content,
         attachments: sanitizedAttachments,
         messageType: normalizedType,
+        replyTo: replyTo || null,
     };
 
     next();
@@ -130,8 +136,42 @@ const validateMarkConversationAsReadParams = (req, res, next) => {
     next();
 };
 
+const validateReactMessageBody = (req, res, next) => {
+    const { id } = req.params;
+    const { emoji } = req.body || {};
+
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+        return next(createHttpError('Invalid message ID', 400));
+    }
+
+    if (typeof emoji !== 'string' || !emoji.trim() || emoji.trim().length > 16) {
+        return next(createHttpError('Emoji cảm xúc không hợp lệ', 400));
+    }
+
+    req.validated = {
+        ...(req.validated || {}),
+        messageId: id,
+        emoji: emoji.trim(),
+    };
+    next();
+};
+
+const validateMessageIdParam = (req, res, next) => {
+    const { id } = req.params;
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+        return next(createHttpError('Invalid message ID', 400));
+    }
+    req.validated = {
+        ...(req.validated || {}),
+        messageId: id,
+    };
+    next();
+};
+
 module.exports = {
     validateSendMessageBody,
     validateGetMessagesByFriendParams,
     validateMarkConversationAsReadParams,
+    validateReactMessageBody,
+    validateMessageIdParam,
 };

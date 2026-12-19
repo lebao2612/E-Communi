@@ -217,4 +217,175 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     expect(res.body.users[0].username).toBe('lebao2612');
     expect(res.body.users[0].isFollowing).toBe(true);
   });
+
+  test('PUT /api/messages/:id/react toggles reaction emoji for message participant (200)', async () => {
+    const { userId, header } = makeAuthHeader();
+    const otherId = new mongoose.Types.ObjectId();
+    const messageId = new mongoose.Types.ObjectId();
+
+    const mockMsg = {
+      _id: messageId,
+      user1: userId,
+      user2: otherId,
+      messageType: 'text',
+      isDeleted: false,
+      reactions: [],
+      save: jest.fn().mockResolvedValue(true),
+    };
+
+    jest.spyOn(Message, 'findById').mockResolvedValue(mockMsg);
+
+    const res = await request(app)
+      .put(`/api/messages/${messageId}/react`)
+      .set('Authorization', header)
+      .send({ emoji: '❤️' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.reactions).toEqual([{ userId, emoji: '❤️' }]);
+  });
+
+  test('DELETE /api/messages/:id rejects unsending another user message (403) and allows sender (200)', async () => {
+    const { userId, header } = makeAuthHeader();
+    const otherId = new mongoose.Types.ObjectId();
+    const messageId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(Message, 'findById').mockResolvedValueOnce({
+      _id: messageId,
+      user1: otherId,
+      user2: userId,
+      messageType: 'text',
+      isDeleted: false,
+      save: jest.fn(),
+    });
+
+    const forbiddenRes = await request(app)
+      .delete(`/api/messages/${messageId}`)
+      .set('Authorization', header);
+    expect(forbiddenRes.statusCode).toBe(403);
+
+    const ownMsg = {
+      _id: messageId,
+      user1: userId,
+      user2: otherId,
+      content: 'Secret',
+      attachments: [],
+      reactions: [{ userId, emoji: '👍' }],
+      messageType: 'text',
+      isDeleted: false,
+      save: jest.fn().mockResolvedValue(true),
+    };
+    jest.spyOn(Message, 'findById').mockResolvedValueOnce(ownMsg);
+
+    const okRes = await request(app)
+      .delete(`/api/messages/${messageId}`)
+      .set('Authorization', header);
+    expect(okRes.statusCode).toBe(200);
+    expect(ownMsg.isDeleted).toBe(true);
+    expect(ownMsg.content).toBe('');
+  });
+
+  test('POST /api/messages/send accepts voice audio attachment with duration (201)', async () => {
+    const { userId, header } = makeAuthHeader();
+    const receiverId = new mongoose.Types.ObjectId().toString();
+
+    const mockCreated = {
+      _id: new mongoose.Types.ObjectId(),
+      user1: userId,
+      user2: receiverId,
+      content: '',
+      messageType: 'media',
+      attachments: [
+        {
+          url: 'https://res.cloudinary.com/demo/video/upload/voice.webm',
+          type: 'audio',
+          name: 'voice.webm',
+          size: 24576,
+          mimeType: 'audio/webm',
+          duration: 6,
+        },
+      ],
+    };
+
+    jest.spyOn(User, 'exists').mockResolvedValue(null);
+    jest.spyOn(Message, 'create').mockResolvedValue(mockCreated);
+
+    const res = await request(app)
+      .post('/api/messages/send')
+      .set('Authorization', header)
+      .send({
+        user2: receiverId,
+        content: '',
+        attachments: mockCreated.attachments,
+      });
+
+    expect(res.statusCode).toBe(201);
+    expect(res.body.data.attachments[0].type).toBe('audio');
+    expect(res.body.data.attachments[0].duration).toBe(6);
+  });
+
+  test('PUT /api/users/pin-post/:postId pins owner post (200) and rejects non-owner (403)', async () => {
+    const { userId, header } = makeAuthHeader();
+    const postId = new mongoose.Types.ObjectId();
+    const otherId = new mongoose.Types.ObjectId();
+
+    jest.spyOn(Post, 'findById').mockReturnValueOnce({
+      select: jest.fn().mockResolvedValue({ _id: postId, user: otherId }),
+    });
+    const forbidden = await request(app)
+      .put(`/api/users/pin-post/${postId}`)
+      .set('Authorization', header);
+    expect(forbidden.statusCode).toBe(403);
+
+    jest.spyOn(Post, 'findById').mockReturnValueOnce({
+      select: jest.fn().mockResolvedValue({ _id: postId, user: userId }),
+    });
+    jest.spyOn(User, 'findById').mockReturnValueOnce({
+      select: jest.fn().mockResolvedValue({ _id: userId, pinnedPost: null }),
+    });
+    jest.spyOn(User, 'findByIdAndUpdate').mockResolvedValueOnce({ _id: userId, pinnedPost: postId });
+
+    const okRes = await request(app)
+      .put(`/api/users/pin-post/${postId}`)
+      .set('Authorization', header);
+    expect(okRes.statusCode).toBe(200);
+    expect(String(okRes.body.pinnedPost)).toBe(String(postId));
+  });
+
+  test('GET /api/users/suggestions ranks candidates by mutual following count (200)', async () => {
+    const { header } = makeAuthHeader();
+    const mutualFriendA = new mongoose.Types.ObjectId();
+    const mutualFriendB = new mongoose.Types.ObjectId();
+    const candHigh = new mongoose.Types.ObjectId();
+    const candLow = new mongoose.Types.ObjectId();
+
+    jest.spyOn(User, 'findById').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue({
+          following: [mutualFriendA, mutualFriendB],
+          blockedUsers: [],
+          blockedBy: [],
+        }),
+      }),
+    });
+
+    jest.spyOn(User, 'find').mockReturnValue({
+      select: jest.fn().mockReturnValue({
+        limit: jest.fn().mockReturnValue({
+          lean: jest.fn().mockResolvedValue([
+            { _id: candLow, username: 'low_u', fullname: 'Low', avatar: '', followers: [] },
+            { _id: candHigh, username: 'high_u', fullname: 'High', avatar: '', isVerifiedBadge: true, followers: [mutualFriendA, mutualFriendB] },
+          ]),
+        }),
+      }),
+    });
+
+    const res = await request(app)
+      .get('/api/users/suggestions?limit=4')
+      .set('Authorization', header);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.users[0].username).toBe('high_u');
+    expect(res.body.users[0].mutualCount).toBe(2);
+    expect(res.body.users[0].isVerifiedBadge).toBe(true);
+  });
 });
