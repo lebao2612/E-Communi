@@ -2,14 +2,30 @@ name: E-Community CI
 
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, develop, 'feature/**', 'fix/**', 'refactor/**', 'chore/**']
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
-  backend-ci:
-    name: Backend Syntax & Jest Tests
+  harness-invariants:
+    name: Harness Invariants & Env Sync
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run mechanical harness checks
+        run: npm run harness:check
+
+  backend-ci:
+    name: Backend Lint, Unit & Integration Tests
+    runs-on: ubuntu-latest
+    needs: harness-invariants
     defaults:
       run:
         working-directory: backend
@@ -27,24 +43,21 @@ jobs:
       - name: Install backend dependencies
         run: npm ci
 
-      - name: Validate backend JavaScript syntax
-        run: |
-          find . -maxdepth 3 -name "*.js" -not -path "./node_modules/*" -exec node -c {} +
+      - name: Lint backend JavaScript
+        run: npm run lint
 
-      - name: Run Jest unit & API tests
+      - name: Run Jest unit & MongoDB-memory integration tests
         run: npm test
 
   frontend-ci:
-    name: Frontend TypeScript & Vite Build
+    name: Frontend Lint, Vitest & Vite Build
     runs-on: ubuntu-latest
+    needs: harness-invariants
     defaults:
       run:
         working-directory: frontend
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -53,6 +66,12 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Lint frontend TypeScript
+        run: npm run lint
+
+      - name: Run Vitest unit & store tests
+        run: npm run test
 
       - name: TypeScript check & Vite production build
         run: npm run build

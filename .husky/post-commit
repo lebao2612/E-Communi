@@ -1,0 +1,6 @@
+# Preserve Graphify automatic knowledge-graph rebuild hook
+if [ -x ".git/hooks/post-commit" ]; then
+  .git/hooks/post-commit
+elif [ -f ".git/hooks/post-commit" ]; then
+  sh .git/hooks/post-commit
+fi

@@ -163,7 +163,7 @@ const validateCreatePostBody = (req, res, next) => {
             return next(createHttpError('Mỗi lựa chọn bình chọn tối đa 100 ký tự', 400));
         }
 
-        let expiresAt = null;
+        let expiresAt;
         if (poll.expiresAt) {
             const parsedDate = new Date(poll.expiresAt);
             if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() <= Date.now()) {

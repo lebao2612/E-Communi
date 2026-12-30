@@ -1,0 +1,12 @@
+node -e "
+const fs = require('fs');
+const msg = fs.readFileSync(process.argv[1], 'utf8').trim().split(/\r?\n/)[0];
+const pattern = /^(feat|fix|refactor|chore|docs|test|perf|ci|build|style|revert)(\([a-z0-9._/-]+\))?!?: .{3,}/;
+if (!pattern.test(msg) && !msg.startsWith('Merge ')) {
+  console.error('❌ Commit message must follow Conventional Commits, e.g.:');
+  console.error('   feat(harness): add invariant checks');
+  console.error('   fix(auth): handle refresh token reuse');
+  console.error('   Received:', msg);
+  process.exit(1);
+}
+" "$1"

@@ -4,6 +4,7 @@
 # Env files
 .env
 .env.*
+!.env.example
 
 # Node
 node_modules/
@@ -37,5 +38,8 @@ coverage/
 *.tgz
 .cache/
 
+# Playwright & E2E artifacts
+playwright-report/
+test-results/
+
 graphify-out/
-.agents/

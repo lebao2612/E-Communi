@@ -1,20 +1,24 @@
-# 1. Base image
-FROM node:18-alpine
+# 1. Base image (aligned with GitHub Actions CI Node 20)
+FROM node:20-alpine
 
-# 2. Tạo thư mục làm việc
+# 2. Working directory
 WORKDIR /app
 
-# 3. Copy package.json trước (để cache npm install)
+# 3. Copy package manifests first for Docker layer caching
 COPY package*.json ./
 
-# 4. Cài dependency
-RUN npm install
+# 4. Install production dependencies reproducibly
+RUN npm ci --omit=dev
 
-# 5. Copy toàn bộ source code
+# 5. Copy application source
 COPY . .
 
-# 6. Expose port
+# 6. Expose API port
 EXPOSE 5000
 
-# 7. Start app
+# 7. Container liveness check
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -qO- http://localhost:5000/health || exit 1
+
+# 8. Start server
 CMD ["npm", "start"]

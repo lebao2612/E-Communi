@@ -12,10 +12,19 @@ const makeAuthHeader = (userId = new mongoose.Types.ObjectId().toString()) => {
 };
 
 describe('Health & Auth API Validation', () => {
-  test('GET /health returns 200 OK', async () => {
+  test('GET /health returns 200 OK with X-Request-Id correlation header', async () => {
     const res = await request(app).get('/health');
     expect(res.statusCode).toBe(200);
     expect(res.text).toBe('OK');
+    expect(res.headers['x-request-id']).toBeTruthy();
+  });
+
+  test('GET /health/ready returns 503 degraded payload when MongoDB is disconnected', async () => {
+    const res = await request(app).get('/health/ready');
+    expect(res.statusCode).toBe(503);
+    expect(res.body.status).toBe('degraded');
+    expect(res.body.checks.mongodb.connected).toBe(false);
+    expect(res.body.checks.redis.mode).toBe('memory');
   });
 
   test('POST /api/users/register rejects missing required fields with 400', async () => {

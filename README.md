@@ -224,27 +224,34 @@ REACT_APP_WEBRTC_ICE_SERVERS=[{"urls":["stun:stun.l.google.com:19302","stun:stun
 
 Nếu triển khai production, nên cấu hình thêm TURN server để cuộc gọi hoạt động ổn định trong mạng NAT / firewall phức tạp.
 
-## Chạy Dự Án Local
+## Chạy Dự Án Local & Agent Harness
 
-### 1. Backend
-
-```bash
-cd backend
-npm install
-npm run dev
-```
-
-Backend mặc định chạy ở `http://localhost:5000`.
-
-### 2. Frontend
+### 1. Khởi chạy hạ tầng cục bộ (MongoDB 7 + Redis 7)
 
 ```bash
-cd frontend
-npm install
-npm start
+docker compose up -d
+npm run db:seed
 ```
 
-Frontend mặc định chạy ở `http://localhost:3000`.
+### 2. Chạy Backend & Frontend
+
+```bash
+# Backend (http://localhost:5000)
+cd backend && npm install && npm run dev
+
+# Frontend (http://localhost:3000)
+cd frontend && npm install && npm run dev
+```
+
+### 3. Lệnh Kiểm Chứng Chuẩn Harness (từ Root)
+
+```bash
+npm run verify:fast     # BE syntax + architecture invariants + env sync + FE typecheck
+npm run verify          # Full gate: harness checks + ESLint + Jest + Vitest + Vite build
+npm run test:e2e        # Playwright E2E smoke tests
+```
+
+Xem chi tiết kiến trúc Harness và quy ước cho AI Agent tại [AGENTS.md](AGENTS.md) và [docs/10-agent-harness-quality-gates.md](docs/10-agent-harness-quality-gates.md).
 
 ## Build Production
 

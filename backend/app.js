@@ -2,13 +2,26 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
+const mongoose = require('mongoose');
 const { generalLimiter } = require('./middleware/rateLimiter');
+const requestContext = require('./middleware/requestContext');
+const { getRealtimeAdapterMode } = require('./services/realtimeService');
 
 const app = express();
 const { swaggerUi, specs } = require('./swagger');
 
+const MONGO_READY_STATES = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting',
+};
+
 // Hỗ trợ reverse proxy trên Render / Cloud để rate-limiter và cookie hoạt động chuẩn xác
 app.set('trust proxy', 1);
+
+// Gắn X-Request-Id & structured request logger
+app.use(requestContext);
 
 // Cấu hình HTTP Security Headers
 app.use(helmet({
@@ -28,7 +41,7 @@ const allowedOrigins = [
 app.use(cors({
   origin: allowedOrigins,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-  allowedHeaders: ["Content-Type", "Authorization"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
   credentials: true,
 }));
 
@@ -40,6 +53,28 @@ app.use('/api', generalLimiter);
 
 app.get('/health', (req, res) => {
   res.status(200).send('OK');
+});
+
+app.get('/health/ready', (req, res) => {
+  const readyState = mongoose.connection.readyState;
+  const mongoConnected = readyState === 1;
+  const redisMode = getRealtimeAdapterMode();
+  const statusCode = mongoConnected ? 200 : 503;
+
+  res.status(statusCode).json({
+    status: mongoConnected ? 'ready' : 'degraded',
+    checks: {
+      mongodb: {
+        connected: mongoConnected,
+        state: MONGO_READY_STATES[readyState] || 'unknown',
+      },
+      redis: {
+        mode: redisMode,
+      },
+    },
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
 });
 
 // Sử dụng route

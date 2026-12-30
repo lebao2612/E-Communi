@@ -2,7 +2,7 @@
 
 > **Dự án**: E-Community (BChat) - Mạng Xã Hội & Nền Tảng Trò Chuyện Trực Tuyến  
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
-> **Cập nhật gần nhất**: 2026-12-19  
+> **Cập nhật gần nhất**: 2026-12-30  
 > **Thư mục tài liệu**: [d:/Project/E-Community/docs/](file:///d:/Project/E-Community/docs/)  
 
 ---
@@ -38,6 +38,7 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 11 | [ROADMAP-PHASE-5-TO-8.md](file:///d:/Project/E-Community/docs/ROADMAP-PHASE-5-TO-8.md) | **Lộ trình & Checklist theo dõi tiến độ Giai đoạn 5–8** (So sánh chuẩn Threads — 14 Tasks P0→P3). | 🟢 14/14 (100% Hoàn thành!) |
 | 12 | [PHASE5-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE5-QA-REPORT.md) | **Báo cáo Kỹ thuật & Kiểm thử QA Giai đoạn 5** (5.1–5.4 + 3 bug ẩn đã phát hiện & sửa). | 🟢 Hoàn thiện 100% |
 | 13 | [PHASE-9-TO-11-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-9-TO-11-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 9–11 (Mức 1 & Mức 2)** — Hybrid Search, Chat Pro + Voice Message, Profile Pro, Admin RBAC Dashboard (`52/52` Jest pass). | 🟢 Hoàn thiện 100% |
+| 14 | [10-agent-harness-quality-gates.md](file:///d:/Project/E-Community/docs/10-agent-harness-quality-gates.md) | **Agent Harness & Quality Gates** — `AGENTS.md`, ADRs, Runbooks, Mechanical Invariant Checks, ESLint/Prettier/Husky, MongoDB Memory Server, Vitest, Playwright E2E, Docker Compose, Seed DB & Pino Request ID. | 🟢 Hoàn thiện 100% |
 
 ---
 
@@ -82,16 +83,12 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 4. ~~**Thuật toán Feed đơn giản**: Chưa có trang New Feed lọc riêng bài viết của những người mình đang `following`, chưa hỗ trợ phân trang Cursor-based (Task 2.4).~~ ✅ **ĐÃ HOÀN THIỆN** (Tab Khám phá / Đang theo dõi + Composite Cursor `createdAt` + `_id`).
 
 #### C. Trò Chuyện & WebRTC (Realtime & Call)
-1. **Đính kèm file trong Chat**: Chưa hỗ trợ gửi hình ảnh, video, hoặc tài liệu trong khung chat 1-1.
-2. **Typing Indicator**: Chưa có hiệu ứng hiển thị "đang soạn tin nhắn...".
-3. **Timeout Cuộc gọi WebRTC**: Cuộc gọi không tự động kết thúc nếu đối phương không bắt máy sau 40 giây (chưa phát sinh thông báo "Cuộc gọi nhỡ").
-4. **Chia sẻ màn hình (Screen Sharing)**: Chưa có nút share màn hình khi đang gọi video.
-5. **Khả năng mở rộng Socket**: Cần tích hợp `@socket.io/redis-adapter` khi scale nhiều instance backend.
+1. ~~**Đính kèm file trong Chat / Typing Indicator / Call Timeout 40s / Screen Sharing / Redis Adapter**~~ ✅ **ĐÃ HOÀN THIỆN** (Giai đoạn 3, 8 & 10).
 
-#### D. Quản Lý File & Vận Hành (Media & DevOps)
-1. **Tối ưu dung lượng ảnh**: Nên nén ảnh tự động bằng thư viện **`sharp`** về định dạng WebP (chất lượng 80%) trước khi tải lên Cloudinary để tiết kiệm băng thông và tăng tốc độ tải trang.
+#### D. Quản Lý File, Vận Hành & Agent Harness (Media, DevOps & Harness)
+1. ~~**Nén ảnh `sharp` WebP, Automated Testing & CI/CD**~~ ✅ **ĐÃ HOÀN THIỆN** (Giai đoạn 4 & Agent Harness: `npm run verify`, ESLint, Jest + MongoDB Memory Server, Vitest, Playwright E2E, Docker Compose, Seed DB, Pino structured logging, `/health/ready`).
 2. **Push Notification ngoài tab**: Chưa có Service Worker / Web Push Notification khi người dùng tắt trình duyệt.
-3. **Automated Testing & CI/CD**: Chưa có bộ kiểm thử tự động (Jest/Supertest) và GitHub Actions pipeline.
+3. **Refactor God Files & TypeScript `any`**: Tiếp tục tách nhỏ các file lớn (`Post.tsx`, `postService.js`, `Profile.tsx`, `WebRTCContext.tsx`) và giảm dần cảnh báo `no-explicit-any` được theo dõi tự động bởi `npm run harness:arch` và `npm run lint`.
 
 ---
 

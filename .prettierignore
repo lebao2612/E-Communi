@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+coverage/
+graphify-out/
+playwright-report/
+test-results/
+backend/swagger-output.json
+package-lock.json
+backend/package-lock.json
+frontend/package-lock.json

@@ -196,7 +196,7 @@ const toggleUserVerified = async ({ targetUserId }) => {
         throw createHttpError('Không tìm thấy người dùng', 404);
     }
 
-    user.isVerifiedBadge = !Boolean(user.isVerifiedBadge);
+    user.isVerifiedBadge = !user.isVerifiedBadge;
     await user.save();
 
     return {
@@ -225,7 +225,7 @@ const toggleUserSuspended = async ({ targetUserId, adminUserId }) => {
         throw createHttpError('Không thể khóa tài khoản quản trị viên khác', 403);
     }
 
-    const nextSuspended = !Boolean(user.isSuspended);
+    const nextSuspended = !user.isSuspended;
     user.isSuspended = nextSuspended;
     if (nextSuspended) {
         user.refreshToken = null;

@@ -1,3 +1,5 @@
+const logger = require('../utils/logger');
+
 const errorHandler = (err, req, res, next) => {
     if (res.headersSent) {
         return next(err);
@@ -5,11 +7,20 @@ const errorHandler = (err, req, res, next) => {
 
     const statusCode = err.statusCode || err.httpStatus || 500;
     const message = err.message || 'Internal server error';
+    const requestLogger = req.log || logger;
+
+    if (statusCode >= 500) {
+        requestLogger.error({ err, statusCode }, 'Unhandled API error');
+    }
 
     const payload = {
         error: message,
         message,
     };
+
+    if (req.requestId) {
+        payload.requestId = req.requestId;
+    }
 
     if (err.requireEmailVerification !== undefined) {
         payload.requireEmailVerification = err.requireEmailVerification;
