@@ -190,7 +190,14 @@ export const useGroupChat = ({
         isFetchingGroupRef.current = false;
       }
     },
-    [setReplyingToMessage, setSelectedGroupId, markGroupRead, setLoadingOlderGroup, setGroupMessages, onAutoScroll]
+    [
+      setReplyingToMessage,
+      setSelectedGroupId,
+      markGroupRead,
+      setLoadingOlderGroup,
+      setGroupMessages,
+      onAutoScroll,
+    ]
   );
 
   // Auto-open group when navigating from Home Contacts via /message?group=<id>

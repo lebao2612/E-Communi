@@ -47,7 +47,9 @@ describe('notificationStore', () => {
       },
     });
     vi.mocked(api.patch)
-      .mockResolvedValueOnce({ data: { notification: makeNotification('n1', true), unreadCount: 1 } })
+      .mockResolvedValueOnce({
+        data: { notification: makeNotification('n1', true), unreadCount: 1 },
+      })
       .mockResolvedValueOnce({ data: { ok: true } });
 
     await useNotificationStore.getState().fetchNotifications();

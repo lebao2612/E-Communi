@@ -162,10 +162,7 @@ const markAsRead = async ({ userId, notificationId }) => {
 const markAllAsRead = async (userId) => {
   ensureObjectId(userId, 'userId');
 
-  await Notification.updateMany(
-    { recipient: userId, read: false },
-    { read: true }
-  );
+  await Notification.updateMany({ recipient: userId, read: false }, { read: true });
 
   return {
     message: 'All notifications marked as read',

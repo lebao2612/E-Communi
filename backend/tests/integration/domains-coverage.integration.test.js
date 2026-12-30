@@ -275,7 +275,12 @@ describe('Backend Multi-Domain Integration Suite (Real MongoDB)', () => {
     const first = await request(app)
       .post('/api/reports')
       .set('Authorization', bobHeader)
-      .send({ targetType: 'post', targetId: String(post._id), reason: 'spam', details: 'Spam link' });
+      .send({
+        targetType: 'post',
+        targetId: String(post._id),
+        reason: 'spam',
+        details: 'Spam link',
+      });
     expect(first.statusCode).toBe(201);
 
     const duplicate = await request(app)

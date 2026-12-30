@@ -179,10 +179,7 @@ const googleCompleteRegistration = async ({ googleSetupToken, username, fullname
 
   const existingEmail = await User.findOne({ email: payload.email });
   if (existingEmail) {
-    throw createHttpError(
-      'Email này đã được kích hoạt tài khoản. Vui lòng đăng nhập lại.',
-      400
-    );
+    throw createHttpError('Email này đã được kích hoạt tài khoản. Vui lòng đăng nhập lại.', 400);
   }
 
   const randomPassword = crypto.randomBytes(32).toString('hex');

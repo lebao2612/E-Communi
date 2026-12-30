@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import api, { setAccessToken } from '../api/axios';
 import { User } from '../types/user';
 import { setSentryUser } from '../monitoring/sentry';
+import { useMessageStore } from './messageStore';
+import { useNotificationStore } from './notificationStore';
+import { useStoryStore } from './storyStore';
 
 interface AuthState {
   isLoggedIn: boolean;
@@ -75,6 +78,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       localStorage.removeItem('refreshToken');
       set({ isLoggedIn: false, user: null });
       setSentryUser(null);
+      useMessageStore.getState().resetMessageStore();
+      useNotificationStore.getState().resetNotifications();
+      useStoryStore.getState().resetStories();
     }
   },
 

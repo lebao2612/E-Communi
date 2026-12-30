@@ -66,9 +66,7 @@ export const useStoryStore = create<StoryStoreState>((set) => ({
       storyGroups: state.storyGroups.map((group) =>
         recomputeGroupUnseen({
           ...group,
-          stories: group.stories.map((s) =>
-            s._id === storyId ? { ...s, viewedByMe: true } : s
-          ),
+          stories: group.stories.map((s) => (s._id === storyId ? { ...s, viewedByMe: true } : s)),
         })
       ),
     }));

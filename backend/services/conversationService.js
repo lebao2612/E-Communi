@@ -39,9 +39,7 @@ const getUnifiedConversations = async (currentUserId) => {
   ensureObjectId(currentUserId, 'currentUserId');
   const currentObjectId = new mongoose.Types.ObjectId(currentUserId);
 
-  const currentUser = await User.findById(currentObjectId)
-    .select('blockedUsers blockedBy')
-    .lean();
+  const currentUser = await User.findById(currentObjectId).select('blockedUsers blockedBy').lean();
   const blockedIdSet = new Set(
     [...(currentUser?.blockedUsers || []), ...(currentUser?.blockedBy || [])].map(String)
   );
@@ -168,7 +166,9 @@ const getUnifiedConversations = async (currentUserId) => {
 const createGroupConversation = async ({ creatorId, name, participantIds, avatar = '' }) => {
   ensureObjectId(creatorId, 'creatorId');
 
-  const uniqueParticipantIds = Array.from(new Set([String(creatorId), ...participantIds.map(String)]));
+  const uniqueParticipantIds = Array.from(
+    new Set([String(creatorId), ...participantIds.map(String)])
+  );
   const validUsers = await User.find({
     _id: { $in: uniqueParticipantIds },
     isSuspended: { $ne: true },

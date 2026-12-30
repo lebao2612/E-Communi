@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..', '..');
 
-const RUNTIME_EXEMPT_KEYS = new Set(['NODE_ENV', 'RENDER', 'CI', 'JEST_WORKER_ID', 'npm_package_version']);
+const RUNTIME_EXEMPT_KEYS = new Set([
+  'NODE_ENV',
+  'RENDER',
+  'CI',
+  'JEST_WORKER_ID',
+  'npm_package_version',
+]);
 
 const parseEnvExampleKeys = (filePath) => {
   const content = fs.readFileSync(filePath, 'utf8');
@@ -20,7 +26,11 @@ const parseEnvExampleKeys = (filePath) => {
 const scanEnvKeys = (dir, extensions, regex, out = new Set()) => {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'build', 'tests', '__tests__', 'coverage', 'scripts'].includes(entry.name)) {
+    if (
+      ['node_modules', 'dist', 'build', 'tests', '__tests__', 'coverage', 'scripts'].includes(
+        entry.name
+      )
+    ) {
       continue;
     }
     const full = path.join(dir, entry.name);
@@ -39,7 +49,11 @@ const scanEnvKeys = (dir, extensions, regex, out = new Set()) => {
 const errors = [];
 
 // Backend env sync
-const beUsed = scanEnvKeys(path.join(rootDir, 'backend'), ['.js'], /process\.env\.([A-Z][A-Z0-9_]+)/g);
+const beUsed = scanEnvKeys(
+  path.join(rootDir, 'backend'),
+  ['.js'],
+  /process\.env\.([A-Z][A-Z0-9_]+)/g
+);
 const beExample = parseEnvExampleKeys(path.join(rootDir, 'backend', '.env.example'));
 for (const key of [...beUsed].sort()) {
   if (RUNTIME_EXEMPT_KEYS.has(key)) continue;
@@ -62,7 +76,9 @@ const feExample = parseEnvExampleKeys(path.join(rootDir, 'frontend', '.env.examp
 for (const key of [...feUsed].sort()) {
   if (RUNTIME_EXEMPT_KEYS.has(key)) continue;
   if (!feExample.has(key)) {
-    errors.push(`Frontend env key "${key}" is used in code but missing from frontend/.env.example.`);
+    errors.push(
+      `Frontend env key "${key}" is used in code but missing from frontend/.env.example.`
+    );
   }
 }
 
@@ -72,4 +88,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`✅ Environment files synchronized (BE: ${beUsed.size} keys, FE: ${feUsed.size} keys).`);
+console.log(
+  `✅ Environment files synchronized (BE: ${beUsed.size} keys, FE: ${feUsed.size} keys).`
+);

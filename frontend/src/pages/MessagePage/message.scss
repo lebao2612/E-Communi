@@ -1,1768 +1,1779 @@
-@import "../../styles/variables.scss";
+@import '../../styles/variables.scss';
 
 .messagePage {
-    padding: 16px;
-    background: $bg-dark;
-    display: grid;
-    gap: 16px;
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(260px, 38vh) minmax(0, 1fr);
-    height: calc(100vh - 72px);
-    max-height: calc(100vh - 72px);
+  padding: 16px;
+  background: $bg-dark;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(260px, 38vh) minmax(0, 1fr);
+  height: calc(100vh - 72px);
+  max-height: calc(100vh - 72px);
+  overflow: hidden;
+
+  .messageList {
+    background: $glass-bg;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid $glass-border;
+    border-radius: 20px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
+    box-shadow: $shadow-lg;
 
-    .messageList {
-        background: $glass-bg;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid $glass-border;
-        border-radius: 20px;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        box-shadow: $shadow-lg;
+    .messageTitle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: $text-white;
+      padding: 16px 20px;
+      font-size: 18px;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 
-        .messageTitle {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            color: $text-white;
-            padding: 16px 20px;
-            font-size: 18px;
-            font-weight: 700;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      .fa-pen-to-square {
+        cursor: pointer;
+        color: $text-gray-secondary;
+        transition:
+          color 0.2s ease,
+          transform 0.2s ease;
 
-            .fa-pen-to-square {
-                cursor: pointer;
-                color: $text-gray-secondary;
-                transition: color 0.2s ease, transform 0.2s ease;
-
-                &:hover {
-                    color: $accent-indigo-light;
-                    transform: scale(1.1);
-                }
-            }
+        &:hover {
+          color: $accent-indigo-light;
+          transform: scale(1.1);
         }
-
-        .inputSearch {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            padding: 12px 16px;
-
-            .searchMess {
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                background: rgba(255, 255, 255, 0.04);
-                width: 100%;
-                padding: 10px 40px;
-                color: $text-white;
-                border-radius: 20px;
-                font-size: 14px;
-                outline: none;
-                transition: all 0.3s ease;
-
-                &:focus {
-                    background: rgba(255, 255, 255, 0.08);
-                    border-color: rgba(99, 102, 241, 0.5);
-                    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
-                }
-
-                &::placeholder {
-                    color: $text-gray-secondary;
-                }
-            }
-
-            .fa-magnifying-glass {
-                position: absolute;
-                left: 28px;
-                color: $text-gray-secondary;
-                font-size: 14px;
-                pointer-events: none;
-            }
-
-            .fa-sliders {
-                position: absolute;
-                right: 28px;
-                color: $text-gray-secondary;
-                cursor: pointer;
-                transition: color 0.2s ease;
-
-                &:hover {
-                    color: $text-white;
-                }
-            }
-        }
-
-        .listFriendMessage {
-            gap: 6px;
-            height: auto;
-            flex: 1;
-            min-height: 0;
-            padding: 8px 12px 12px;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-
-            .friendMessage {
-                padding: 10px 14px;
-                background: rgba(255, 255, 255, 0.02);
-                border: 1px solid transparent;
-                display: flex;
-                gap: 12px;
-                justify-content: space-between;
-                align-items: center;
-                cursor: pointer;
-                height: 60px;
-                border-radius: 14px;
-                transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-
-                &:hover {
-                    background: rgba(255, 255, 255, 0.06);
-                    border-color: rgba(255, 255, 255, 0.08);
-                    transform: translateX(2px);
-                }
-
-                &.choosenFriend {
-                    background: rgba(255, 253, 2, 0.12) !important;
-                    border-color: rgba(255, 253, 2, 0.4) !important;
-                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-                }
-
-                .friendInfo {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    min-width: 0;
-
-                    .friend_ava {
-                        width: 44px;
-                        height: 44px;
-                        object-fit: cover;
-                        border: 2px solid rgba(255, 255, 255, 0.1);
-                        border-radius: 50%;
-                        flex-shrink: 0;
-                    }
-
-                    .friendDetails {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 2px;
-                        min-width: 0;
-                    }
-
-                    .friendName {
-                        color: $text-white;
-                        font-size: 15px;
-                        font-weight: 600;
-                        white-space: nowrap;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        margin: 0;
-                    }
-
-                    .onlineStatus {
-                        color: $text-gray-secondary;
-                        font-size: 12px;
-                        margin: 0;
-                        white-space: nowrap;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                    }
-                }
-
-                .fa-camera {
-                    color: $text-gray-secondary;
-                    margin-right: 4px;
-                    font-size: 20px;
-                    transition: color 0.2s ease;
-
-                    &:hover {
-                        color: $accent-indigo-light;
-                    }
-                }
-            }
-        }
+      }
     }
 
-    .messageContent {
+    .inputSearch {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      padding: 12px 16px;
+
+      .searchMess {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.04);
+        width: 100%;
+        padding: 10px 40px;
+        color: $text-white;
         border-radius: 20px;
-        background: $glass-bg;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid $glass-border;
+        font-size: 14px;
+        outline: none;
+        transition: all 0.3s ease;
+
+        &:focus {
+          background: rgba(255, 255, 255, 0.08);
+          border-color: rgba(99, 102, 241, 0.5);
+          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        &::placeholder {
+          color: $text-gray-secondary;
+        }
+      }
+
+      .fa-magnifying-glass {
+        position: absolute;
+        left: 28px;
+        color: $text-gray-secondary;
+        font-size: 14px;
+        pointer-events: none;
+      }
+
+      .fa-sliders {
+        position: absolute;
+        right: 28px;
+        color: $text-gray-secondary;
+        cursor: pointer;
+        transition: color 0.2s ease;
+
+        &:hover {
+          color: $text-white;
+        }
+      }
+    }
+
+    .listFriendMessage {
+      gap: 6px;
+      height: auto;
+      flex: 1;
+      min-height: 0;
+      padding: 8px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+
+      .friendMessage {
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid transparent;
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        height: 60px;
+        border-radius: 14px;
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.06);
+          border-color: rgba(255, 255, 255, 0.08);
+          transform: translateX(2px);
+        }
+
+        &.choosenFriend {
+          background: rgba(255, 253, 2, 0.12) !important;
+          border-color: rgba(255, 253, 2, 0.4) !important;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        }
+
+        .friendInfo {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+
+          .friend_ava {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            flex-shrink: 0;
+          }
+
+          .friendDetails {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+          }
+
+          .friendName {
+            color: $text-white;
+            font-size: 15px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 0;
+          }
+
+          .onlineStatus {
+            color: $text-gray-secondary;
+            font-size: 12px;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+
+        .fa-camera {
+          color: $text-gray-secondary;
+          margin-right: 4px;
+          font-size: 20px;
+          transition: color 0.2s ease;
+
+          &:hover {
+            color: $accent-indigo-light;
+          }
+        }
+      }
+    }
+  }
+
+  .messageContent {
+    border-radius: 20px;
+    background: $glass-bg;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid $glass-border;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+    max-height: 100%;
+    box-shadow: $shadow-lg;
+
+    .headerMessage {
+      padding: 12px 20px;
+      background: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      .friendInfo {
+        display: flex;
+        align-items: center;
+        border-radius: 12px;
+        padding: 4px 8px;
+        gap: 12px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        .avaFriend {
+          width: 44px;
+          height: 44px;
+          object-fit: cover;
+          border: 2px solid rgba(255, 255, 255, 0.1);
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .friendDetails {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .nameFriend {
+          color: $text-white;
+          font-size: 16px;
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .onlineStatus {
+          color: $status-online;
+          font-size: 12px;
+          font-weight: 500;
+          margin: 0;
+        }
+
+        .typingStatus {
+          color: $highlight-yellow;
+          font-size: 12px;
+          font-weight: 600;
+          margin: 0;
+        }
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        color: $text-gray-secondary;
+        font-size: 18px;
+
+        .fa-phone,
+        .fa-video,
+        .fa-ellipsis-vertical {
+          transition:
+            transform 0.2s,
+            color 0.2s;
+          cursor: pointer;
+
+          &:hover {
+            transform: scale(1.15);
+            color: $accent-indigo-light;
+          }
+        }
+      }
+    }
+
+    .chatMessgae {
+      padding: 16px 20px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 12px;
+      flex-direction: column;
+      overflow-y: auto;
+
+      .friendSend {
+        display: flex;
+        gap: 10px;
+        align-items: flex-end;
+
+        .avaMess {
+          width: 28px;
+          height: 28px;
+          object-fit: cover;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+      }
+
+      .chatHistoryState {
+        align-self: center;
+        font-size: 12px;
+        color: $text-gray-muted;
+        padding: 6px 14px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      p {
+        padding: 12px 18px;
+        display: flex;
+        flex-wrap: wrap;
+        max-width: 75%;
+        width: fit-content;
+        border-radius: 18px;
+        line-height: 1.5;
+        font-size: 14px;
+        word-break: break-word;
+        margin: 0;
+      }
+
+      .meSend {
+        margin-left: auto;
+        background: $bg-message-me;
+        color: #1a1a1a;
+        font-weight: 500;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+
+      .youSend {
+        background: rgba(255, 255, 255, 0.08);
+        color: $text-white;
+        border-bottom-left-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .systemMessage {
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: $text-gray-primary;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(234, 179, 8, 0.1);
+        border: 1px solid rgba(234, 179, 8, 0.25);
+        margin: 4px 0;
+
+        .systemMessageTime {
+          font-size: 11px;
+          color: $text-gray-muted;
+          opacity: 0.85;
+        }
+      }
+
+      .typingIndicatorRow {
+        .typingBubble {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 12px 16px;
+          border-radius: 18px;
+          border-bottom-left-radius: 4px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.06);
+
+          span {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: $highlight-yellow;
+            animation: typingDotBounce 1.2s infinite ease-in-out;
+
+            &:nth-child(2) {
+              animation-delay: 0.18s;
+            }
+
+            &:nth-child(3) {
+              animation-delay: 0.36s;
+            }
+          }
+        }
+      }
+
+      .meSendColumn {
         display: flex;
         flex-direction: column;
-        overflow: hidden;
-        min-height: 0;
-        max-height: 100%;
-        box-shadow: $shadow-lg;
+        align-items: flex-end;
+        gap: 3px;
 
-        .headerMessage {
-            padding: 12px 20px;
-            background: rgba(15, 23, 42, 0.6);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 20px 20px 0 0;
-            display: flex;
-            justify-content: space-between;
+        .readReceiptStatus {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          font-size: 11px;
+          color: $text-gray-muted;
+          padding-right: 4px;
+
+          &.isRead {
+            color: $highlight-yellow;
+            font-weight: 600;
+          }
+        }
+      }
+
+      .meSendWrapper {
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+      }
+
+      .msgRowGroup {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 82%;
+
+        &.isMine {
+          flex-direction: row;
+          justify-content: flex-end;
+        }
+
+        &.isFriend {
+          flex-direction: row-reverse;
+          justify-content: flex-end;
+        }
+
+        &:hover .msgHoverActions,
+        .msgHoverActions.forceVisible {
+          opacity: 1;
+          pointer-events: auto;
+        }
+
+        .msgHoverActions {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity 0.16s ease;
+          flex-shrink: 0;
+
+          .msgReactTriggerWrap {
+            position: relative;
+          }
+
+          .msgActionIconBtn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(34, 34, 38, 0.92);
+            color: $text-gray-primary;
+            font-size: 12px;
+            cursor: pointer;
+            display: inline-flex;
             align-items: center;
+            justify-content: center;
 
-            .friendInfo {
-                display: flex;
-                align-items: center;
-                border-radius: 12px;
-                padding: 4px 8px;
-                gap: 12px;
-                cursor: pointer;
-                transition: background-color 0.2s ease;
-
-                &:hover {
-                    background: rgba(255, 255, 255, 0.06);
-                }
-
-                .avaFriend {
-                    width: 44px;
-                    height: 44px;
-                    object-fit: cover;
-                    border: 2px solid rgba(255, 255, 255, 0.1);
-                    border-radius: 50%;
-                    flex-shrink: 0;
-                }
-
-                .friendDetails {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 2px;
-                }
-
-                .nameFriend {
-                    color: $text-white;
-                    font-size: 16px;
-                    font-weight: 600;
-                    margin: 0;
-                }
-
-                .onlineStatus {
-                    color: $status-online;
-                    font-size: 12px;
-                    font-weight: 500;
-                    margin: 0;
-                }
-
-                .typingStatus {
-                    color: $highlight-yellow;
-                    font-size: 12px;
-                    font-weight: 600;
-                    margin: 0;
-                }
+            &:hover {
+              color: $highlight-yellow;
+              border-color: rgba(234, 179, 8, 0.5);
             }
 
-            .actions {
-                display: flex;
-                align-items: center;
-                gap: 24px;
-                color: $text-gray-secondary;
-                font-size: 18px;
-
-                .fa-phone,
-                .fa-video,
-                .fa-ellipsis-vertical {
-                    transition: transform 0.2s, color 0.2s;
-                    cursor: pointer;
-
-                    &:hover {
-                        transform: scale(1.15);
-                        color: $accent-indigo-light;
-                    }
-                }
+            &.danger:hover {
+              color: #fca5a5;
+              border-color: rgba(239, 68, 68, 0.55);
             }
+          }
+
+          .quickReactTray {
+            position: absolute;
+            bottom: calc(100% + 6px);
+            z-index: 40;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 6px;
+            border-radius: 999px;
+            background: rgba(26, 26, 30, 0.98);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+
+            &.alignRight {
+              right: 0;
+            }
+
+            &.alignLeft {
+              left: 0;
+            }
+
+            .quickReactEmoji {
+              width: 30px;
+              height: 30px;
+              border-radius: 50%;
+              border: none;
+              background: transparent;
+              font-size: 16px;
+              cursor: pointer;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              transition:
+                transform 0.14s ease,
+                background 0.14s ease;
+
+              &:hover {
+                transform: scale(1.25);
+                background: rgba(255, 255, 255, 0.1);
+              }
+            }
+          }
         }
 
-        .chatMessgae {
-            padding: 16px 20px;
-            flex: 1;
-            min-height: 0;
-            display: flex;
-            gap: 12px;
-            flex-direction: column;
-            overflow-y: auto;
-
-            .friendSend {
-                display: flex;
-                gap: 10px;
-                align-items: flex-end;
-
-                .avaMess {
-                    width: 28px;
-                    height: 28px;
-                    object-fit: cover;
-                    border-radius: 50%;
-                    flex-shrink: 0;
-                }
-            }
-
-            .chatHistoryState {
-                align-self: center;
-                font-size: 12px;
-                color: $text-gray-muted;
-                padding: 6px 14px;
-                border-radius: 20px;
-                background: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.06);
-            }
-
-            p {
-                padding: 12px 18px;
-                display: flex;
-                flex-wrap: wrap;
-                max-width: 75%;
-                width: fit-content;
-                border-radius: 18px;
-                line-height: 1.5;
-                font-size: 14px;
-                word-break: break-word;
-                margin: 0;
-            }
-
-            .meSend {
-                margin-left: auto;
-                background: $bg-message-me;
-                color: #1a1a1a;
-                font-weight: 500;
-                border-bottom-right-radius: 4px;
-                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-            }
-
-            .youSend {
-                background: rgba(255, 255, 255, 0.08);
-                color: $text-white;
-                border-bottom-left-radius: 4px;
-                border: 1px solid rgba(255, 255, 255, 0.06);
-            }
-
-            .systemMessage {
-                align-self: center;
-                display: inline-flex;
-                align-items: center;
-                gap: 8px;
-                font-size: 12px;
-                color: $text-gray-primary;
-                padding: 5px 14px;
-                border-radius: 999px;
-                background: rgba(234, 179, 8, 0.1);
-                border: 1px solid rgba(234, 179, 8, 0.25);
-                margin: 4px 0;
-
-                .systemMessageTime {
-                    font-size: 11px;
-                    color: $text-gray-muted;
-                    opacity: 0.85;
-                }
-            }
-
-            .typingIndicatorRow {
-                .typingBubble {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 5px;
-                    padding: 12px 16px;
-                    border-radius: 18px;
-                    border-bottom-left-radius: 4px;
-                    background: rgba(255, 255, 255, 0.08);
-                    border: 1px solid rgba(255, 255, 255, 0.06);
-
-                    span {
-                        width: 7px;
-                        height: 7px;
-                        border-radius: 50%;
-                        background: $highlight-yellow;
-                        animation: typingDotBounce 1.2s infinite ease-in-out;
-
-                        &:nth-child(2) {
-                            animation-delay: 0.18s;
-                        }
-
-                        &:nth-child(3) {
-                            animation-delay: 0.36s;
-                        }
-                    }
-                }
-            }
-
-            .meSendColumn {
-                display: flex;
-                flex-direction: column;
-                align-items: flex-end;
-                gap: 3px;
-
-                .readReceiptStatus {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 4px;
-                    font-size: 11px;
-                    color: $text-gray-muted;
-                    padding-right: 4px;
-
-                    &.isRead {
-                        color: $highlight-yellow;
-                        font-weight: 600;
-                    }
-                }
-            }
-
-            .meSendWrapper {
-                display: flex;
-                justify-content: flex-end;
-                width: 100%;
-            }
-
-            .msgRowGroup {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                max-width: 82%;
-
-                &.isMine {
-                    flex-direction: row;
-                    justify-content: flex-end;
-                }
-
-                &.isFriend {
-                    flex-direction: row-reverse;
-                    justify-content: flex-end;
-                }
-
-                &:hover .msgHoverActions,
-                .msgHoverActions.forceVisible {
-                    opacity: 1;
-                    pointer-events: auto;
-                }
-
-                .msgHoverActions {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 4px;
-                    opacity: 0;
-                    pointer-events: none;
-                    transition: opacity 0.16s ease;
-                    flex-shrink: 0;
-
-                    .msgReactTriggerWrap {
-                        position: relative;
-                    }
-
-                    .msgActionIconBtn {
-                        width: 28px;
-                        height: 28px;
-                        border-radius: 50%;
-                        border: 1px solid rgba(255, 255, 255, 0.1);
-                        background: rgba(34, 34, 38, 0.92);
-                        color: $text-gray-primary;
-                        font-size: 12px;
-                        cursor: pointer;
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-
-                        &:hover {
-                            color: $highlight-yellow;
-                            border-color: rgba(234, 179, 8, 0.5);
-                        }
-
-                        &.danger:hover {
-                            color: #fca5a5;
-                            border-color: rgba(239, 68, 68, 0.55);
-                        }
-                    }
-
-                    .quickReactTray {
-                        position: absolute;
-                        bottom: calc(100% + 6px);
-                        z-index: 40;
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 2px;
-                        padding: 4px 6px;
-                        border-radius: 999px;
-                        background: rgba(26, 26, 30, 0.98);
-                        border: 1px solid rgba(255, 255, 255, 0.14);
-                        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-
-                        &.alignRight {
-                            right: 0;
-                        }
-
-                        &.alignLeft {
-                            left: 0;
-                        }
-
-                        .quickReactEmoji {
-                            width: 30px;
-                            height: 30px;
-                            border-radius: 50%;
-                            border: none;
-                            background: transparent;
-                            font-size: 16px;
-                            cursor: pointer;
-                            display: inline-flex;
-                            align-items: center;
-                            justify-content: center;
-                            transition: transform 0.14s ease, background 0.14s ease;
-
-                            &:hover {
-                                transform: scale(1.25);
-                                background: rgba(255, 255, 255, 0.1);
-                            }
-                        }
-                    }
-                }
-
-                .msgBubbleStack {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 4px;
-                    min-width: 0;
-                }
-            }
-
-            .msgBubble {
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-                max-width: 100%;
-                padding: 10px 14px;
-                border-radius: 18px;
-                font-size: 14px;
-                line-height: 1.5;
-                word-break: break-word;
-
-                &.unsentBubble {
-                    background: rgba(255, 255, 255, 0.04) !important;
-                    border: 1px dashed rgba(255, 255, 255, 0.16) !important;
-                    color: $text-gray-muted !important;
-                    box-shadow: none !important;
-                    font-style: italic;
-
-                    .unsentText {
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-                        font-size: 13px;
-                    }
-                }
-
-                .msgReplyQuote {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 2px;
-                    padding: 6px 10px;
-                    border-radius: 10px;
-                    background: rgba(0, 0, 0, 0.16);
-                    border-left: 3px solid $highlight-yellow;
-                    font-size: 12px;
-
-                    .replyQuoteAuthor {
-                        font-weight: 700;
-                        opacity: 0.9;
-                    }
-
-                    .replyQuoteText {
-                        opacity: 0.78;
-                        white-space: nowrap;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        max-width: 240px;
-                    }
-                }
-
-                .msgAudioAttachmentWrap {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 4px 6px;
-                    border-radius: 12px;
-                    background: rgba(0, 0, 0, 0.18);
-
-                    .audioIcon {
-                        color: $highlight-yellow;
-                        font-size: 14px;
-                        margin-left: 4px;
-                    }
-
-                    .msgAudioAttachment {
-                        height: 34px;
-                        max-width: 230px;
-                    }
-                }
-            }
-
-            .msgReactionsBar {
-                display: inline-flex;
-                flex-wrap: wrap;
-                gap: 4px;
-
-                &.alignRight {
-                    justify-content: flex-end;
-                }
-
-                &.alignLeft {
-                    justify-content: flex-start;
-                }
-
-                .msgReactionChip {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 3px;
-                    padding: 2px 7px;
-                    border-radius: 999px;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
-                    background: rgba(34, 34, 38, 0.95);
-                    color: $text-white;
-                    font-size: 12px;
-                    cursor: pointer;
-
-                    &.mine {
-                        border-color: rgba(234, 179, 8, 0.65);
-                        background: rgba(234, 179, 8, 0.16);
-                    }
-
-                    small {
-                        font-size: 11px;
-                        font-weight: 600;
-                    }
-                }
-            }
-
-            .msgBubble {
-
-                &.meBubble {
-                    background: $bg-message-me;
-                    color: #1a1a1a;
-                    font-weight: 500;
-                    border-bottom-right-radius: 4px;
-                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-
-                    .msgFileAttachment {
-                        background: rgba(0, 0, 0, 0.12);
-                        color: #1a1a1a;
-                        border-color: rgba(0, 0, 0, 0.15);
-
-                        .fileMeta .fileSize {
-                            color: rgba(26, 26, 26, 0.78);
-                        }
-                    }
-                }
-
-                &.youBubble {
-                    background: rgba(255, 255, 255, 0.08);
-                    color: $text-white;
-                    border-bottom-left-radius: 4px;
-                    border: 1px solid rgba(255, 255, 255, 0.06);
-                }
-
-                .msgAttachments {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 6px;
-                }
-
-                .msgImageAttachment {
-                    max-width: 260px;
-                    max-height: 260px;
-                    border-radius: 12px;
-                    object-fit: cover;
-                    cursor: pointer;
-                    transition: transform 0.2s ease;
-
-                    &:hover {
-                        transform: scale(1.02);
-                    }
-                }
-
-                .msgVideoAttachment {
-                    max-width: 280px;
-                    max-height: 260px;
-                    border-radius: 12px;
-                    background: #000;
-                    outline: none;
-                }
-
-                .msgFileAttachment {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 8px 10px 8px 12px;
-                    border-radius: 10px;
-                    background: rgba(255, 255, 255, 0.08);
-                    border: 1px solid rgba(255, 255, 255, 0.1);
-                    color: $text-white;
-
-                    .fileOpenLink {
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                        flex: 1;
-                        min-width: 0;
-                        color: inherit;
-                        text-decoration: none;
-                        transition: opacity 0.2s ease;
-
-                        &:hover {
-                            opacity: 0.85;
-                            text-decoration: underline;
-                        }
-                    }
-
-                    .fileIcon {
-                        font-size: 18px;
-                        flex-shrink: 0;
-                    }
-
-                    .fileMeta {
-                        display: flex;
-                        flex-direction: column;
-                        min-width: 0;
-                        flex: 1;
-
-                        .fileName {
-                            font-size: 13px;
-                            font-weight: 600;
-                            white-space: nowrap;
-                            overflow: hidden;
-                            text-overflow: ellipsis;
-                        }
-
-                        .fileSize {
-                            font-size: 11px;
-                            color: $text-gray-secondary;
-                        }
-                    }
-
-                    .fileDownloadBtn {
-                        background: transparent;
-                        border: none;
-                        color: inherit;
-                        width: 30px;
-                        height: 30px;
-                        border-radius: 8px;
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        cursor: pointer;
-                        flex-shrink: 0;
-                        transition: background-color 0.2s ease, transform 0.15s ease;
-
-                        &:hover {
-                            background: rgba(0, 0, 0, 0.14);
-                            transform: scale(1.08);
-                        }
-                    }
-
-                    .downloadIcon {
-                        font-size: 14px;
-                    }
-                }
-            }
+        .msgBubbleStack {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          min-width: 0;
         }
+      }
 
-        .chatUploadError {
-            margin: 0 16px 8px;
-            padding: 8px 12px;
-            border-radius: 10px;
-            background: rgba(239, 68, 68, 0.14);
-            border: 1px solid rgba(239, 68, 68, 0.35);
-            color: #fca5a5;
+      .msgBubble {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-width: 100%;
+        padding: 10px 14px;
+        border-radius: 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        word-break: break-word;
+
+        &.unsentBubble {
+          background: rgba(255, 255, 255, 0.04) !important;
+          border: 1px dashed rgba(255, 255, 255, 0.16) !important;
+          color: $text-gray-muted !important;
+          box-shadow: none !important;
+          font-style: italic;
+
+          .unsentText {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             font-size: 13px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+          }
         }
 
-        .pendingAttachmentsBar {
+        .msgReplyQuote {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          padding: 6px 10px;
+          border-radius: 10px;
+          background: rgba(0, 0, 0, 0.16);
+          border-left: 3px solid $highlight-yellow;
+          font-size: 12px;
+
+          .replyQuoteAuthor {
+            font-weight: 700;
+            opacity: 0.9;
+          }
+
+          .replyQuoteText {
+            opacity: 0.78;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+          }
+        }
+
+        .msgAudioAttachmentWrap {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 4px 6px;
+          border-radius: 12px;
+          background: rgba(0, 0, 0, 0.18);
+
+          .audioIcon {
+            color: $highlight-yellow;
+            font-size: 14px;
+            margin-left: 4px;
+          }
+
+          .msgAudioAttachment {
+            height: 34px;
+            max-width: 230px;
+          }
+        }
+      }
+
+      .msgReactionsBar {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+
+        &.alignRight {
+          justify-content: flex-end;
+        }
+
+        &.alignLeft {
+          justify-content: flex-start;
+        }
+
+        .msgReactionChip {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          padding: 2px 7px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          background: rgba(34, 34, 38, 0.95);
+          color: $text-white;
+          font-size: 12px;
+          cursor: pointer;
+
+          &.mine {
+            border-color: rgba(234, 179, 8, 0.65);
+            background: rgba(234, 179, 8, 0.16);
+          }
+
+          small {
+            font-size: 11px;
+            font-weight: 600;
+          }
+        }
+      }
+
+      .msgBubble {
+        &.meBubble {
+          background: $bg-message-me;
+          color: #1a1a1a;
+          font-weight: 500;
+          border-bottom-right-radius: 4px;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+
+          .msgFileAttachment {
+            background: rgba(0, 0, 0, 0.12);
+            color: #1a1a1a;
+            border-color: rgba(0, 0, 0, 0.15);
+
+            .fileMeta .fileSize {
+              color: rgba(26, 26, 26, 0.78);
+            }
+          }
+        }
+
+        &.youBubble {
+          background: rgba(255, 255, 255, 0.08);
+          color: $text-white;
+          border-bottom-left-radius: 4px;
+          border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .msgAttachments {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .msgImageAttachment {
+          max-width: 260px;
+          max-height: 260px;
+          border-radius: 12px;
+          object-fit: cover;
+          cursor: pointer;
+          transition: transform 0.2s ease;
+
+          &:hover {
+            transform: scale(1.02);
+          }
+        }
+
+        .msgVideoAttachment {
+          max-width: 280px;
+          max-height: 260px;
+          border-radius: 12px;
+          background: #000;
+          outline: none;
+        }
+
+        .msgFileAttachment {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 10px 8px 12px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: $text-white;
+
+          .fileOpenLink {
             display: flex;
             align-items: center;
             gap: 10px;
-            padding: 10px 16px 6px;
-            overflow-x: auto;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
-            background: rgba(20, 20, 20, 0.5);
+            flex: 1;
+            min-width: 0;
+            color: inherit;
+            text-decoration: none;
+            transition: opacity 0.2s ease;
 
-            .pendingItem {
-                position: relative;
-                flex-shrink: 0;
-
-                .pendingThumb {
-                    width: 60px;
-                    height: 60px;
-                    object-fit: cover;
-                    border-radius: 10px;
-                    border: 1px solid rgba(255, 255, 255, 0.15);
-                }
-
-                .pendingVideoThumbWrapper {
-                    position: relative;
-                    display: inline-flex;
-
-                    .videoPlayBadge {
-                        position: absolute;
-                        top: 50%;
-                        left: 50%;
-                        transform: translate(-50%, -50%);
-                        color: $highlight-yellow;
-                        background: rgba(0, 0, 0, 0.65);
-                        width: 24px;
-                        height: 24px;
-                        border-radius: 50%;
-                        font-size: 10px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        pointer-events: none;
-                    }
-                }
-
-                .pendingFileChip {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 8px 12px;
-                    border-radius: 10px;
-                    background: $bg-card;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
-                    color: $text-white;
-                    font-size: 12px;
-                    max-width: 170px;
-
-                    i {
-                        color: $highlight-yellow;
-                    }
-
-                    .pendingFileName {
-                        white-space: nowrap;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                    }
-                }
-
-                .removePendingBtn {
-                    position: absolute;
-                    top: -6px;
-                    right: -6px;
-                    width: 20px;
-                    height: 20px;
-                    border-radius: 50%;
-                    border: none;
-                    background: $highlight-red;
-                    color: #fff;
-                    font-size: 13px;
-                    line-height: 1;
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                }
+            &:hover {
+              opacity: 0.85;
+              text-decoration: underline;
             }
-        }
+          }
 
-        .attachFileBtn {
+          .fileIcon {
+            font-size: 18px;
+            flex-shrink: 0;
+          }
+
+          .fileMeta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+
+            .fileName {
+              font-size: 13px;
+              font-weight: 600;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+            }
+
+            .fileSize {
+              font-size: 11px;
+              color: $text-gray-secondary;
+            }
+          }
+
+          .fileDownloadBtn {
             background: transparent;
             border: none;
-            color: $text-gray-primary;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
+            color: inherit;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            font-size: 1.1rem;
-            transition: all 0.2s ease;
+            flex-shrink: 0;
+            transition:
+              background-color 0.2s ease,
+              transform 0.15s ease;
 
-            &:hover:not(:disabled) {
-                color: $highlight-yellow;
-                background: rgba(234, 179, 8, 0.14);
+            &:hover {
+              background: rgba(0, 0, 0, 0.14);
+              transform: scale(1.08);
             }
+          }
 
-            &:disabled {
-                opacity: 0.5;
-                cursor: not-allowed;
-            }
+          .downloadIcon {
+            font-size: 14px;
+          }
+        }
+      }
+    }
+
+    .chatUploadError {
+      margin: 0 16px 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pendingAttachmentsBar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px 6px;
+      overflow-x: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(20, 20, 20, 0.5);
+
+      .pendingItem {
+        position: relative;
+        flex-shrink: 0;
+
+        .pendingThumb {
+          width: 60px;
+          height: 60px;
+          object-fit: cover;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.15);
         }
 
-        .callBanner {
-            margin: 12px 16px 0;
-            padding: 12px 16px;
-            border-radius: 14px;
+        .pendingVideoThumbWrapper {
+          position: relative;
+          display: inline-flex;
+
+          .videoPlayBadge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: $highlight-yellow;
+            background: rgba(0, 0, 0, 0.65);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            font-size: 10px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            color: $text-white;
-
-            p {
-                margin: 0;
-                font-size: 14px;
-                font-weight: 500;
-            }
-
-            &.incoming {
-                background: rgba(245, 158, 11, 0.15);
-                border: 1px solid rgba(245, 158, 11, 0.4);
-            }
-
-            &.calling {
-                background: rgba(234, 179, 8, 0.14);
-                border: 1px solid rgba(234, 179, 8, 0.45);
-
-                p {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                .ringingDot {
-                    width: 10px;
-                    height: 10px;
-                    border-radius: 50%;
-                    background: $highlight-yellow;
-                    box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7);
-                    animation: ringingPulse 1.4s infinite;
-                }
-            }
-
-            &.statusNotice {
-                background: rgba(239, 68, 68, 0.14);
-                border: 1px solid rgba(239, 68, 68, 0.35);
-                color: #fca5a5;
-            }
-
-            &.active {
-                background: rgba(16, 185, 129, 0.15);
-                border: 1px solid rgba(16, 185, 129, 0.4);
-            }
-
-            .callActions {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-            }
-
-            .callBtn {
-                border: none;
-                border-radius: 10px;
-                padding: 8px 14px;
-                color: $text-white;
-                cursor: pointer;
-                font-size: 13px;
-                font-weight: 600;
-                transition: transform 0.2s ease, background-color 0.2s ease;
-
-                &:hover {
-                    transform: scale(1.05);
-                }
-
-                &.control {
-                    background: rgba(255, 255, 255, 0.12);
-                    padding: 8px 12px;
-
-                    &.toggledOff {
-                        background: rgba(239, 68, 68, 0.28);
-                        color: #fca5a5;
-                    }
-
-                    &.screenActive {
-                        background: $highlight-yellow;
-                        color: #1a1a1a;
-                    }
-                }
-
-                &.accept {
-                    background: linear-gradient(135deg, #10b981, #059669);
-                }
-
-                &.reject,
-                &.end {
-                    background: linear-gradient(135deg, #f43f5e, #e11d48);
-                }
-            }
+            justify-content: center;
+            pointer-events: none;
+          }
         }
 
-        .videoCallPanel {
-            position: relative;
-            margin: 12px;
-            border-radius: 16px;
-            background: rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            padding: 12px;
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
+        .pendingFileChip {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 12px;
+          border-radius: 10px;
+          background: $bg-card;
+          border: 1px solid rgba(255, 255, 255, 0.12);
+          color: $text-white;
+          font-size: 12px;
+          max-width: 170px;
 
-            &.screenShareMode {
-                .videoRemote {
-                    object-fit: contain;
-                    max-height: 440px;
-                    background: #0d0d0d;
-                }
-            }
+          i {
+            color: $highlight-yellow;
+          }
 
-            .screenShareBadge {
-                position: absolute;
-                top: 20px;
-                left: 20px;
-                z-index: 5;
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-                padding: 5px 12px;
-                border-radius: 999px;
-                background: rgba(26, 26, 26, 0.85);
-                border: 1px solid rgba(234, 179, 8, 0.5);
-                color: $highlight-yellow;
-                font-size: 12px;
-                font-weight: 600;
-            }
-
-            .videoRemote,
-            .videoLocal {
-                width: 100%;
-                max-height: 240px;
-                object-fit: cover;
-                border-radius: 12px;
-                background: #000;
-            }
+          .pendingFileName {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
         }
 
-        .replyComposerBar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 8px 16px;
-            background: rgba(234, 179, 8, 0.08);
-            border-top: 1px solid rgba(234, 179, 8, 0.25);
+        .removePendingBtn {
+          position: absolute;
+          top: -6px;
+          right: -6px;
+          width: 20px;
+          height: 20px;
+          border-radius: 50%;
+          border: none;
+          background: $highlight-red;
+          color: #fff;
+          font-size: 13px;
+          line-height: 1;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+    }
 
-            .replyComposerContent {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 0;
-                flex: 1;
+    .attachFileBtn {
+      background: transparent;
+      border: none;
+      color: $text-gray-primary;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
 
-                .replyComposerTitle {
-                    font-size: 12px;
-                    color: $highlight-yellow;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 6px;
-                }
+      &:hover:not(:disabled) {
+        color: $highlight-yellow;
+        background: rgba(234, 179, 8, 0.14);
+      }
 
-                .replyComposerSnippet {
-                    font-size: 12.5px;
-                    color: $text-gray-secondary;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-            }
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
 
-            .replyComposerClose {
-                width: 26px;
-                height: 26px;
-                border-radius: 50%;
-                border: none;
-                background: rgba(255, 255, 255, 0.08);
-                color: $text-white;
-                font-size: 16px;
-                cursor: pointer;
-                flex-shrink: 0;
+    .callBanner {
+      margin: 12px 16px 0;
+      padding: 12px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: $text-white;
 
-                &:hover {
-                    background: rgba(239, 68, 68, 0.3);
-                }
-            }
+      p {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      &.incoming {
+        background: rgba(245, 158, 11, 0.15);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+      }
+
+      &.calling {
+        background: rgba(234, 179, 8, 0.14);
+        border: 1px solid rgba(234, 179, 8, 0.45);
+
+        p {
+          display: flex;
+          align-items: center;
+          gap: 10px;
         }
 
-        .inputMessage {
-            display: flex;
-            color: $text-white;
-            align-items: center;
-            background: rgba(15, 23, 42, 0.8);
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 14px 16px;
-            border-radius: 0 0 20px 20px;
-            gap: 12px;
-
-            .voiceRecordingBar {
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 12px;
-
-                .voiceRecordingInfo {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 10px;
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: #fca5a5;
-
-                    .voiceRecDot {
-                        width: 10px;
-                        height: 10px;
-                        border-radius: 50%;
-                        background: #ef4444;
-                        box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25);
-                        animation: ringingPulse 1.1s infinite;
-                    }
-                }
-
-                .voiceRecordingActions {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 8px;
-
-                    .voiceBtn {
-                        border-radius: 999px;
-                        padding: 8px 14px;
-                        font-size: 13px;
-                        font-weight: 700;
-                        cursor: pointer;
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 6px;
-
-                        &.cancel {
-                            background: rgba(255, 255, 255, 0.08);
-                            border: 1px solid rgba(255, 255, 255, 0.14);
-                            color: $text-white;
-                        }
-
-                        &.send {
-                            background: $highlight-yellow;
-                            border: 1px solid $highlight-yellow;
-                            color: #18181b;
-                        }
-                    }
-                }
-            }
-
-            .attachMessage {
-                display: flex;
-                align-items: center;
-                gap: 14px;
-                font-size: 20px;
-                color: $text-gray-secondary;
-
-                .fa-face-smile,
-                .fa-file {
-                    cursor: pointer;
-                    transition: transform 0.2s, color 0.2s;
-
-                    &:hover {
-                        transform: scale(1.2);
-                        color: $highlight-yellow;
-                    }
-                }
-            }
-
-            .inputText {
-                flex: 1;
-                background: rgba(255, 255, 255, 0.05);
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                padding: 12px 18px;
-                border-radius: 24px;
-                font-size: 15px;
-                color: $text-white;
-                min-width: 0;
-                outline: none;
-                transition: all 0.3s ease;
-
-                &:focus {
-                    background: rgba(255, 255, 255, 0.08);
-                    border-color: rgba(255, 253, 2, 0.5);
-                    box-shadow: 0 0 0 3px rgba(255, 253, 2, 0.15);
-                }
-
-                &::placeholder {
-                    color: $text-gray-secondary;
-                }
-            }
-
-            .fa-paper-plane {
-                font-size: 18px;
-                color: #1a1a1a;
-                background: $accent-gradient;
-                width: 42px;
-                height: 42px;
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                cursor: pointer;
-                transition: all 0.25s ease;
-                box-shadow: 0 4px 12px rgba(255, 253, 2, 0.3);
-
-                &:hover {
-                    transform: scale(1.08);
-                    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.6);
-                }
-            }
+        .ringingDot {
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: $highlight-yellow;
+          box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7);
+          animation: ringingPulse 1.4s infinite;
         }
-    }
-}
+      }
 
-.choosenFriend {
-    background: rgba(99, 102, 241, 0.15) !important;
-    border-color: rgba(99, 102, 241, 0.4) !important;
-}
+      &.statusNotice {
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+      }
 
-@include up(sm) {
-    .messagePage {
-        padding: 20px;
-        gap: 20px;
-        grid-template-rows: minmax(280px, 42vh) minmax(0, 1fr);
+      &.active {
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+      }
 
-        .messageList {
-            .messageTitle {
-                padding: 18px 24px;
-                font-size: 20px;
-            }
+      .callActions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
 
-            .inputSearch {
-                .searchMess {
-                    padding: 10px 42px;
-                }
-            }
-        }
-    }
-}
+      .callBtn {
+        border: none;
+        border-radius: 10px;
+        padding: 8px 14px;
+        color: $text-white;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        transition:
+          transform 0.2s ease,
+          background-color 0.2s ease;
 
-@include up(md) {
-    .messagePage {
-        padding: 24px;
-        grid-template-columns: 340px 1fr;
-        grid-template-rows: 1fr;
-        height: calc(100vh - 72px);
-        max-height: calc(100vh - 72px);
-
-        .messageContent {
-            min-height: 0;
-
-            .headerMessage {
-                padding: 16px 24px;
-
-                .friendInfo {
-                    .avaFriend {
-                        width: 48px;
-                        height: 48px;
-                    }
-
-                    .nameFriend {
-                        font-size: 18px;
-                    }
-                }
-
-                .actions {
-                    font-size: 20px;
-                    gap: 28px;
-                }
-            }
-
-            .chatMessgae p {
-                max-width: 65%;
-            }
-
-            .replyComposerBar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 8px 16px;
-            background: rgba(234, 179, 8, 0.08);
-            border-top: 1px solid rgba(234, 179, 8, 0.25);
-
-            .replyComposerContent {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-                min-width: 0;
-                flex: 1;
-
-                .replyComposerTitle {
-                    font-size: 12px;
-                    color: $highlight-yellow;
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 6px;
-                }
-
-                .replyComposerSnippet {
-                    font-size: 12.5px;
-                    color: $text-gray-secondary;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-            }
-
-            .replyComposerClose {
-                width: 26px;
-                height: 26px;
-                border-radius: 50%;
-                border: none;
-                background: rgba(255, 255, 255, 0.08);
-                color: $text-white;
-                font-size: 16px;
-                cursor: pointer;
-                flex-shrink: 0;
-
-                &:hover {
-                    background: rgba(239, 68, 68, 0.3);
-                }
-            }
+        &:hover {
+          transform: scale(1.05);
         }
 
-        .inputMessage {
-                padding: 16px 24px;
+        &.control {
+          background: rgba(255, 255, 255, 0.12);
+          padding: 8px 12px;
 
-                .attachMessage {
-                    font-size: 22px;
-                    gap: 16px;
-                }
+          &.toggledOff {
+            background: rgba(239, 68, 68, 0.28);
+            color: #fca5a5;
+          }
 
-                .inputText {
-                    font-size: 15px;
-                    padding: 12px 20px;
-                }
-
-                .fa-paper-plane {
-                    font-size: 18px;
-                }
-            }
+          &.screenActive {
+            background: $highlight-yellow;
+            color: #1a1a1a;
+          }
         }
-    }
-}
 
-@keyframes ringingPulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7);
-    }
+        &.accept {
+          background: linear-gradient(135deg, #10b981, #059669);
+        }
 
-    70% {
-        box-shadow: 0 0 0 8px rgba(234, 179, 8, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(234, 179, 8, 0);
-    }
-}
-
-@keyframes typingDotBounce {
-
-    0%,
-    80%,
-    100% {
-        transform: translateY(0);
-        opacity: 0.45;
+        &.reject,
+        &.end {
+          background: linear-gradient(135deg, #f43f5e, #e11d48);
+        }
+      }
     }
 
-    40% {
-        transform: translateY(-5px);
-        opacity: 1;
-    }
-}
+    .videoCallPanel {
+      position: relative;
+      margin: 12px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
 
-.chatLightboxOverlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    background: rgba(10, 10, 10, 0.92);
-    backdrop-filter: blur(8px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
+      &.screenShareMode {
+        .videoRemote {
+          object-fit: contain;
+          max-height: 440px;
+          background: #0d0d0d;
+        }
+      }
 
-    .chatLightboxClose {
+      .screenShareBadge {
         position: absolute;
         top: 20px;
-        right: 24px;
+        left: 20px;
+        z-index: 5;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(26, 26, 26, 0.85);
+        border: 1px solid rgba(234, 179, 8, 0.5);
+        color: $highlight-yellow;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .videoRemote,
+      .videoLocal {
+        width: 100%;
+        max-height: 240px;
+        object-fit: cover;
+        border-radius: 12px;
+        background: #000;
+      }
+    }
+
+    .replyComposerBar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: rgba(234, 179, 8, 0.08);
+      border-top: 1px solid rgba(234, 179, 8, 0.25);
+
+      .replyComposerContent {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+
+        .replyComposerTitle {
+          font-size: 12px;
+          color: $highlight-yellow;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .replyComposerSnippet {
+          font-size: 12.5px;
+          color: $text-gray-secondary;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+
+      .replyComposerClose {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: $text-white;
+        font-size: 16px;
+        cursor: pointer;
+        flex-shrink: 0;
+
+        &:hover {
+          background: rgba(239, 68, 68, 0.3);
+        }
+      }
+    }
+
+    .inputMessage {
+      display: flex;
+      color: $text-white;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 16px;
+      border-radius: 0 0 20px 20px;
+      gap: 12px;
+
+      .voiceRecordingBar {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+
+        .voiceRecordingInfo {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 14px;
+          font-weight: 600;
+          color: #fca5a5;
+
+          .voiceRecDot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25);
+            animation: ringingPulse 1.1s infinite;
+          }
+        }
+
+        .voiceRecordingActions {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+
+          .voiceBtn {
+            border-radius: 999px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            &.cancel {
+              background: rgba(255, 255, 255, 0.08);
+              border: 1px solid rgba(255, 255, 255, 0.14);
+              color: $text-white;
+            }
+
+            &.send {
+              background: $highlight-yellow;
+              border: 1px solid $highlight-yellow;
+              color: #18181b;
+            }
+          }
+        }
+      }
+
+      .attachMessage {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 20px;
+        color: $text-gray-secondary;
+
+        .fa-face-smile,
+        .fa-file {
+          cursor: pointer;
+          transition:
+            transform 0.2s,
+            color 0.2s;
+
+          &:hover {
+            transform: scale(1.2);
+            color: $highlight-yellow;
+          }
+        }
+      }
+
+      .inputText {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 12px 18px;
+        border-radius: 24px;
+        font-size: 15px;
+        color: $text-white;
+        min-width: 0;
+        outline: none;
+        transition: all 0.3s ease;
+
+        &:focus {
+          background: rgba(255, 255, 255, 0.08);
+          border-color: rgba(255, 253, 2, 0.5);
+          box-shadow: 0 0 0 3px rgba(255, 253, 2, 0.15);
+        }
+
+        &::placeholder {
+          color: $text-gray-secondary;
+        }
+      }
+
+      .fa-paper-plane {
+        font-size: 18px;
+        color: #1a1a1a;
+        background: $accent-gradient;
         width: 42px;
         height: 42px;
         border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(40, 40, 40, 0.9);
-        color: $text-white;
-        font-size: 1.75rem;
-        line-height: 1;
-        cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 4px 12px rgba(255, 253, 2, 0.3);
 
         &:hover {
-            background: $highlight-yellow;
-            color: #1a1a1a;
-            border-color: $highlight-yellow;
+          transform: scale(1.08);
+          box-shadow: 0 6px 18px rgba(99, 102, 241, 0.6);
         }
+      }
     }
-
-    .chatLightboxImg {
-        max-width: 90vw;
-        max-height: 85vh;
-        object-fit: contain;
-        border-radius: 12px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
-    }
+  }
 }
 
+.choosenFriend {
+  background: rgba(99, 102, 241, 0.15) !important;
+  border-color: rgba(99, 102, 241, 0.4) !important;
+}
+
+@include up(sm) {
+  .messagePage {
+    padding: 20px;
+    gap: 20px;
+    grid-template-rows: minmax(280px, 42vh) minmax(0, 1fr);
+
+    .messageList {
+      .messageTitle {
+        padding: 18px 24px;
+        font-size: 20px;
+      }
+
+      .inputSearch {
+        .searchMess {
+          padding: 10px 42px;
+        }
+      }
+    }
+  }
+}
+
+@include up(md) {
+  .messagePage {
+    padding: 24px;
+    grid-template-columns: 340px 1fr;
+    grid-template-rows: 1fr;
+    height: calc(100vh - 72px);
+    max-height: calc(100vh - 72px);
+
+    .messageContent {
+      min-height: 0;
+
+      .headerMessage {
+        padding: 16px 24px;
+
+        .friendInfo {
+          .avaFriend {
+            width: 48px;
+            height: 48px;
+          }
+
+          .nameFriend {
+            font-size: 18px;
+          }
+        }
+
+        .actions {
+          font-size: 20px;
+          gap: 28px;
+        }
+      }
+
+      .chatMessgae p {
+        max-width: 65%;
+      }
+
+      .replyComposerBar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 16px;
+        background: rgba(234, 179, 8, 0.08);
+        border-top: 1px solid rgba(234, 179, 8, 0.25);
+
+        .replyComposerContent {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 0;
+          flex: 1;
+
+          .replyComposerTitle {
+            font-size: 12px;
+            color: $highlight-yellow;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+          }
+
+          .replyComposerSnippet {
+            font-size: 12.5px;
+            color: $text-gray-secondary;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+        }
+
+        .replyComposerClose {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          border: none;
+          background: rgba(255, 255, 255, 0.08);
+          color: $text-white;
+          font-size: 16px;
+          cursor: pointer;
+          flex-shrink: 0;
+
+          &:hover {
+            background: rgba(239, 68, 68, 0.3);
+          }
+        }
+      }
+
+      .inputMessage {
+        padding: 16px 24px;
+
+        .attachMessage {
+          font-size: 22px;
+          gap: 16px;
+        }
+
+        .inputText {
+          font-size: 15px;
+          padding: 12px 20px;
+        }
+
+        .fa-paper-plane {
+          font-size: 18px;
+        }
+      }
+    }
+  }
+}
+
+@keyframes ringingPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.7);
+  }
+
+  70% {
+    box-shadow: 0 0 0 8px rgba(234, 179, 8, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(234, 179, 8, 0);
+  }
+}
+
+@keyframes typingDotBounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+
+  40% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.chatLightboxOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+
+  .chatLightboxClose {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(40, 40, 40, 0.9);
+    color: $text-white;
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: $highlight-yellow;
+      color: #1a1a1a;
+      border-color: $highlight-yellow;
+    }
+  }
+
+  .chatLightboxImg {
+    max-width: 90vw;
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  }
+}
 
 /* =========================================================
    Phase 12: Messenger-Pro Conversation Sidebar & Group Chat
    ========================================================= */
 .messageTitleRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .createGroupBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(234, 179, 8, 0.45);
-    background: rgba(234, 179, 8, 0.14);
-    color: #eab308;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.18s ease, transform 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  background: rgba(234, 179, 8, 0.14);
+  color: #eab308;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    transform 0.15s ease;
 
-    &:hover {
-        background: rgba(234, 179, 8, 0.25);
-        transform: translateY(-1px);
-    }
+  &:hover {
+    background: rgba(234, 179, 8, 0.25);
+    transform: translateY(-1px);
+  }
 }
 
 .inboxFilterTabs {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 10px;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .inboxFilterBtn {
-    flex: 1;
-    padding: 5px 8px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    background: rgba(255, 255, 255, 0.04);
-    color: #a3a3a3;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #a3a3a3;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
 
-    &.active {
-        background: #eab308;
-        color: #1a1a1a;
-        border-color: #eab308;
-    }
+  &.active {
+    background: #eab308;
+    color: #1a1a1a;
+    border-color: #eab308;
+  }
 }
 
 .convAvatarWrap {
-    position: relative;
-    flex-shrink: 0;
+  position: relative;
+  flex-shrink: 0;
 }
 
 .convOnlineDot {
-    position: absolute;
-    right: 1px;
-    bottom: 2px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #22c55e;
-    border: 2px solid #282828;
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid #282828;
 }
 
 .groupAvatarFallback,
 .groupHeaderAvatarFallback {
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(234, 179, 8, 0.08));
-    border: 1px solid rgba(234, 179, 8, 0.4);
-    color: #eab308;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(234, 179, 8, 0.08));
+  border: 1px solid rgba(234, 179, 8, 0.4);
+  color: #eab308;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
 }
 
 .friendMessage .friendDetails {
-    min-width: 0;
-    flex: 1;
+  min-width: 0;
+  flex: 1;
 }
 
 .convTopRow,
 .convBottomRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .convTopRow .friendName {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .groupTagIcon {
-    color: #eab308;
-    font-size: 0.72rem;
-    flex-shrink: 0;
+  color: #eab308;
+  font-size: 0.72rem;
+  flex-shrink: 0;
 }
 
 .convTimeLabel {
-    font-size: 0.72rem;
-    color: #8a8a8a;
-    flex-shrink: 0;
+  font-size: 0.72rem;
+  color: #8a8a8a;
+  flex-shrink: 0;
 }
 
 .convLastPreview {
-    font-size: 0.78rem;
-    color: #9ca3af;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #9ca3af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 2px 0 0;
 }
 
 .friendMessage.hasUnread .convLastPreview {
-    color: #f5f5f5;
-    font-weight: 600;
+  color: #f5f5f5;
+  font-weight: 600;
 }
 
 .convUnreadBadge {
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: #eab308;
-    color: #1a1a1a;
-    font-size: 0.72rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #eab308;
+  color: #1a1a1a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .sidebarSectionLabel {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #737373;
-    padding: 12px 12px 6px;
-    margin: 0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #737373;
+  padding: 12px 12px 6px;
+  margin: 0;
 }
 
 .groupMsgSenderName {
-    font-size: 0.72rem;
-    color: #eab308;
-    margin-bottom: 3px;
-    padding-left: 4px;
-    font-weight: 600;
+  font-size: 0.72rem;
+  color: #eab308;
+  margin-bottom: 3px;
+  padding-left: 4px;
+  font-weight: 600;
 }
 
 .groupModalOverlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1200;
-    padding: 16px;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 16px;
 }
 
 .groupModalCard {
-    width: min(460px, 100%);
-    max-height: 86vh;
-    background: #242424;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    color: #f5f5f5;
+  width: min(460px, 100%);
+  max-height: 86vh;
+  background: #242424;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f5f5f5;
 }
 
 .groupModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-
-    h3 {
-        margin: 0;
-        font-size: 1rem;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: #eab308;
-    }
+    gap: 8px;
+    color: #eab308;
+  }
 }
 
 .groupModalClose {
-    background: transparent;
-    border: none;
-    color: #a3a3a3;
-    font-size: 1.5rem;
-    cursor: pointer;
-    line-height: 1;
+  background: transparent;
+  border: none;
+  color: #a3a3a3;
+  font-size: 1.5rem;
+  cursor: pointer;
+  line-height: 1;
 
-    &:hover {
-        color: #fff;
-    }
+  &:hover {
+    color: #fff;
+  }
 }
 
 .groupModalBody {
-    padding: 16px 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
 }
 
 .groupFieldLabel {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #d4d4d4;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #d4d4d4;
 }
 
 .groupTextInput {
-    width: 100%;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: #1a1a1a;
-    color: #f5f5f5;
-    font-size: 0.9rem;
-    outline: none;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1a1a;
+  color: #f5f5f5;
+  font-size: 0.9rem;
+  outline: none;
 
-    &:focus {
-        border-color: #eab308;
-    }
+  &:focus {
+    border-color: #eab308;
+  }
 }
 
 .groupMemberPickerList {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 240px;
-    overflow-y: auto;
-    padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
 
-    &.compact {
-        max-height: 160px;
-    }
+  &.compact {
+    max-height: 160px;
+  }
 }
 
 .groupMemberOption,
 .groupMemberRow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    background: #1f1f1f;
-    color: #f5f5f5;
-    text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #1f1f1f;
+  color: #f5f5f5;
+  text-align: left;
 
-    img {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        object-fit: cover;
-    }
+  img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
 }
 
 .groupMemberOption {
-    cursor: pointer;
+  cursor: pointer;
 
-    &.selected {
-        border-color: rgba(234, 179, 8, 0.6);
-        background: rgba(234, 179, 8, 0.1);
-    }
+  &.selected {
+    border-color: rgba(234, 179, 8, 0.6);
+    background: rgba(234, 179, 8, 0.1);
+  }
 
-    .pickCheckIcon {
-        margin-left: auto;
-        color: #525252;
-    }
+  .pickCheckIcon {
+    margin-left: auto;
+    color: #525252;
+  }
 
-    &.selected .pickCheckIcon {
-        color: #eab308;
-    }
+  &.selected .pickCheckIcon {
+    color: #eab308;
+  }
 }
 
 .memberOptionMeta {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
 
-    strong {
-        font-size: 0.86rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
+  strong {
+    font-size: 0.86rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
-    span {
-        font-size: 0.75rem;
-        color: #a3a3a3;
-    }
+  span {
+    font-size: 0.75rem;
+    color: #a3a3a3;
+  }
 }
 
 .groupRenameRow,
 .groupMembersHeaderRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .groupAddBox {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px dashed rgba(234, 179, 8, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(234, 179, 8, 0.3);
 }
 
 .groupModalFooter {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 6px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
 }
 
 .groupPrimaryBtn,
@@ -1770,63 +1781,63 @@
 .groupDangerBtn,
 .groupMiniBtn,
 .groupDangerMiniBtn {
-    border-radius: 10px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    transition: opacity 0.15s ease;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s ease;
 
-    &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 .groupPrimaryBtn {
-    padding: 9px 16px;
-    background: #eab308;
-    color: #1a1a1a;
-    flex-shrink: 0;
+  padding: 9px 16px;
+  background: #eab308;
+  color: #1a1a1a;
+  flex-shrink: 0;
 
-    &.fullWidth {
-        width: 100%;
-    }
+  &.fullWidth {
+    width: 100%;
+  }
 }
 
 .groupSecondaryBtn {
-    padding: 9px 16px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #e5e5e5;
+  padding: 9px 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e5e5e5;
 }
 
 .groupDangerBtn {
-    width: 100%;
-    padding: 10px 14px;
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.35);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .groupMiniBtn {
-    padding: 5px 10px;
-    font-size: 0.78rem;
-    background: rgba(234, 179, 8, 0.16);
-    color: #eab308;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  background: rgba(234, 179, 8, 0.16);
+  color: #eab308;
 }
 
 .groupDangerMiniBtn {
-    padding: 5px 10px;
-    font-size: 0.75rem;
-    background: rgba(239, 68, 68, 0.14);
-    color: #f87171;
+  padding: 5px 10px;
+  font-size: 0.75rem;
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
 }
 
 .groupModalError {
-    margin: 0;
-    font-size: 0.8rem;
-    color: #f87171;
+  margin: 0;
+  font-size: 0.8rem;
+  color: #f87171;
 }

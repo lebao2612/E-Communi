@@ -58,14 +58,11 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     jest.spyOn(User, 'exists').mockResolvedValue(null);
     jest.spyOn(Message, 'create').mockResolvedValue(mockCreated);
 
-    const res = await request(app)
-      .post('/api/messages/send')
-      .set('Authorization', header)
-      .send({
-        user2: receiverId,
-        content: '',
-        attachments: mockCreated.attachments,
-      });
+    const res = await request(app).post('/api/messages/send').set('Authorization', header).send({
+      user2: receiverId,
+      content: '',
+      attachments: mockCreated.attachments,
+    });
 
     expect(res.statusCode).toBe(201);
     expect(res.body.data.messageType).toBe('media');
@@ -102,7 +99,9 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
 
     jest.spyOn(User, 'exists').mockResolvedValue({ _id: targetId });
     const blockSelfSpy = jest.spyOn(User, 'findByIdAndUpdate').mockReturnValue({
-      select: jest.fn().mockResolvedValue({ blockedUsers: [targetId], following: [], followers: [] }),
+      select: jest
+        .fn()
+        .mockResolvedValue({ blockedUsers: [targetId], following: [], followers: [] }),
     });
     const blockTargetSpy = jest.spyOn(User, 'updateOne').mockResolvedValue({ modifiedCount: 1 });
 
@@ -137,7 +136,10 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     jest.spyOn(Post, 'findById').mockReturnValue({
       select: jest.fn().mockResolvedValue({ _id: postId, user: otherOwnerId }),
     });
-    jest.spyOn(Report, 'findOne').mockResolvedValueOnce(null).mockResolvedValueOnce({ _id: new mongoose.Types.ObjectId() });
+    jest
+      .spyOn(Report, 'findOne')
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ _id: new mongoose.Types.ObjectId() });
     jest.spyOn(Report, 'create').mockResolvedValue({
       _id: new mongoose.Types.ObjectId(),
       targetType: 'post',
@@ -169,16 +171,21 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     expect(formatCallDuration(120000)).toBe('2 phút');
     expect(formatCallDuration(3720000)).toBe('1 giờ 2 phút');
 
-    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'completed', durationMs: 65000 }))
-      .toBe('📞 Cuộc gọi thoại đã kết thúc • 1 phút 5 giây');
-    expect(buildCallHistoryLabel({ type: 'video', outcome: 'completed', durationMs: 18000 }))
-      .toBe('📹 Cuộc gọi video đã kết thúc • 18 giây');
-    expect(buildCallHistoryLabel({ type: 'video', outcome: 'rejected' }))
-      .toBe('📹 Cuộc gọi video bị từ chối');
-    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'cancelled' }))
-      .toBe('📞 Cuộc gọi thoại đã bị hủy');
-    expect(buildCallHistoryLabel({ type: 'video', outcome: 'missed' }))
-      .toBe('📹 Cuộc gọi video nhỡ');
+    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'completed', durationMs: 65000 })).toBe(
+      '📞 Cuộc gọi thoại đã kết thúc • 1 phút 5 giây'
+    );
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'completed', durationMs: 18000 })).toBe(
+      '📹 Cuộc gọi video đã kết thúc • 18 giây'
+    );
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'rejected' })).toBe(
+      '📹 Cuộc gọi video bị từ chối'
+    );
+    expect(buildCallHistoryLabel({ type: 'audio', outcome: 'cancelled' })).toBe(
+      '📞 Cuộc gọi thoại đã bị hủy'
+    );
+    expect(buildCallHistoryLabel({ type: 'video', outcome: 'missed' })).toBe(
+      '📹 Cuộc gọi video nhỡ'
+    );
   });
 
   test('GET /api/users/mentions/suggest returns ranked users matching prefix and excludes blocked users (200)', async () => {
@@ -309,14 +316,11 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     jest.spyOn(User, 'exists').mockResolvedValue(null);
     jest.spyOn(Message, 'create').mockResolvedValue(mockCreated);
 
-    const res = await request(app)
-      .post('/api/messages/send')
-      .set('Authorization', header)
-      .send({
-        user2: receiverId,
-        content: '',
-        attachments: mockCreated.attachments,
-      });
+    const res = await request(app).post('/api/messages/send').set('Authorization', header).send({
+      user2: receiverId,
+      content: '',
+      attachments: mockCreated.attachments,
+    });
 
     expect(res.statusCode).toBe(201);
     expect(res.body.data.attachments[0].type).toBe('audio');
@@ -342,7 +346,9 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
     jest.spyOn(User, 'findById').mockReturnValueOnce({
       select: jest.fn().mockResolvedValue({ _id: userId, pinnedPost: null }),
     });
-    jest.spyOn(User, 'findByIdAndUpdate').mockResolvedValueOnce({ _id: userId, pinnedPost: postId });
+    jest
+      .spyOn(User, 'findByIdAndUpdate')
+      .mockResolvedValueOnce({ _id: userId, pinnedPost: postId });
 
     const okRes = await request(app)
       .put(`/api/users/pin-post/${postId}`)
@@ -373,7 +379,14 @@ describe('Chat Attachments & Atomic Follow Safety', () => {
         limit: jest.fn().mockReturnValue({
           lean: jest.fn().mockResolvedValue([
             { _id: candLow, username: 'low_u', fullname: 'Low', avatar: '', followers: [] },
-            { _id: candHigh, username: 'high_u', fullname: 'High', avatar: '', isVerifiedBadge: true, followers: [mutualFriendA, mutualFriendB] },
+            {
+              _id: candHigh,
+              username: 'high_u',
+              fullname: 'High',
+              avatar: '',
+              isVerifiedBadge: true,
+              followers: [mutualFriendA, mutualFriendB],
+            },
           ]),
         }),
       }),

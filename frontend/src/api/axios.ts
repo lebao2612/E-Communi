@@ -8,10 +8,13 @@ const api = axios.create({
 
 let accessToken: string | null = null;
 let isRefreshing = false;
-let failedQueue: Array<{ resolve: (value: string | null) => void; reject: (reason?: unknown) => void }> = [];
+let failedQueue: Array<{
+  resolve: (value: string | null) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
 
 const processQueue = (error: unknown, token: string | null = null) => {
-  failedQueue.forEach(prom => {
+  failedQueue.forEach((prom) => {
     if (error) {
       prom.reject(error);
     } else {
@@ -52,7 +55,8 @@ api.interceptors.response.use(
       originalRequest?.url?.includes('/api/users/reset-password') ||
       originalRequest?.url?.includes('/api/users/verify-email') ||
       originalRequest?.url?.includes('/api/users/resend-verification-otp');
-    const isAuthFailure = (status === 401 || (status === 403 && errorMessage === 'Invalid token')) && !isAuthRoute;
+    const isAuthFailure =
+      (status === 401 || (status === 403 && errorMessage === 'Invalid token')) && !isAuthRoute;
 
     if (isAuthFailure && !originalRequest?._retry && !isRefreshRequest) {
       if (isRefreshing) {

@@ -109,8 +109,14 @@ const run = async () => {
   const charlie = usersByUsername.charlie_ops;
 
   // Mutual follow graph for feed & chat testing
-  await User.updateOne({ _id: alice._id }, { $addToSet: { following: { $each: [bob._id, charlie._id] }, followers: bob._id } });
-  await User.updateOne({ _id: bob._id }, { $addToSet: { following: { $each: [alice._id, admin._id] }, followers: alice._id } });
+  await User.updateOne(
+    { _id: alice._id },
+    { $addToSet: { following: { $each: [bob._id, charlie._id] }, followers: bob._id } }
+  );
+  await User.updateOne(
+    { _id: bob._id },
+    { $addToSet: { following: { $each: [alice._id, admin._id] }, followers: alice._id } }
+  );
   await User.updateOne({ _id: charlie._id }, { $addToSet: { followers: alice._id } });
   await User.updateOne({ _id: admin._id }, { $addToSet: { followers: bob._id } });
 
@@ -119,7 +125,8 @@ const run = async () => {
     const [post1, post2] = await Post.create([
       {
         user: alice._id,
-        content: 'Chào mừng đến với #bchat! Hệ thống harness & CI đã sẵn sàng. @bob_designer xem thử nhé!',
+        content:
+          'Chào mừng đến với #bchat! Hệ thống harness & CI đã sẵn sàng. @bob_designer xem thử nhé!',
         hashtags: ['bchat', 'engineering'],
         likes: [bob._id, admin._id],
         privacy: 'public',
@@ -158,9 +165,13 @@ const run = async () => {
       isRead: false,
     });
 
-    console.log(`✅ Created 2 sample posts (${post1._id}, ${post2._id}), 1 comment, and 1 message.`);
+    console.log(
+      `✅ Created 2 sample posts (${post1._id}, ${post2._id}), 1 comment, and 1 message.`
+    );
   } else {
-    console.log(`ℹ️ Skipped sample posts (${existingPosts} post(s) already exist). Use --reset to recreate.`);
+    console.log(
+      `ℹ️ Skipped sample posts (${existingPosts} post(s) already exist). Use --reset to recreate.`
+    );
   }
 
   console.log('✅ Seed completed. Demo accounts (password: ' + DEFAULT_PASSWORD + '):');

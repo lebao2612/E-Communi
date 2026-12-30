@@ -1,111 +1,127 @@
 const mongoose = require('mongoose');
 
 const postSchema = new mongoose.Schema({
-    user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+  },
+
+  images: [
+    {
+      type: String,
+    },
+  ],
+
+  media: [
+    {
+      url: {
+        type: String,
         required: true,
-    },
-
-    images: [{
+      },
+      type: {
         type: String,
-    }],
+        enum: ['image', 'video'],
+        required: true,
+      },
+    },
+  ],
 
-    media: [{
-        url: {
-            type: String,
-            required: true,
+  poll: {
+    options: [
+      {
+        text: {
+          type: String,
+          required: true,
+          trim: true,
+          maxlength: 100,
         },
-        type: {
-            type: String,
-            enum: ['image', 'video'],
-            required: true,
-        },
-    }],
-
-    poll: {
-        options: [{
-            text: {
-                type: String,
-                required: true,
-                trim: true,
-                maxlength: 100,
-            },
-            votes: [{
-                type: mongoose.Schema.Types.ObjectId,
-                ref: 'User',
-            }],
-        }],
-        expiresAt: {
-            type: Date,
-            default: null,
-        },
+        votes: [
+          {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+          },
+        ],
+      },
+    ],
+    expiresAt: {
+      type: Date,
+      default: null,
     },
+  },
 
-    content: {
-        type: String,
-        default: '',
+  content: {
+    type: String,
+    default: '',
+  },
+
+  postType: {
+    type: String,
+    enum: ['original', 'repost', 'quote'],
+    default: 'original',
+  },
+
+  repostOf: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Post',
+    default: null,
+  },
+
+  quoteText: {
+    type: String,
+    default: '',
+  },
+
+  repostCount: {
+    type: Number,
+    default: 0,
+  },
+
+  repostedBy: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
     },
+  ],
 
-    postType: {
-        type: String,
-        enum: ['original', 'repost', 'quote'],
-        default: 'original',
+  hashtags: [
+    {
+      type: String,
+      lowercase: true,
+      trim: true,
     },
+  ],
 
-    repostOf: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Post',
-        default: null,
+  privacy: {
+    type: String,
+    enum: ['public', 'followers'],
+    default: 'public',
+  },
+
+  replyPolicy: {
+    type: String,
+    enum: ['everyone', 'followers', 'nobody'],
+    default: 'everyone',
+  },
+
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+
+  likes: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
     },
+  ],
 
-    quoteText: {
-        type: String,
-        default: '',
+  comments: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Comment',
     },
-
-    repostCount: {
-        type: Number,
-        default: 0,
-    },
-
-    repostedBy: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-    }],
-
-    hashtags: [{
-        type: String,
-        lowercase: true,
-        trim: true,
-    }],
-
-    privacy: {
-        type: String,
-        enum: ['public', 'followers'],
-        default: 'public'
-    },
-
-    replyPolicy: {
-        type: String,
-        enum: ['everyone', 'followers', 'nobody'],
-        default: 'everyone',
-    },
-
-    createdAt: {
-        type: Date,
-        default: Date.now,
-    },
-
-    likes: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
-    }],
-
-    comments: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Comment'
-    }]
+  ],
 });
 
 postSchema.index({ content: 'text' });

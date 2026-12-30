@@ -1,12 +1,12 @@
 // E-Community Original Clean Dark & Yellow Theme
-$bg-main: #1A1A1A;                          // Main dark background (#1A1A1A)
-$bg-dark: #1A1A1A;                          // Main dark background
-$bg-card: #282828;                          // Card background (#282828)
-$bg-card-hover: #323232;                    // Card hover background
-$bg-darker: #0F0D0D;                        // Darker background
-$bg-overlay: rgba(80, 80, 80, 0.4);         // Overlay background
-$bg-input-area: #212121;                     // Input area background
-$bg-message-item: #2f2f2f;                  // Message item background
+$bg-main: #1a1a1a; // Main dark background (#1A1A1A)
+$bg-dark: #1a1a1a; // Main dark background
+$bg-card: #282828; // Card background (#282828)
+$bg-card-hover: #323232; // Card hover background
+$bg-darker: #0f0d0d; // Darker background
+$bg-overlay: rgba(80, 80, 80, 0.4); // Overlay background
+$bg-input-area: #212121; // Input area background
+$bg-message-item: #2f2f2f; // Message item background
 $bg-change-profile-container: #282828;
 
 // Clean Dark Surfaces & Shadows
@@ -19,29 +19,29 @@ $shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
 $shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.6);
 
 // Text & Typography
-$text-white: #ffffff;                       // Primary white text
+$text-white: #ffffff; // Primary white text
 $text-primary: #ffffff;
-$text-gray: #aca9a9;                        // General gray text
-$text-gray-primary: #aca9a9;               // Subtitle gray text
-$text-gray-secondary: #8E8E8E;             // Secondary gray text
-$text-gray-muted: #8E8E8E;
-$text-gray-light: #ccc;                     // Light gray text
+$text-gray: #aca9a9; // General gray text
+$text-gray-primary: #aca9a9; // Subtitle gray text
+$text-gray-secondary: #8e8e8e; // Secondary gray text
+$text-gray-muted: #8e8e8e;
+$text-gray-light: #ccc; // Light gray text
 $text-link-hover: #ffffff;
 
 // Original Accents (Warm Gold/Amber Theme - Non-glaring)
-$highlight-yellow: #eab308;                 // Warm amber gold (Soft & readable)
-$highlight-yellow-dark: #ca8a04;            // Rich dark amber
-$highlight-red: #ff4d4f;                    // Red highlight (Likes / Heart)
+$highlight-yellow: #eab308; // Warm amber gold (Soft & readable)
+$highlight-yellow-dark: #ca8a04; // Rich dark amber
+$highlight-red: #ff4d4f; // Red highlight (Likes / Heart)
 $accent-primary: #eab308;
-$accent-gradient: #eab308;                  // Solid warm gold color
+$accent-gradient: #eab308; // Solid warm gold color
 $accent-indigo: #eab308;
 $accent-indigo-light: #eab308;
 $accent-emerald: #31a24c;
-$status-online: #31a24c;                    // Online status green
+$status-online: #31a24c; // Online status green
 
 // Message Bubbles
-$bg-message-me: #eab308;                    // Sent message background (Warm Gold)
-$bg-message-you: #383838;                   // Received message background (Dark gray)
+$bg-message-me: #eab308; // Sent message background (Warm Gold)
+$bg-message-you: #383838; // Received message background (Dark gray)
 
 // Interactions
 $hover-gray-dark: #383838;
@@ -58,42 +58,37 @@ $bp-md: 1024px;
 $bp-lg: 1280px;
 
 @mixin down($breakpoint) {
-    @if $breakpoint == xs {
-        @media (max-width: #{$bp-xs}) {
-            @content;
-        }
+  @if $breakpoint == xs {
+    @media (max-width: #{$bp-xs}) {
+      @content;
     }
-    @else if $breakpoint == sm {
-        @media (max-width: #{$bp-sm}) {
-            @content;
-        }
+  } @else if $breakpoint == sm {
+    @media (max-width: #{$bp-sm}) {
+      @content;
     }
-    @else if $breakpoint == md {
-        @media (max-width: #{$bp-md}) {
-            @content;
-        }
+  } @else if $breakpoint == md {
+    @media (max-width: #{$bp-md}) {
+      @content;
     }
-    @else if $breakpoint == lg {
-        @media (max-width: #{$bp-lg}) {
-            @content;
-        }
+  } @else if $breakpoint == lg {
+    @media (max-width: #{$bp-lg}) {
+      @content;
     }
+  }
 }
 
 @mixin up($breakpoint) {
-    @if $breakpoint == sm {
-        @media (min-width: #{$bp-sm + 1px}) {
-            @content;
-        }
+  @if $breakpoint == sm {
+    @media (min-width: #{$bp-sm + 1px}) {
+      @content;
     }
-    @else if $breakpoint == md {
-        @media (min-width: #{$bp-md + 1px}) {
-            @content;
-        }
+  } @else if $breakpoint == md {
+    @media (min-width: #{$bp-md + 1px}) {
+      @content;
     }
-    @else if $breakpoint == lg {
-        @media (min-width: #{$bp-lg + 1px}) {
-            @content;
-        }
+  } @else if $breakpoint == lg {
+    @media (min-width: #{$bp-lg + 1px}) {
+      @content;
     }
+  }
 }

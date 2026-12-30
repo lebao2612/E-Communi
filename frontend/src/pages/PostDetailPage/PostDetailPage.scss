@@ -1,202 +1,202 @@
-@import "../../styles/variables.scss";
+@import '../../styles/variables.scss';
 
 .postDetailPage {
-    min-height: calc(100dvh - 68px);
-    background: $bg-main;
-    color: $text-white;
-    padding: clamp(10px, 1.5vh, 18px) clamp(14px, 3vw, 40px) clamp(14px, 2vh, 24px);
+  min-height: calc(100dvh - 68px);
+  background: $bg-main;
+  color: $text-white;
+  padding: clamp(10px, 1.5vh, 18px) clamp(14px, 3vw, 40px) clamp(14px, 2vh, 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.5vh, 18px);
+  box-sizing: border-box;
+
+  /* Outer-aligned Top Bar (matches HomePage 1440px width so Back button sits on the far left) */
+  .postDetailTopBar {
+    width: 100%;
+    max-width: 1440px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: clamp(8px, 1.1vh, 12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+
+    .backBtn {
+      justify-self: start;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: $text-white;
+      font-size: clamp(0.85rem, 0.92vw, 0.94rem);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+
+      i {
+        color: $highlight-yellow;
+      }
+
+      &:hover {
+        background: rgba(234, 179, 8, 0.14);
+        border-color: rgba(234, 179, 8, 0.45);
+        color: $highlight-yellow;
+        transform: translateX(-2px);
+      }
+    }
+
+    .topBarCenter {
+      text-align: center;
+
+      .pageTitle {
+        font-size: clamp(1rem, 1.2vw, 1.18rem);
+        font-weight: 800;
+        color: $text-white;
+        letter-spacing: 0.2px;
+      }
+    }
+
+    .topBarRight {
+      justify-self: end;
+
+      .authorQuickBtn {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: $text-gray-primary;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          color: $highlight-yellow;
+          border-color: rgba(234, 179, 8, 0.4);
+          background: rgba(234, 179, 8, 0.08);
+        }
+      }
+    }
+  }
+
+  /* Proportional Fluid Post Container */
+  .postDetailContainer {
+    width: clamp(320px, 68vw, 920px);
+    max-width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: clamp(10px, 1.5vh, 18px);
-    box-sizing: border-box;
+    gap: 20px;
 
-    /* Outer-aligned Top Bar (matches HomePage 1440px width so Back button sits on the far left) */
-    .postDetailTopBar {
+    .postErrorState {
+      text-align: center;
+      padding: 60px 24px;
+      background: $bg-card;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: $shadow-md;
+
+      i {
+        font-size: 42px;
+        color: $highlight-yellow;
+      }
+
+      p {
+        font-size: 15px;
+        color: $text-gray-secondary;
+        margin: 0;
+      }
+
+      .homeBtn {
+        margin-top: 8px;
+        padding: 10px 24px;
+        background: $accent-gradient;
+        color: #1a1a1a;
+        border: none;
+        border-radius: 999px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+          transform: translateY(-1px);
+        }
+      }
+    }
+
+    .postWrapper {
+      width: 100%;
+
+      .friendPost {
         width: 100%;
-        max-width: 1440px;
-        display: grid;
-        grid-template-columns: 1fr auto 1fr;
-        align-items: center;
-        gap: 12px;
-        padding-bottom: clamp(8px, 1.1vh, 12px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        margin: 0;
+        padding: clamp(1rem, 1.8vh, 1.45rem) clamp(1.2rem, 2.2vw, 1.85rem);
+        border-radius: clamp(16px, 1.5vw, 22px);
 
-        .backBtn {
-            justify-self: start;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: $text-white;
-            font-size: clamp(0.85rem, 0.92vw, 0.94rem);
-            font-weight: 600;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 9px 18px;
-            border-radius: 999px;
-            transition: all 0.2s ease;
-
-            i {
-                color: $highlight-yellow;
-            }
-
-            &:hover {
-                background: rgba(234, 179, 8, 0.14);
-                border-color: rgba(234, 179, 8, 0.45);
-                color: $highlight-yellow;
-                transform: translateX(-2px);
-            }
+        .ownerPost {
+          margin-bottom: 0.75rem;
         }
 
-        .topBarCenter {
-            text-align: center;
+        .contentPost {
+          margin-bottom: 0.75rem;
 
-            .pageTitle {
-                font-size: clamp(1rem, 1.2vw, 1.18rem);
-                font-weight: 800;
-                color: $text-white;
-                letter-spacing: 0.2px;
-            }
+          .des_content {
+            font-size: clamp(1rem, 1.12vw, 1.14rem);
+            line-height: 1.55;
+            margin-bottom: 0.7rem;
+          }
         }
 
-        .topBarRight {
-            justify-self: end;
-
-            .authorQuickBtn {
-                background: transparent;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-                color: $text-gray-primary;
-                font-size: 0.84rem;
-                font-weight: 600;
-                padding: 8px 14px;
-                border-radius: 999px;
-                display: inline-flex;
-                align-items: center;
-                gap: 7px;
-                cursor: pointer;
-                transition: all 0.2s ease;
-
-                &:hover {
-                    color: $highlight-yellow;
-                    border-color: rgba(234, 179, 8, 0.4);
-                    background: rgba(234, 179, 8, 0.08);
-                }
-            }
+        .img_content {
+          max-height: clamp(220px, 44vh, 430px);
+          object-fit: contain;
+          background: rgba(0, 0, 0, 0.35);
         }
+
+        .post-images-grid-3 {
+          height: clamp(220px, 40vh, 360px);
+        }
+
+        .post-video-player {
+          max-height: clamp(220px, 44vh, 430px);
+        }
+
+        .break {
+          margin: 0.55rem 0 0.75rem 0;
+        }
+      }
     }
-
-    /* Proportional Fluid Post Container */
-    .postDetailContainer {
-        width: clamp(320px, 68vw, 920px);
-        max-width: 100%;
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-
-        .postErrorState {
-            text-align: center;
-            padding: 60px 24px;
-            background: $bg-card;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 14px;
-            box-shadow: $shadow-md;
-
-            i {
-                font-size: 42px;
-                color: $highlight-yellow;
-            }
-
-            p {
-                font-size: 15px;
-                color: $text-gray-secondary;
-                margin: 0;
-            }
-
-            .homeBtn {
-                margin-top: 8px;
-                padding: 10px 24px;
-                background: $accent-gradient;
-                color: #1a1a1a;
-                border: none;
-                border-radius: 999px;
-                font-weight: 700;
-                cursor: pointer;
-                transition: all 0.2s ease;
-
-                &:hover {
-                    transform: translateY(-1px);
-                }
-            }
-        }
-
-        .postWrapper {
-            width: 100%;
-
-            .friendPost {
-                width: 100%;
-                margin: 0;
-                padding: clamp(1rem, 1.8vh, 1.45rem) clamp(1.2rem, 2.2vw, 1.85rem);
-                border-radius: clamp(16px, 1.5vw, 22px);
-
-                .ownerPost {
-                    margin-bottom: 0.75rem;
-                }
-
-                .contentPost {
-                    margin-bottom: 0.75rem;
-
-                    .des_content {
-                        font-size: clamp(1rem, 1.12vw, 1.14rem);
-                        line-height: 1.55;
-                        margin-bottom: 0.7rem;
-                    }
-                }
-
-                .img_content {
-                    max-height: clamp(220px, 44vh, 430px);
-                    object-fit: contain;
-                    background: rgba(0, 0, 0, 0.35);
-                }
-
-                .post-images-grid-3 {
-                    height: clamp(220px, 40vh, 360px);
-                }
-
-                .post-video-player {
-                    max-height: clamp(220px, 44vh, 430px);
-                }
-
-                .break {
-                    margin: 0.55rem 0 0.75rem 0;
-                }
-            }
-        }
-    }
+  }
 }
 
 @media (max-width: 768px) {
-    .postDetailPage {
-        padding: 12px 10px 40px;
+  .postDetailPage {
+    padding: 12px 10px 40px;
 
-        .postDetailTopBar {
-            grid-template-columns: auto 1fr;
+    .postDetailTopBar {
+      grid-template-columns: auto 1fr;
 
-            .topBarCenter {
-                text-align: right;
-            }
+      .topBarCenter {
+        text-align: right;
+      }
 
-            .topBarRight {
-                display: none;
-            }
-        }
-
-        .postDetailContainer {
-            width: 100%;
-        }
+      .topBarRight {
+        display: none;
+      }
     }
+
+    .postDetailContainer {
+      width: 100%;
+    }
+  }
 }

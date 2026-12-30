@@ -25,26 +25,30 @@ app.set('trust proxy', 1);
 app.use(requestContext);
 
 // Cấu hình HTTP Security Headers
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 const allowedOrigins = [
-  "http://localhost:3000",
-  "https://ecommunity-frontend.vercel.app",
-  "https://ecommunity-frontend.s3.amazonaws.com",
-  "http://ecommunity-frontend.s3-website-ap-southeast-1.amazonaws.com",
-  "https://dsbzempbthi3k.cloudfront.net",
-  "https://d2a111o6b1tvez.cloudfront.net",
+  'http://localhost:3000',
+  'https://ecommunity-frontend.vercel.app',
+  'https://ecommunity-frontend.s3.amazonaws.com',
+  'http://ecommunity-frontend.s3-website-ap-southeast-1.amazonaws.com',
+  'https://dsbzempbthi3k.cloudfront.net',
+  'https://d2a111o6b1tvez.cloudfront.net',
   process.env.FE_URL,
 ].filter(Boolean);
 
-app.use(cors({
-  origin: allowedOrigins,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "sentry-trace", "baggage"],
-  credentials: true,
-}));
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'sentry-trace', 'baggage'],
+    credentials: true,
+  })
+);
 
 app.use(cookieParser());
 app.use(express.json());

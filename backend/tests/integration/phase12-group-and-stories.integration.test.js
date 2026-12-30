@@ -30,11 +30,7 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
         instance: { launchTimeout: 30000 },
       });
       await mongoose.connect(mongoServer.getUri());
-      await Promise.all([
-        Conversation.syncIndexes(),
-        Message.syncIndexes(),
-        Story.syncIndexes(),
-      ]);
+      await Promise.all([Conversation.syncIndexes(), Message.syncIndexes(), Story.syncIndexes()]);
       dbReady = true;
     } catch (err) {
       console.warn('⚠️ Skipping Phase 12 MongoMemoryServer suite:', err.message);
@@ -64,10 +60,34 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
   const createFourUsers = async () => {
     const password = await bcrypt.hash('Test@123456', 10);
     return User.create([
-      { username: 'alice_p12', fullname: 'Alice', email: 'alice_p12@test.local', password, isEmailVerified: true },
-      { username: 'bob_p12', fullname: 'Bob', email: 'bob_p12@test.local', password, isEmailVerified: true },
-      { username: 'charlie_p12', fullname: 'Charlie', email: 'charlie_p12@test.local', password, isEmailVerified: true },
-      { username: 'dave_p12', fullname: 'Dave', email: 'dave_p12@test.local', password, isEmailVerified: true },
+      {
+        username: 'alice_p12',
+        fullname: 'Alice',
+        email: 'alice_p12@test.local',
+        password,
+        isEmailVerified: true,
+      },
+      {
+        username: 'bob_p12',
+        fullname: 'Bob',
+        email: 'bob_p12@test.local',
+        password,
+        isEmailVerified: true,
+      },
+      {
+        username: 'charlie_p12',
+        fullname: 'Charlie',
+        email: 'charlie_p12@test.local',
+        password,
+        isEmailVerified: true,
+      },
+      {
+        username: 'dave_p12',
+        fullname: 'Dave',
+        email: 'dave_p12@test.local',
+        password,
+        isEmailVerified: true,
+      },
     ]);
   };
 
@@ -85,7 +105,9 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
     );
 
     const storyIndexes = await Story.collection.indexes();
-    const ttlIndex = storyIndexes.find((i) => JSON.stringify(i.key) === JSON.stringify({ expiresAt: 1 }));
+    const ttlIndex = storyIndexes.find(
+      (i) => JSON.stringify(i.key) === JSON.stringify({ expiresAt: 1 })
+    );
     expect(ttlIndex).toBeTruthy();
     expect(ttlIndex.expireAfterSeconds).toBe(0);
   });
@@ -220,15 +242,12 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
     expect(pubRes.statusCode).toBe(201);
     const publicStoryId = pubRes.body.data._id;
 
-    const folRes = await request(app)
-      .post('/api/stories')
-      .set('Authorization', aliceH)
-      .send({
-        mediaType: 'image',
-        mediaUrl: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
-        caption: 'Followers only',
-        privacy: 'followers',
-      });
+    const folRes = await request(app).post('/api/stories').set('Authorization', aliceH).send({
+      mediaType: 'image',
+      mediaUrl: 'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+      caption: 'Followers only',
+      privacy: 'followers',
+    });
     expect(folRes.statusCode).toBe(201);
 
     // Seed an already-expired story to confirm feed hides it
@@ -271,9 +290,7 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
     expect(reactRes.body.data.myReaction).toBe('🔥');
 
     // 4b. Alice receives a story_react notification with emoji '🔥'
-    const aliceNotifs = await request(app)
-      .get('/api/notifications')
-      .set('Authorization', aliceH);
+    const aliceNotifs = await request(app).get('/api/notifications').set('Authorization', aliceH);
     expect(aliceNotifs.statusCode).toBe(200);
     const storyNotif = aliceNotifs.body.notifications.find((n) => n.type === 'story_react');
     expect(storyNotif).toBeTruthy();

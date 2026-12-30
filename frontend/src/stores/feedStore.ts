@@ -100,7 +100,9 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
     });
 
     try {
-      const res = await api.get(`/api/posts/feed?feed=all&sort=${sortType}&limit=${FEED_PAGE_SIZE}`);
+      const res = await api.get(
+        `/api/posts/feed?feed=all&sort=${sortType}&limit=${FEED_PAGE_SIZE}`
+      );
       if (requestId !== activeRequestId) return;
 
       const posts: Post[] = res.data.data || [];
@@ -199,7 +201,9 @@ export const useFeedStore = create<FeedStoreState>((set, get) => ({
 
   updatePostInFeed: (updatedPost) =>
     set((state) => ({
-      allPosts: state.allPosts.map((p) => (p._id === updatedPost._id ? { ...p, ...updatedPost } : p)),
+      allPosts: state.allPosts.map((p) =>
+        p._id === updatedPost._id ? { ...p, ...updatedPost } : p
+      ),
     })),
 
   removePostFromFeed: (postId) =>

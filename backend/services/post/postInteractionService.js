@@ -117,9 +117,7 @@ const toggleBookmark = async ({ postId, userId }) => {
     throw createHttpError('User not found', 404);
   }
 
-  const alreadySaved = (user.savedPosts || []).some(
-    (id) => id.toString() === postId.toString()
-  );
+  const alreadySaved = (user.savedPosts || []).some((id) => id.toString() === postId.toString());
 
   const updateOp = alreadySaved
     ? { $pull: { savedPosts: postId } }

@@ -1,289 +1,81 @@
-# E-Community
+# E-Community (BChat) — Mạng Xã Hội & Trò Chuyện Thời Gian Thực
 
-E-Community là một mạng xã hội nội bộ / cộng đồng số, gồm frontend React và backend Node.js phục vụ các chức năng cốt lõi như đăng ký - đăng nhập, tạo bài viết, like, comment, tìm kiếm người dùng, theo dõi bạn bè, nhắn tin realtime và gọi audio/video qua WebRTC.
+**E-Community (BChat)** là nền tảng mạng xã hội & trò chuyện thời gian thực Fullstack chuẩn Production, tích hợp **News Feed đa phương tiện (chuẩn Threads)**, **Stories 24h (MongoDB TTL)**, **Messenger-Pro (Chat 1-1 & Group Chat RBAC)**, **Gọi Thoại / Video WebRTC P2P + Chia sẻ màn hình**, **Kiểm duyệt ảnh AI (Sightengine)**, **Admin Moderation Dashboard**, **Sentry Observability (BE + FE)** và **Agent Harness + CI/CD**.
 
-Dự án được thiết kế theo mô hình client - server, trong đó frontend chịu trách nhiệm giao diện và trải nghiệm người dùng, còn backend cung cấp REST API, xác thực JWT, realtime messaging và các dịch vụ hỗ trợ như upload media, Socket.IO, PeerJS và ICE servers.
+- **Production Frontend**: Vercel (`React 19 + TypeScript + Vite + Zustand + SCSS`)
+- **Production Backend**: Render (`Node.js 20 + Express 5 + MongoDB Atlas + Socket.IO + Redis Adapter + PeerJS`)
+- **Tài liệu tổng hợp & Báo cáo kiểm toán toàn dự án**: [docs/PROJECT-AUDIT-AND-MASTER-REPORT.md](docs/PROJECT-AUDIT-AND-MASTER-REPORT.md) | [docs/SUMMARY.md](docs/SUMMARY.md)
 
-## Mục Tiêu Hệ Thống
+---
 
-- Xây dựng một nền tảng cộng đồng có đầy đủ luồng tương tác xã hội.
-- Hỗ trợ đăng nhập bảo mật bằng access token và refresh token.
-- Cập nhật dữ liệu realtime cho chat, trạng thái online/offline và cuộc gọi.
-- Hỗ trợ đăng bài, comment, follow/unfollow và tìm kiếm nội dung / người dùng.
-- Tối ưu trải nghiệm mobile với bố cục responsive và điều hướng phù hợp.
+## 1. Tech Stack
 
-## Tech Stack
+| Tầng | Công nghệ chính |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript (0 `any`), Vite 5 (manual vendor chunks), React Router DOM 7, Zustand (11 stores), Axios (silent JWT refresh), SCSS Dark Theme (`#1A1A1A` / `#282828` / `#eab308`), Socket.IO Client, PeerJS, `@sentry/react` |
+| **Backend** | Node.js 20+, Express 5, Mongoose (MongoDB Atlas — 9 collections), Socket.IO + `@socket.io/redis-adapter`, Express PeerJS, Helmet, `express-rate-limit`, Pino structured logger (`X-Request-Id`), `@sentry/node`, Swagger OpenAPI (82 paths / 12 domains) |
+| **Cloud & 3rd-party** | MongoDB Atlas, Redis Cloud, Cloudinary + `sharp` (nén WebP), Sightengine AI Content Moderation, Resend HTTPS API (Port 443) + Brevo fallback, Twilio TURN/STUN, Google Identity Services (OAuth 2.0), Sentry (Free Tier), cron-job.org |
+| **Quality & Harness** | ESLint 9, Prettier 3, Husky + lint-staged, Jest + Supertest + `mongodb-memory-server`, Vitest + Testing Library, Playwright E2E, GitHub Actions CI, Docker Compose |
 
-### Frontend
+---
 
-- React 19
-- TypeScript
-- React Router DOM 7
-- Zustand cho state management
-- Axios cho HTTP client
-- SCSS / Sass cho styling
-- Socket.IO Client cho realtime
-- PeerJS cho WebRTC signaling
-- Montserrat font và Font Awesome cho UI
+## 2. Tính Năng Chính (Phases 1 – 13)
 
-### Backend
+1. **Xác thực & Bảo mật**: Đăng ký xác thực Email OTP (Resend HTTPS 443), Đăng nhập Dual JWT + Refresh Token Rotation (`httpOnly, Secure, SameSite=None`), Google OAuth 2.0, Quên/Đổi mật khẩu (rate-limited), Block/Mute/Report.
+2. **Bảng tin & Tương tác (Threads-grade)**: Tab **Khám phá / Đang theo dõi**, sắp xếp **Mới nhất / Nổi bật (Time-Decay)**, Composite Cursor Pagination (`O(log N)`), Album nhiều ảnh (Grid + Lightbox) + Video ngắn (`25MB`) + Polls bình chọn atomic + Repost/Quote + Bookmark + `#Hashtag` + `@Mention` + Reply Controls + Nested Comments (3 cấp).
+3. **Stories 24h (MongoDB TTL)**: Đăng tin chữ (gradient), ảnh hoặc video; tự hủy sau 24 giờ bằng MongoDB TTL Index; Fullscreen Viewer (auto-progress, pause/resume đồng bộ cả video, phím tắt), danh sách người xem + emoji cho tác giả, thông báo realtime `story_react` kèm emoji & deep-link mở thẳng tin.
+4. **Messenger-Pro & Group Chat**: Hộp thư hợp nhất (Direct 1-1 + Group Chat, lọc Tất cả / Cá nhân / Nhóm), tạo nhóm & phân quyền Admin/Member (đổi tên/avatar, thêm/xóa thành viên, rời nhóm tự chuyển Admin), gửi ảnh/file/voice message, emoji reaction, reply, thu hồi tin nhắn, read receipts realtime, typing indicator (1-1 & nhóm), cột **Liên hệ** Trang chủ lọc bạn bè follow 2 chiều & nhóm.
+5. **WebRTC Audio/Video Call**: Gọi thoại & video P2P (PeerJS + Twilio TURN/STUN), chống gọi khi bị chặn, timeout 40s + cuộc gọi nhỡ + lịch sử thời lượng cuộc gọi, chia sẻ màn hình (`replaceTrack`).
+6. **Tìm kiếm, Hồ sơ & Quản trị**: Hybrid Search (Users / Posts / Hashtags + Recent Searches), gợi ý bạn chung, Profile Pro (Ghim bài viết, Liên kết MXH, Tích xanh), Admin Moderation Dashboard RBAC (`/admin`).
+7. **Observability & Agent Harness**: Sentry Free Tier (BE + FE) tự lọc PII + truy vết `X-Request-Id`, `/health` & `/health/ready` (`mongodb`, `redis`, `sentry`), kiểm tra kiến trúc cơ học (`≤ 600` dòng/file, strict layering, env & swagger sync).
 
-- Node.js + Express 5
-- MongoDB + Mongoose
-- Socket.IO
-- PeerJS server
-- JWT cho xác thực
-- bcryptjs cho hash mật khẩu
-- Cloudinary cho upload media
-- Multer cho xử lý file upload
-- Twilio để lấy ICE servers phục vụ WebRTC
-- CORS và dotenv
+---
 
-## Kiến Trúc Tổng Quan
-
-### 1. Frontend
-
-Frontend được tổ chức theo từng page và component riêng biệt:
-
-- Public routes: đăng nhập, đăng ký, quên mật khẩu
-- Protected routes: home feed, search, message, profile, setting, change profile
-- Header được ẩn ở một số màn public để tập trung vào form auth
-
-Luồng UI chính:
-
-- Người dùng đăng nhập và nhận token.
-- Token được dùng để gọi API và kết nối Socket.IO.
-- Dữ liệu feed, message, search, presence và WebRTC được quản lý bởi các store riêng.
-
-### 2. Backend
-
-Backend cung cấp các nhóm chức năng chính:
-
-- Xác thực và quản lý người dùng
-- Bài viết, comment, like và news feed
-- Nhắn tin giữa 2 người dùng
-- Tìm kiếm người dùng / dữ liệu
-- WebRTC support qua ICE servers
-- Realtime presence, message delivery và call events
-
-### 3. Realtime Layer
-
-`services/realtimeService.js` khởi tạo:
-
-- Socket.IO server để xử lý presence và message events
-- PeerJS server để hỗ trợ signaling cho WebRTC
-- Luồng online/offline theo userId
-- Sự kiện cuộc gọi như request, accept, reject và end call
-
-## Tính Năng Chính
-
-- Đăng ký, đăng nhập, refresh token
-- Quên mật khẩu / reset password
-- Cập nhật hồ sơ cá nhân
-- Theo dõi / hủy theo dõi người dùng
-- Tạo bài viết mới
-- Xem news feed
-- Like bài viết
-- Bình luận bài viết
-- Tìm kiếm người dùng / nội dung
-- Nhắn tin realtime 1-1
-- Đếm và đánh dấu tin nhắn chưa đọc
-- Gọi audio / video qua WebRTC
-- Hiển thị trạng thái online / offline
-
-## Cấu Trúc Dự Án
+## 3. Cấu Trúc Dự Án
 
 ```text
 E-Community/
-├─ backend/
-│  ├─ app.js
-│  ├─ server.js
-│  ├─ controllers/
-│  ├─ middleware/
-│  ├─ models/
-│  ├─ routes/
-│  ├─ services/
-│  └─ utils/
-├─ frontend/
-│  ├─ src/
-│  │  ├─ api/
-│  │  ├─ components/
-│  │  ├─ contexts/
-│  │  ├─ hooks/
-│  │  ├─ pages/
-│  │  ├─ stores/
-│  │  ├─ styles/
-│  │  └─ utils/
-│  └─ build/
-├─ 30_day_ecommunity_roadmap.md
-└─ README.md
+├─ backend/                 # Express 5 API, Services, Models (9 collections), Socket.IO, Jest tests
+├─ frontend/                # React 19 + TS + Vite SPA, 11 Zustand stores, Vitest tests
+├─ scripts/harness/         # Mechanical verification checks (syntax, arch, env sync, swagger sync)
+├─ e2e/                     # Playwright E2E smoke suite
+├─ docs/                    # Module docs (01–12), ADRs, Runbooks, Plans, QA & Master Audit Reports
+├─ .github/workflows/ci.yml # GitHub Actions CI (harness-invariants + backend-ci + frontend-ci)
+├─ docker-compose.yml       # Local MongoDB 7 + Redis 7 stack
+└─ AGENTS.md                # Entry-point & invariants for AI coding agents
 ```
 
-## Các Màn Hình Chính
+---
 
-### Public
+## 4. Khởi Chạy Local & Cổng Kiểm Chứng Harness
 
-- `/login`
-- `/register`
-- `/forgot-password`
-
-### Protected
-
-- `/` - trang chủ / news feed
-- `/search` - tìm kiếm
-- `/message` - danh sách chat / hộp thoại nhắn tin
-- `/message/:userId` - chat với người dùng cụ thể
-- `/:username` - trang profile người dùng
-- `/setting` - cài đặt
-- `/changeprofile` - cập nhật hồ sơ
-
-## API Backend Chính
-
-### User
-
-- `GET /api/users/me`
-- `PUT /api/users/update`
-- `GET /api/users/getAllUsers`
-- `POST /api/users/login`
-- `POST /api/users/register`
-- `POST /api/users/refresh-token`
-- `POST /api/users/follow/:id`
-- `POST /api/users/unfollow/:id`
-- `GET /api/users/followers/:id`
-- `GET /api/users/following/:id`
-- `GET /api/users/:username`
-
-### Post
-
-- `GET /api/posts/getPostById`
-- `GET /api/posts/getAllPosts`
-- `POST /api/posts/upPost`
-- `GET /api/posts/getNewsFeed`
-- `PUT /api/posts/:id/like`
-
-### Comment
-
-- `POST /api/comments/post/:id`
-- `GET /api/comments/post/:id`
-- `DELETE /api/comments/:id`
-
-### Message
-
-- `POST /api/messages/send`
-- `GET /api/messages/unread/summary`
-- `PATCH /api/messages/read/:friendId`
-- `GET /api/messages/:user1/:user2`
-
-### Search
-
-- `GET /api/search`
-
-### WebRTC
-
-- `GET /api/webrtc/ice-servers`
-
-## Dữ Liệu Chính
-
-Hệ thống tập trung quanh các collection chính trong MongoDB:
-
-- Users
-- Posts
-- Comments
-- Messages
-
-Ngoài ra, backend còn sử dụng các trường và quan hệ để phục vụ follow graph, unread message summary, presence và reset password.
-
-## Biến Môi Trường
-
-### Backend
-
-Tạo file `.env` trong thư mục `backend/` và khai báo tối thiểu:
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-ACCESS_TOKEN_SECRET=your_access_token_secret
-REFRESH_TOKEN_SECRET=your_refresh_token_secret
-FRONTEND_URL=http://localhost:3000
-FE_URL=http://localhost:3000
-CLOUDINARY_CLOUD_NAME=your_cloudinary_name
-CLOUDINARY_API_KEY=your_cloudinary_api_key
-CLOUDINARY_API_SECRET=your_cloudinary_api_secret
-TWILIO_ACCOUNT_SID=your_twilio_account_sid
-TWILIO_AUTH_TOKEN=your_twilio_auth_token
-```
-
-### Frontend
-
-Tạo file `.env` trong thư mục `frontend/` nếu cần cấu hình môi trường:
-
-```env
-REACT_APP_API_URL=http://localhost:5000
-REACT_APP_WEBRTC_ICE_SERVERS=[{"urls":["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]
-```
-
-Nếu triển khai production, nên cấu hình thêm TURN server để cuộc gọi hoạt động ổn định trong mạng NAT / firewall phức tạp.
-
-## Chạy Dự Án Local & Agent Harness
-
-### 1. Khởi chạy hạ tầng cục bộ (MongoDB 7 + Redis 7)
-
-```bash
-docker compose up -d
-npm run db:seed
-```
+### 1. Cấu hình biến môi trường
+- Copy `backend/.env.example` → `backend/.env` và `frontend/.env.example` → `frontend/.env`, điền các khóa cần thiết (MongoDB, JWT, Cloudinary, Resend, Google OAuth, Sentry tùy chọn).
 
 ### 2. Chạy Backend & Frontend
-
 ```bash
-# Backend (http://localhost:5000)
+# Backend (http://localhost:5000 — Swagger tại /api-docs)
 cd backend && npm install && npm run dev
 
 # Frontend (http://localhost:3000)
 cd frontend && npm install && npm run dev
 ```
 
-### 3. Lệnh Kiểm Chứng Chuẩn Harness (từ Root)
-
+### 3. Lệnh Kiểm Chứng Chuẩn Harness (chạy từ thư mục gốc)
 ```bash
-npm run verify:fast     # BE syntax + architecture invariants + env sync + FE typecheck
-npm run verify          # Full gate: harness checks + ESLint + Jest + Vitest + Vite build
-npm run test:e2e        # Playwright E2E smoke tests
+npm run verify:fast     # BE syntax + architecture invariants + env/swagger sync + FE typecheck
+npm run verify          # Full gate: harness:check + ESLint + Jest + Vitest + Vite build
+npm run format:check    # Kiểm tra định dạng Prettier
+npm run test:e2e        # Playwright smoke tests
 ```
 
-Xem chi tiết kiến trúc Harness và quy ước cho AI Agent tại [AGENTS.md](AGENTS.md) và [docs/10-agent-harness-quality-gates.md](docs/10-agent-harness-quality-gates.md).
+> ⚠️ **Lưu ý an toàn DB**: Khi `backend/.env` trỏ vào MongoDB Atlas production, tuyệt đối **không** chạy `npm run db:seed` / `db:reset`. Mọi bộ test tự động chạy cô lập hoàn toàn trên `mongodb-memory-server`.
 
-## Build Production
+---
 
-### Frontend
-
-```bash
-cd frontend
-npm run build
-```
-
-### Backend
-
-```bash
-cd backend
-npm start
-```
-
-## Ghi Chú Triển Khai
-
-- Backend hiện cho phép CORS với các origin local và một số origin production đã cấu hình sẵn.
-- Realtime và WebRTC yêu cầu token hợp lệ để khởi tạo kết nối.
-- Với cuộc gọi audio/video trên môi trường thật, nên dùng HTTPS cho cả frontend và backend.
-- Nếu frontend được host trên S3 / CloudFront, cần cập nhật lại `FE_URL` và `FRONTEND_URL` tương ứng.
-
-## Gợi Ý Phát Triển Tiếp
-
-- Chuẩn hóa lại tài liệu API bằng Swagger / OpenAPI
-- Bổ sung file `.env.example` cho cả frontend và backend
-- Tách rõ hơn các nhóm service realtime, presence và message
-- Thêm test cho controller và store quan trọng
-- Chuẩn hóa quy ước đặt tên route / controller để dễ bảo trì hơn
-
-## Tóm Tắt
-
-E-Community là một nền tảng social app hoàn chỉnh với kiến trúc tách biệt frontend/backend, có realtime chat, bài viết, follow, search và WebRTC. README này được viết để đóng vai trò tài liệu tổng quan cho toàn bộ hệ thống, giúp dễ triển khai, vận hành và mở rộng về sau.
+## 5. Tài Liệu Tham Khảo Nhanh
+- **Báo cáo Kiểm toán & Tổng thể Dự án**: [docs/PROJECT-AUDIT-AND-MASTER-REPORT.md](docs/PROJECT-AUDIT-AND-MASTER-REPORT.md)
+- **Mục lục tài liệu hệ thống**: [docs/SUMMARY.md](docs/SUMMARY.md)
+- **Kiến trúc Agent Harness & Quality Gates**: [docs/10-agent-harness-quality-gates.md](docs/10-agent-harness-quality-gates.md)
+- **Hướng dẫn Sentry & Cron Ping Uptime**: [docs/12-sentry-observability-and-uptime.md](docs/12-sentry-observability-and-uptime.md)
+- **Agent Rules & Invariants**: [AGENTS.md](AGENTS.md)

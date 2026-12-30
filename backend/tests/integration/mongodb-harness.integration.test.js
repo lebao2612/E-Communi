@@ -67,8 +67,20 @@ describe('Backend Integration Harness (Real MongoDB via mongodb-memory-server)',
     if (!dbReady) return;
     const password = await bcrypt.hash('Test@123456', 10);
     const [alice, bob] = await User.create([
-      { username: 'alice_int', fullname: 'Alice', email: 'alice_int@test.local', password, isEmailVerified: true },
-      { username: 'bob_int', fullname: 'Bob', email: 'bob_int@test.local', password, isEmailVerified: true },
+      {
+        username: 'alice_int',
+        fullname: 'Alice',
+        email: 'alice_int@test.local',
+        password,
+        isEmailVerified: true,
+      },
+      {
+        username: 'bob_int',
+        fullname: 'Bob',
+        email: 'bob_int@test.local',
+        password,
+        isEmailVerified: true,
+      },
     ]);
 
     const aliceHeader = makeAuthHeader(alice._id);
@@ -118,9 +130,24 @@ describe('Backend Integration Harness (Real MongoDB via mongodb-memory-server)',
 
     const baseTime = new Date('2026-12-20T10:00:00.000Z').getTime();
     await Post.create([
-      { user: alice._id, content: 'Post #1 #harness', hashtags: ['harness'], createdAt: new Date(baseTime + 1000) },
-      { user: alice._id, content: 'Post #2 #harness', hashtags: ['harness'], createdAt: new Date(baseTime + 2000) },
-      { user: alice._id, content: 'Post #3 #harness', hashtags: ['harness'], createdAt: new Date(baseTime + 3000) },
+      {
+        user: alice._id,
+        content: 'Post #1 #harness',
+        hashtags: ['harness'],
+        createdAt: new Date(baseTime + 1000),
+      },
+      {
+        user: alice._id,
+        content: 'Post #2 #harness',
+        hashtags: ['harness'],
+        createdAt: new Date(baseTime + 2000),
+      },
+      {
+        user: alice._id,
+        content: 'Post #3 #harness',
+        hashtags: ['harness'],
+        createdAt: new Date(baseTime + 3000),
+      },
     ]);
 
     const authHeader = makeAuthHeader(alice._id);

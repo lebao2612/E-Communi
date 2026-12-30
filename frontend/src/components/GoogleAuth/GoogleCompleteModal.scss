@@ -1,4 +1,4 @@
-@import "../../styles/_variables.scss";
+@import '../../styles/_variables.scss';
 
 .googleCompleteOverlay {
   position: fixed;
@@ -128,7 +128,8 @@
             margin-right: 10px;
           }
 
-          input, textarea {
+          input,
+          textarea {
             width: 100%;
             background: transparent;
             border: none;
@@ -263,8 +264,12 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
@@ -279,6 +284,7 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
-

@@ -89,4 +89,27 @@ describe('messageStore — unified conversations & group chat', () => {
     expect(useMessageStore.getState().conversations).toHaveLength(0);
     expect(useMessageStore.getState().selectedGroupId).toBeNull();
   });
+
+  it('resetMessageStore clears all cached messages, conversations, and selections on logout', () => {
+    const store = useMessageStore.getState();
+    store.upsertConversation({
+      _id: 'g3',
+      type: 'group',
+      name: 'Private Team',
+      lastMessageAt: '2026-12-30T10:00:00.000Z',
+      unreadCount: 3,
+    });
+    store.setSelectedGroupId('g3');
+    store.incrementUnreadCount('u9');
+    store.appendMessage('u9', { _id: 'm99', user1: 'u9', user2: 'me', content: 'Secret DM' });
+
+    store.resetMessageStore();
+    const after = useMessageStore.getState();
+    expect(after.conversations).toHaveLength(0);
+    expect(after.selectedGroupId).toBeNull();
+    expect(after.selectedFriendId).toBeNull();
+    expect(after.unreadCountByFriendId).toEqual({});
+    expect(after.messagesByFriendId).toEqual({});
+    expect(after.messagesByGroupId).toEqual({});
+  });
 });

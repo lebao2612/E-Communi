@@ -114,7 +114,9 @@ export const useSearchStore = create<SearchStoreState>((set, get) => ({
 
     const nextRecentSearches = [
       normalizedQuery,
-      ...get().recentSearches.filter((value) => value.toLowerCase() !== normalizedQuery.toLowerCase()),
+      ...get().recentSearches.filter(
+        (value) => value.toLowerCase() !== normalizedQuery.toLowerCase()
+      ),
     ].slice(0, 10);
 
     saveRecentSearches(nextRecentSearches);

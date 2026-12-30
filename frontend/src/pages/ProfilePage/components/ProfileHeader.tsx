@@ -162,11 +162,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               </button>
               {showSafetyMenu && (
                 <div className="profileSafetyDropdown">
-                  <button
-                    type="button"
-                    disabled={isSafetyBusy}
-                    onClick={() => void onToggleMute()}
-                  >
+                  <button type="button" disabled={isSafetyBusy} onClick={() => void onToggleMute()}>
                     <i className="fa-solid fa-volume-xmark"></i>
                     <span>{isMutedProfile ? 'Mở tiếng tài khoản' : 'Tắt tiếng tài khoản'}</span>
                   </button>

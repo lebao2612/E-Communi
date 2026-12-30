@@ -3,7 +3,6 @@ const authService = require('../services/authService');
 const asyncHandler = require('../utils/asyncHandler');
 const { getRefreshTokenCookieOptions } = require('../utils/cookieOptions');
 
-
 // [GET] /api/users/
 exports.getAllUsers = asyncHandler(async (req, res) => {
   const users = await userService.getAllUsers({
@@ -25,7 +24,6 @@ exports.getUserByUsername = asyncHandler(async (req, res) => {
   const user = await userService.getUserByUsername(req.validated.username);
   res.json(user);
 });
-
 
 // [POST] /api/users/register
 exports.register = asyncHandler(async (req, res) => {
@@ -93,8 +91,6 @@ exports.updateUser = asyncHandler(async (req, res) => {
   const user = await userService.updateUser({ userId: req.userId, updates: req.validated.updates });
   res.json(user);
 });
-
-
 
 // [POST] /api/users/follow/:id
 exports.followUser = asyncHandler(async (req, res) => {
@@ -313,5 +309,3 @@ exports.togglePinPost = asyncHandler(async (req, res) => {
 
   res.json(result);
 });
-
-

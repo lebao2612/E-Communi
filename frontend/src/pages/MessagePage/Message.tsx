@@ -233,9 +233,7 @@ const Message = () => {
                   isMine={isMine}
                   currentUserId={currentUser?._id}
                   partnerFullname={
-                    isGroupMode
-                      ? groupSender?.fullname || 'Thành viên'
-                      : userChoosen?.fullname
+                    isGroupMode ? groupSender?.fullname || 'Thành viên' : userChoosen?.fullname
                   }
                   senderLabel={isGroupMode && !isMine ? groupSender?.fullname : undefined}
                   openReactMsgId={openReactMsgId}

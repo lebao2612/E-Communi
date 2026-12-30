@@ -9,7 +9,9 @@ const swaggerPath = path.join(rootDir, 'backend', 'swagger-output.json');
 const appJsPath = path.join(rootDir, 'backend', 'app.js');
 
 if (!fs.existsSync(swaggerPath)) {
-  console.error('❌ backend/swagger-output.json is missing. Run: npm --prefix backend run swagger:generate');
+  console.error(
+    '❌ backend/swagger-output.json is missing. Run: npm --prefix backend run swagger:generate'
+  );
   process.exit(1);
 }
 
@@ -28,7 +30,9 @@ if (swaggerPaths.length === 0) {
 }
 
 const appJs = fs.readFileSync(appJsPath, 'utf8');
-const mountedPrefixes = [...appJs.matchAll(/app\.use\(\s*['"](\/api\/[a-z0-9-]+)['"]/g)].map((m) => m[1]);
+const mountedPrefixes = [...appJs.matchAll(/app\.use\(\s*['"](\/api\/[a-z0-9-]+)['"]/g)].map(
+  (m) => m[1]
+);
 
 const missingPrefixes = mountedPrefixes.filter(
   (prefix) => !swaggerPaths.some((p) => p === prefix || p.startsWith(`${prefix}/`))
@@ -38,5 +42,7 @@ if (missingPrefixes.length > 0) {
   console.warn(`⚠️ Swagger docs missing route prefix(es): ${missingPrefixes.join(', ')}`);
   console.warn('   Run: npm --prefix backend run swagger:generate');
 } else {
-  console.log(`✅ Swagger spec valid (${swaggerPaths.length} paths covering ${mountedPrefixes.length} API domains).`);
+  console.log(
+    `✅ Swagger spec valid (${swaggerPaths.length} paths covering ${mountedPrefixes.length} API domains).`
+  );
 }

@@ -34,9 +34,7 @@ describe('Admin Moderation Dashboard RBAC (Task 11.2)', () => {
     const { header } = makeAuthHeader();
     mockAdminRole('user', false);
 
-    const res = await request(app)
-      .get('/api/admin/stats')
-      .set('Authorization', header);
+    const res = await request(app).get('/api/admin/stats').set('Authorization', header);
 
     expect(res.statusCode).toBe(403);
     expect(res.body.error).toMatch(/quyền truy cập/i);
@@ -54,9 +52,7 @@ describe('Admin Moderation Dashboard RBAC (Task 11.2)', () => {
     jest.spyOn(User, 'aggregate').mockResolvedValue([]);
     jest.spyOn(Post, 'aggregate').mockResolvedValue([]);
 
-    const res = await request(app)
-      .get('/api/admin/stats')
-      .set('Authorization', header);
+    const res = await request(app).get('/api/admin/stats').set('Authorization', header);
 
     expect(res.statusCode).toBe(200);
     expect(res.body.overview.totalUsers).toBe(12);
@@ -100,7 +96,14 @@ describe('Admin Moderation Dashboard RBAC (Task 11.2)', () => {
     const otherAdminId = new mongoose.Types.ObjectId();
     mockAdminRole('admin', false);
     jest.spyOn(User, 'findById').mockReturnValueOnce({
-      select: jest.fn().mockResolvedValue({ _id: otherAdminId, username: 'boss', role: 'admin', isSuspended: false }),
+      select: jest
+        .fn()
+        .mockResolvedValue({
+          _id: otherAdminId,
+          username: 'boss',
+          role: 'admin',
+          isSuspended: false,
+        }),
     });
 
     const otherAdminRes = await request(app)
@@ -125,7 +128,9 @@ describe('Admin Moderation Dashboard RBAC (Task 11.2)', () => {
     jest.spyOn(Report, 'findById').mockResolvedValue(mockReport);
     const delPostSpy = jest.spyOn(Post, 'findByIdAndDelete').mockResolvedValue({ _id: postId });
     const delCommentsSpy = jest.spyOn(Comment, 'deleteMany').mockResolvedValue({ deletedCount: 2 });
-    const delNotifSpy = jest.spyOn(Notification, 'deleteMany').mockResolvedValue({ deletedCount: 1 });
+    const delNotifSpy = jest
+      .spyOn(Notification, 'deleteMany')
+      .mockResolvedValue({ deletedCount: 1 });
 
     const res = await request(app)
       .patch(`/api/admin/reports/${reportId}`)

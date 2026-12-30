@@ -90,10 +90,7 @@ const StoriesBar: React.FC = () => {
             onClick={() => openGroup(idx)}
           >
             <div className={`storyRing ${group.hasUnseen ? 'unseen' : 'seen'}`}>
-              <img
-                src={group.author.avatar || images.avaFriend}
-                alt={group.author.fullname}
-              />
+              <img src={group.author.avatar || images.avaFriend} alt={group.author.fullname} />
               {group.stories.length > 1 && (
                 <span className="storyCountPill">{group.stories.length}</span>
               )}

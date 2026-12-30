@@ -28,22 +28,18 @@ describe('Health & Auth API Validation', () => {
   });
 
   test('POST /api/users/register rejects missing required fields with 400', async () => {
-    const res = await request(app)
-      .post('/api/users/register')
-      .send({ username: 'tester' });
+    const res = await request(app).post('/api/users/register').send({ username: 'tester' });
 
     expect(res.statusCode).toBe(400);
     expect(res.body.error || res.body.message).toBeTruthy();
   });
 
   test('PATCH /api/users/change-password requires authentication (401)', async () => {
-    const res = await request(app)
-      .patch('/api/users/change-password')
-      .send({
-        currentPassword: 'oldPassword',
-        newPassword: 'newPassword123',
-        confirmPassword: 'newPassword123',
-      });
+    const res = await request(app).patch('/api/users/change-password').send({
+      currentPassword: 'oldPassword',
+      newPassword: 'newPassword123',
+      confirmPassword: 'newPassword123',
+    });
 
     expect(res.statusCode).toBe(401);
   });

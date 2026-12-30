@@ -27,7 +27,12 @@ interface WebRTCStoreState {
   setLocalStream: (stream: MediaStream | null) => void;
   setRemoteStream: (stream: MediaStream | null) => void;
   setIncomingCall: (callData: CallData) => void;
-  setOutgoingCall: (partnerId: string, type: 'audio' | 'video', partnerName?: string, partnerAvatar?: string) => void;
+  setOutgoingCall: (
+    partnerId: string,
+    type: 'audio' | 'video',
+    partnerName?: string,
+    partnerAvatar?: string
+  ) => void;
   setCallAccepted: (accepted: boolean) => void;
   setCurrentPartnerId: (partnerId: string | null) => void;
   setCallStatusMessage: (msg: string | null) => void;

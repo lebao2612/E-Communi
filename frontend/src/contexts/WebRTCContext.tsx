@@ -473,7 +473,14 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         showTransientStatus('Không thể bắt đầu chia sẻ màn hình.');
       }
     }
-  }, [currentPartnerId, setIsScreenSharing, setLocalStream, showTransientStatus, socket, stopScreenShare]);
+  }, [
+    currentPartnerId,
+    setIsScreenSharing,
+    setLocalStream,
+    showTransientStatus,
+    socket,
+    stopScreenShare,
+  ]);
 
   const toggleScreenShare = useCallback(() => {
     if (isScreenSharing) void stopScreenShare();

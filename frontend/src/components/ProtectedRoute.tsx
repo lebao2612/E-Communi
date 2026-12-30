@@ -9,8 +9,8 @@ interface Props {
 const ProtectedRoute: React.FC<Props> = ({ children }) => {
   const { isLoggedIn, loading } = useAuth();
 
-  if(loading){
-    return <div>Loading...</div>
+  if (loading) {
+    return <div>Loading...</div>;
   }
 
   return isLoggedIn ? <>{children}</> : <Navigate to="/login" replace />;

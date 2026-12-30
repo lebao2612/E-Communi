@@ -138,12 +138,11 @@ export const useMessageLogic = () => {
       setInputText(nextText);
 
       if (groupChat.selectedGroupId) {
-      setInputText(nextText);
-      groupChat.emitGroupTyping(nextText);
-      return;
-    }
+        groupChat.emitGroupTyping(nextText);
+        return;
+      }
 
-    const receiverId = activeFriendIdRef.current;
+      const receiverId = activeFriendIdRef.current;
       if (!socket || !receiverId) return;
 
       if (!nextText.trim()) {
@@ -297,14 +296,18 @@ export const useMessageLogic = () => {
       const activeFriendId = activeFriendIdRef.current;
       const inCurrentConversation = Boolean(
         activeFriendId &&
-          ((message.user1 === currentUser._id && message.user2 === activeFriendId) ||
-            (message.user2 === currentUser._id && message.user1 === activeFriendId))
+        ((message.user1 === currentUser._id && message.user2 === activeFriendId) ||
+          (message.user2 === currentUser._id && message.user1 === activeFriendId))
       );
 
       if (inCurrentConversation) {
         shouldAutoScrollRef.current = true;
         scrollBehaviorRef.current = 'smooth';
-        if (activeFriendId && message.user1 === activeFriendId && message.messageType !== 'system') {
+        if (
+          activeFriendId &&
+          message.user1 === activeFriendId &&
+          message.messageType !== 'system'
+        ) {
           void markConversationAsRead(activeFriendId);
         }
       }

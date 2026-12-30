@@ -69,7 +69,10 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({
               }
               onKeyUp={(e) => {
                 if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
-                mention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                mention.syncMentionFromCursor(
+                  e.currentTarget.value,
+                  e.currentTarget.selectionStart
+                );
               }}
               onKeyDown={(e) => {
                 mention.handleKeyDown(e);
@@ -98,7 +101,9 @@ export const EditPostModal: React.FC<EditPostModalProps> = ({
             />
             <div className="editPolicySelectors">
               <CustomSelect
-                value={(editPrivacy === 'followers' ? 'followers' : 'public') as 'public' | 'followers'}
+                value={
+                  (editPrivacy === 'followers' ? 'followers' : 'public') as 'public' | 'followers'
+                }
                 options={POST_PRIVACY_OPTIONS}
                 onChange={(val) => onChangePrivacy(val)}
                 menuTitle="Ai có thể xem bài viết?"
@@ -194,7 +199,10 @@ export const QuotePostModal: React.FC<QuotePostModalProps> = ({
               }
               onKeyUp={(e) => {
                 if (['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key)) return;
-                mention.syncMentionFromCursor(e.currentTarget.value, e.currentTarget.selectionStart);
+                mention.syncMentionFromCursor(
+                  e.currentTarget.value,
+                  e.currentTarget.selectionStart
+                );
               }}
               onKeyDown={(e) => {
                 mention.handleKeyDown(e);

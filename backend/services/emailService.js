@@ -93,147 +93,147 @@ const buildOtpEmailHtml = (otpCode, fullname = 'bạn') => `
 
 // Phương án 1: Gửi qua Resend HTTP API (Port 443 - Không bao giờ bị Render chặn)
 const sendViaResend = async (toEmail, otpCode, fullname, type = 'FORGOT_PASSWORD') => {
-    const apiKey = process.env.RESEND_API_KEY.trim();
-    const fromSender = process.env.EMAIL_FROM?.trim() || 'BChat Security <onboarding@resend.dev>';
+  const apiKey = process.env.RESEND_API_KEY.trim();
+  const fromSender = process.env.EMAIL_FROM?.trim() || 'BChat Security <onboarding@resend.dev>';
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-    const isVerify = type === 'VERIFY_EMAIL';
-    const subject = isVerify
-        ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
-        : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
-    const html = isVerify
-        ? buildVerificationEmailHtml(otpCode, fullname)
-        : buildOtpEmailHtml(otpCode, fullname);
+  const isVerify = type === 'VERIFY_EMAIL';
+  const subject = isVerify
+    ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
+    : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
+  const html = isVerify
+    ? buildVerificationEmailHtml(otpCode, fullname)
+    : buildOtpEmailHtml(otpCode, fullname);
 
-    try {
-        const response = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                from: fromSender,
-                to: [toEmail],
-                subject,
-                html,
-            }),
-            signal: controller.signal,
-        });
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromSender,
+        to: [toEmail],
+        subject,
+        html,
+      }),
+      signal: controller.signal,
+    });
 
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || `Resend API error status: ${response.status}`);
-        }
-        return data;
-    } finally {
-        clearTimeout(timeoutId);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || `Resend API error status: ${response.status}`);
     }
+    return data;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };
 
 // Phương án 2: Gửi qua Brevo HTTP API (Port 443 - Miễn phí 300 mail/ngày, gửi được mọi email)
 const sendViaBrevo = async (toEmail, otpCode, fullname, type = 'FORGOT_PASSWORD') => {
-    const apiKey = process.env.BREVO_API_KEY.trim();
-    const senderEmail = process.env.EMAIL_USER?.trim() || 'btaldforever@gmail.com';
+  const apiKey = process.env.BREVO_API_KEY.trim();
+  const senderEmail = process.env.EMAIL_USER?.trim() || 'btaldforever@gmail.com';
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-    const isVerify = type === 'VERIFY_EMAIL';
-    const subject = isVerify
-        ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
-        : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
-    const htmlContent = isVerify
-        ? buildVerificationEmailHtml(otpCode, fullname)
-        : buildOtpEmailHtml(otpCode, fullname);
+  const isVerify = type === 'VERIFY_EMAIL';
+  const subject = isVerify
+    ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
+    : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
+  const htmlContent = isVerify
+    ? buildVerificationEmailHtml(otpCode, fullname)
+    : buildOtpEmailHtml(otpCode, fullname);
 
-    try {
-        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-            method: 'POST',
-            headers: {
-                'api-key': apiKey,
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify({
-                sender: {
-                    name: 'BChat Security',
-                    email: senderEmail,
-                },
-                to: [
-                    { email: toEmail, name: fullname || 'User' }
-                ],
-                subject,
-                htmlContent,
-            }),
-            signal: controller.signal,
-        });
+  try {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: {
+          name: 'BChat Security',
+          email: senderEmail,
+        },
+        to: [{ email: toEmail, name: fullname || 'User' }],
+        subject,
+        htmlContent,
+      }),
+      signal: controller.signal,
+    });
 
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.message || `Brevo API error status: ${response.status}`);
-        }
-        return data;
-    } finally {
-        clearTimeout(timeoutId);
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.message || `Brevo API error status: ${response.status}`);
     }
+    return data;
+  } finally {
+    clearTimeout(timeoutId);
+  }
 };
 
 // Phương án 3: Gửi qua Nodemailer (Gmail SMTP có timeout chống treo vô tận)
 const sendViaNodemailer = async (toEmail, otpCode, fullname, type = 'FORGOT_PASSWORD') => {
-    const user = process.env.EMAIL_USER;
-    const pass = process.env.EMAIL_PASS;
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
 
-    if (!user || !pass) {
-        throw new Error('Chưa cấu hình tài khoản gửi email (cần RESEND_API_KEY hoặc BREVO_API_KEY hoặc EMAIL_USER/EMAIL_PASS)');
-    }
+  if (!user || !pass) {
+    throw new Error(
+      'Chưa cấu hình tài khoản gửi email (cần RESEND_API_KEY hoặc BREVO_API_KEY hoặc EMAIL_USER/EMAIL_PASS)'
+    );
+  }
 
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: user.trim(),
-            pass: pass.trim().replace(/\s+/g, ''),
-        },
-        connectionTimeout: 8000, // 8 giây timeout - chống kẹt vĩnh viễn trên Render
-        greetingTimeout: 8000,
-        socketTimeout: 8000,
-    });
+  const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: user.trim(),
+      pass: pass.trim().replace(/\s+/g, ''),
+    },
+    connectionTimeout: 8000, // 8 giây timeout - chống kẹt vĩnh viễn trên Render
+    greetingTimeout: 8000,
+    socketTimeout: 8000,
+  });
 
-    const isVerify = type === 'VERIFY_EMAIL';
-    const subject = isVerify
-        ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
-        : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
-    const html = isVerify
-        ? buildVerificationEmailHtml(otpCode, fullname)
-        : buildOtpEmailHtml(otpCode, fullname);
+  const isVerify = type === 'VERIFY_EMAIL';
+  const subject = isVerify
+    ? `[BChat] Mã xác nhận kích hoạt tài khoản: ${otpCode}`
+    : `[BChat] Mã xác nhận khôi phục mật khẩu: ${otpCode}`;
+  const html = isVerify
+    ? buildVerificationEmailHtml(otpCode, fullname)
+    : buildOtpEmailHtml(otpCode, fullname);
 
-    const mailOptions = {
-        from: `"BChat Security" <${user.trim()}>`,
-        to: toEmail,
-        subject,
-        html,
-    };
+  const mailOptions = {
+    from: `"BChat Security" <${user.trim()}>`,
+    to: toEmail,
+    subject,
+    html,
+  };
 
-    return await transporter.sendMail(mailOptions);
+  return await transporter.sendMail(mailOptions);
 };
 
 const sendOtpEmail = async (toEmail, otpCode, fullname = 'bạn', type = 'FORGOT_PASSWORD') => {
-    // 1. Ưu tiên Resend HTTP API (nếu có key)
-    if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim()) {
-        return await sendViaResend(toEmail, otpCode, fullname, type);
-    }
+  // 1. Ưu tiên Resend HTTP API (nếu có key)
+  if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim()) {
+    return await sendViaResend(toEmail, otpCode, fullname, type);
+  }
 
-    // 2. Ưu tiên Brevo HTTP API (nếu có key)
-    if (process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.trim()) {
-        return await sendViaBrevo(toEmail, otpCode, fullname, type);
-    }
+  // 2. Ưu tiên Brevo HTTP API (nếu có key)
+  if (process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.trim()) {
+    return await sendViaBrevo(toEmail, otpCode, fullname, type);
+  }
 
-    // 3. Fallback dùng Nodemailer (chạy local hoặc host mở port SMTP)
-    return await sendViaNodemailer(toEmail, otpCode, fullname, type);
+  // 3. Fallback dùng Nodemailer (chạy local hoặc host mở port SMTP)
+  return await sendViaNodemailer(toEmail, otpCode, fullname, type);
 };
 
 module.exports = {
-    sendOtpEmail,
+  sendOtpEmail,
 };

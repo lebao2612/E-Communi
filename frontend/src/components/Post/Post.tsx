@@ -57,7 +57,9 @@ const Post: React.FC<PostProps> = ({
   const repostTarget = isPureRepost && populatedOriginal ? populatedOriginal : post;
 
   const [copiedLink, setCopiedLink] = useState(false);
-  const [displayContent, setDisplayContent] = useState<string>(post.quoteText || post.content || '');
+  const [displayContent, setDisplayContent] = useState<string>(
+    post.quoteText || post.content || ''
+  );
   const [displayPrivacy, setDisplayPrivacy] = useState<string>(post.privacy || 'public');
   const [displayReplyPolicy, setDisplayReplyPolicy] = useState<ReplyPolicy>(
     post.replyPolicy || 'everyone'
@@ -128,7 +130,7 @@ const Post: React.FC<PostProps> = ({
   const isOriginalOwner = Boolean(user?._id && repostTarget.user?._id === user._id);
   const isFollowingAuthor = Boolean(
     post.user?._id &&
-      (user?.following || []).some((item) => extractEntityId(item as IdRef) === post.user?._id)
+    (user?.following || []).some((item) => extractEntityId(item as IdRef) === post.user?._id)
   );
   const canComment =
     isPostOwner ||
@@ -269,9 +271,7 @@ const Post: React.FC<PostProps> = ({
       );
       if (user) setAuthUser({ ...user, pinnedPost: res.data?.pinnedPost || null });
       onTogglePin?.(post._id, nowPinned);
-      toast.success(
-        res.data?.message || (nowPinned ? 'Đã ghim bài viết!' : 'Đã bỏ ghim bài viết')
-      );
+      toast.success(res.data?.message || (nowPinned ? 'Đã ghim bài viết!' : 'Đã bỏ ghim bài viết'));
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Không thể ghim bài viết.'));
     }
@@ -480,9 +480,7 @@ const Post: React.FC<PostProps> = ({
           isVoting={isVotingPoll}
           onVote={handleVotePoll}
         />
-        {(isPureRepost || isQuotePost) && (
-          <EmbeddedOriginalPost originalPost={populatedOriginal} />
-        )}
+        {(isPureRepost || isQuotePost) && <EmbeddedOriginalPost originalPost={populatedOriginal} />}
       </div>
 
       <PostActionsBar

@@ -61,7 +61,8 @@ export const useVoiceRecorder = ({
   }, []);
 
   const startVoiceRecording = useCallback(async () => {
-    if ((!userChoosen && !activeGroupId) || !currentUser || isRecordingVoice || isUploadingFiles) return;
+    if ((!userChoosen && !activeGroupId) || !currentUser || isRecordingVoice || isUploadingFiles)
+      return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setUploadError('Trình duyệt không hỗ trợ ghi âm tin nhắn thoại.');
       return;
@@ -106,7 +107,15 @@ export const useVoiceRecorder = ({
       );
       cleanupVoiceRecorder();
     }
-  }, [userChoosen, activeGroupId, currentUser, isRecordingVoice, isUploadingFiles, setUploadError, cleanupVoiceRecorder]);
+  }, [
+    userChoosen,
+    activeGroupId,
+    currentUser,
+    isRecordingVoice,
+    isUploadingFiles,
+    setUploadError,
+    cleanupVoiceRecorder,
+  ]);
 
   const cancelVoiceRecording = useCallback(() => {
     const recorder = mediaRecorderRef.current;

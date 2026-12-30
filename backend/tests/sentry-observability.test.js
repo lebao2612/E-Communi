@@ -110,4 +110,27 @@ describe('Sentry Backend Observability (Phase 13)', () => {
     expect(res.body.checks).toHaveProperty('sentry');
     expect(typeof res.body.checks.sentry.enabled).toBe('boolean');
   });
+
+  test('authMiddleware-style req.userId is safely accepted by errorHandler 5xx capture', () => {
+    const captureSpy = jest
+      .spyOn(sentryConfig, 'captureBackendException')
+      .mockReturnValue('evt-auth-uid');
+    const res = {
+      headersSent: false,
+      status: jest.fn().mockReturnThis(),
+      json: jest.fn().mockReturnThis(),
+    };
+    const req = {
+      requestId: 'req-uid-1',
+      userId: '507f1f77bcf86cd799439011',
+      log: { error: jest.fn() },
+    };
+    const err = new Error('Unexpected crash');
+
+    errorHandler(err, req, res, jest.fn());
+    expect(captureSpy).toHaveBeenCalledWith(err, req, { statusCode: 500 });
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ sentryEventId: 'evt-auth-uid' })
+    );
+  });
 });

@@ -42,11 +42,7 @@ const getNewsFeedForUser = async ({
       };
     } else {
       baseQuery = {
-        $or: [
-          { user: { $in: followingIds } },
-          { user: userObjectId },
-          { privacy: 'public' },
-        ],
+        $or: [{ user: { $in: followingIds } }, { user: userObjectId }, { privacy: 'public' }],
       };
     }
   }
@@ -74,10 +70,7 @@ const getNewsFeedForUser = async ({
             $max: [
               0,
               {
-                $divide: [
-                  { $subtract: [now, { $ifNull: ['$createdAt', now] }] },
-                  3600000,
-                ],
+                $divide: [{ $subtract: [now, { $ifNull: ['$createdAt', now] }] }, 3600000],
               },
             ],
           },
@@ -126,9 +119,7 @@ const getNewsFeedForUser = async ({
     const hasMore = docs.length > limit;
     const rawPosts = hasMore ? docs.slice(0, limit) : docs;
     const nextCursor =
-      hasMore && rawPosts.length > 0
-        ? encodeTrendingCursor(rawPosts[rawPosts.length - 1])
-        : null;
+      hasMore && rawPosts.length > 0 ? encodeTrendingCursor(rawPosts[rawPosts.length - 1]) : null;
 
     const populatedPosts = await Post.populate(rawPosts, POST_POPULATE);
     const posts = await attachCommentCounts(populatedPosts);
@@ -158,7 +149,8 @@ const getNewsFeedForUser = async ({
   const posts = await attachCommentCounts(rawPosts);
 
   return {
-    message: feed === 'following' ? 'Get following feed successfully' : 'Get news feed successfully',
+    message:
+      feed === 'following' ? 'Get following feed successfully' : 'Get news feed successfully',
     feed,
     sort: 'latest',
     data: posts,
@@ -168,8 +160,7 @@ const getNewsFeedForUser = async ({
 };
 
 const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_LIMIT }) => {
-  const normalizedTag =
-    typeof tag === 'string' ? tag.replace(/^#+/, '').trim().toLowerCase() : '';
+  const normalizedTag = typeof tag === 'string' ? tag.replace(/^#+/, '').trim().toLowerCase() : '';
 
   if (!normalizedTag) {
     throw createHttpError('Hashtag không hợp lệ', 400);
@@ -188,11 +179,7 @@ const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_L
     const followingIds = currentUser.following || [];
     const userObjectId = new mongoose.Types.ObjectId(userId);
     visibilityQuery = {
-      $or: [
-        { user: { $in: followingIds } },
-        { user: userObjectId },
-        { privacy: 'public' },
-      ],
+      $or: [{ user: { $in: followingIds } }, { user: userObjectId }, { privacy: 'public' }],
     };
   }
 

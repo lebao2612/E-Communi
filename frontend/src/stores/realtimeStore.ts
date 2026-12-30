@@ -48,7 +48,8 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
 
       void useNotificationStore.getState().fetchUnreadCount();
 
-      void api.get('/api/messages/unread/summary')
+      void api
+        .get('/api/messages/unread/summary')
         .then((res) => {
           const summary = res.data?.data || {};
           useMessageStore.getState().setUnreadCountByFriendId(summary);
@@ -98,9 +99,7 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       console.log('📨 Message received:', message);
       const currentUserId = useAuthStore.getState().user?._id;
       const conversationFriendId =
-        currentUserId && message.user1 === currentUserId
-          ? message.user2 || ''
-          : message.user1;
+        currentUserId && message.user1 === currentUserId ? message.user2 || '' : message.user1;
       if (!conversationFriendId) return;
 
       useMessageStore.getState().appendMessage(conversationFriendId, message);
@@ -131,7 +130,9 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
         currentPath.startsWith('/message') &&
         useMessageStore.getState().selectedGroupId === groupId;
 
-      useMessageStore.getState().appendGroupMessage(groupId, message, isActiveRoom || message.user1 === currentUserId);
+      useMessageStore
+        .getState()
+        .appendGroupMessage(groupId, message, isActiveRoom || message.user1 === currentUserId);
       if (message.user1) {
         useMessageStore.getState().setGroupUserTyping(groupId, message.user1, null);
       }
@@ -144,18 +145,15 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       useMessageStore.getState().upsertConversation(conv);
     });
 
-    socket.on(
-      'group_updated',
-      (data: Partial<ConversationItem> & { _id: string }) => {
-        if (!data?._id) return;
-        useMessageStore.getState().updateGroupConversation(data._id, {
-          name: data.name,
-          avatar: data.avatar,
-          participants: data.participants,
-          admins: data.admins,
-        });
-      }
-    );
+    socket.on('group_updated', (data: Partial<ConversationItem> & { _id: string }) => {
+      if (!data?._id) return;
+      useMessageStore.getState().updateGroupConversation(data._id, {
+        name: data.name,
+        avatar: data.avatar,
+        participants: data.participants,
+        admins: data.admins,
+      });
+    });
 
     socket.on('group_removed', (data: { conversationId?: string; removedUserId?: string }) => {
       const currentUserId = useAuthStore.getState().user?._id;
@@ -191,7 +189,9 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
         }
         const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
         if (!friendId) return;
-        useMessageStore.getState().updateMessageReactions(friendId, data.messageId, data.reactions || []);
+        useMessageStore
+          .getState()
+          .updateMessageReactions(friendId, data.messageId, data.reactions || []);
       }
     );
 

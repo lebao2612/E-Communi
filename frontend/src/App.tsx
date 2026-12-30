@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
-import { useLocation, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from 'react';
+import { useLocation, Routes, Route } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import Header from './components/Header/Header';
 import ToastContainer from './components/Toast/ToastContainer';
@@ -9,33 +9,33 @@ import NotFoundState from './components/NotFoundState/NotFoundState';
 import { WebRTCProvider } from './contexts/WebRTCContext';
 import { useNotificationStore } from './stores/notificationStore';
 import { useMessageStore } from './stores/messageStore';
-import "./styles/global.scss";
-import "@fontsource/montserrat/index.css";
-import "@fortawesome/fontawesome-free/css/all.min.css";
+import './styles/global.scss';
+import '@fontsource/montserrat/index.css';
+import '@fortawesome/fontawesome-free/css/all.min.css';
 
 // Route-level code splitting (Task 4.1)
-const Home = lazy(() => import("./pages/HomePage/Home"));
-const Login = lazy(() => import("./pages/LoginPage/Login"));
-const Register = lazy(() => import("./pages/RegisterPage/Register"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPasswordPage/ForgotPassword"));
-const Message = lazy(() => import("./pages/MessagePage/Message"));
-const Profile = lazy(() => import("./pages/ProfilePage/Profile"));
-const Setting = lazy(() => import("./pages/SettingPage/Setting"));
-const ChangeProfile = lazy(() => import("./pages/ChangeProfilePage/Changeprofile"));
-const Search = lazy(() => import("./pages/SearchPage/Search"));
-const PostDetailPage = lazy(() => import("./pages/PostDetailPage/PostDetailPage"));
-const HashtagPage = lazy(() => import("./pages/HashtagPage/HashtagPage"));
-const Admin = lazy(() => import("./pages/AdminPage/Admin"));
+const Home = lazy(() => import('./pages/HomePage/Home'));
+const Login = lazy(() => import('./pages/LoginPage/Login'));
+const Register = lazy(() => import('./pages/RegisterPage/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPasswordPage/ForgotPassword'));
+const Message = lazy(() => import('./pages/MessagePage/Message'));
+const Profile = lazy(() => import('./pages/ProfilePage/Profile'));
+const Setting = lazy(() => import('./pages/SettingPage/Setting'));
+const ChangeProfile = lazy(() => import('./pages/ChangeProfilePage/Changeprofile'));
+const Search = lazy(() => import('./pages/SearchPage/Search'));
+const PostDetailPage = lazy(() => import('./pages/PostDetailPage/PostDetailPage'));
+const HashtagPage = lazy(() => import('./pages/HashtagPage/HashtagPage'));
+const Admin = lazy(() => import('./pages/AdminPage/Admin'));
 
 const PageLoader = () => (
   <div
     style={{
-      minHeight: "60vh",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "#eab308",
-      fontSize: "0.95rem",
+      minHeight: '60vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      color: '#eab308',
+      fontSize: '0.95rem',
       fontWeight: 600,
     }}
   >
@@ -50,14 +50,18 @@ function App() {
 
   const unreadNotifCount = useNotificationStore((state) => state.unreadCount);
   const unreadCountByFriendId = useMessageStore((state) => state.unreadCountByFriendId);
+  const conversations = useMessageStore((state) => state.conversations);
 
-  // Dynamic browser tab title with live unread badge count
+  // Dynamic browser tab title with live unread badge count (Direct + Group + Notifications)
   useEffect(() => {
-    const unreadMessages = Object.values(unreadCountByFriendId).reduce((sum, n) => sum + (n || 0), 0);
-    const totalUnread = unreadNotifCount + unreadMessages;
+    const unreadDirect = Object.values(unreadCountByFriendId).reduce((sum, n) => sum + (n || 0), 0);
+    const unreadGroups = conversations
+      .filter((c) => c.type === 'group')
+      .reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+    const totalUnread = unreadNotifCount + unreadDirect + unreadGroups;
     const prefix = totalUnread > 0 ? `(${totalUnread > 99 ? '99+' : totalUnread}) ` : '';
     document.title = `${prefix}BChat - E-Community`;
-  }, [unreadNotifCount, unreadCountByFriendId]);
+  }, [unreadNotifCount, unreadCountByFriendId, conversations]);
 
   return (
     <WebRTCProvider>

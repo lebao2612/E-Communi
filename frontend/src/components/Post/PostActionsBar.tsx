@@ -105,9 +105,7 @@ const PostActionsBar: React.FC<PostActionsBarProps> = ({
         onClick={() => void onToggleBookmark()}
         title={isBookmarked ? 'Bỏ lưu bài viết' : 'Lưu bài viết'}
       >
-        <i
-          className={`${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-bookmark bookmark_icon`}
-        ></i>
+        <i className={`${isBookmarked ? 'fa-solid' : 'fa-regular'} fa-bookmark bookmark_icon`}></i>
       </div>
     </div>
   );

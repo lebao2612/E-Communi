@@ -4,22 +4,28 @@ const userController = require('../controllers/userController');
 const authMiddleware = require('../middleware/auth');
 const { authLimiter, otpLimiter } = require('../middleware/rateLimiter');
 const {
-    validateUsernameParam,
-    validateRegisterBody,
-    validateLoginBody,
-    validateRefreshTokenBody,
-    validateUpdateUserBody,
-    validateUserIdParam,
-    validateForgotPasswordBody,
-    validateVerifyOtpBody,
-    validateResetPasswordBody,
-    validateChangePasswordBody,
+  validateUsernameParam,
+  validateRegisterBody,
+  validateLoginBody,
+  validateRefreshTokenBody,
+  validateUpdateUserBody,
+  validateUserIdParam,
+  validateForgotPasswordBody,
+  validateVerifyOtpBody,
+  validateResetPasswordBody,
+  validateChangePasswordBody,
 } = require('../middleware/userValidation');
 
 router.get('/me', authMiddleware, userController.getMe);
 router.patch('/me', authMiddleware, validateUpdateUserBody, userController.updateUser);
 router.put('/update', authMiddleware, validateUpdateUserBody, userController.updateUser);
-router.patch('/change-password', authMiddleware, authLimiter, validateChangePasswordBody, userController.changePassword);
+router.patch(
+  '/change-password',
+  authMiddleware,
+  authLimiter,
+  validateChangePasswordBody,
+  userController.changePassword
+);
 
 // GET /api/users/ (Yêu cầu đăng nhập + hỗ trợ phân trang an toàn)
 router.get('/', authMiddleware, userController.getAllUsers);
@@ -38,13 +44,23 @@ router.post('/logout', userController.logout);
 
 // Luồng Quên mật khẩu & Đặt lại mật khẩu qua OTP
 // POST /api/users/forgot-password
-router.post('/forgot-password', otpLimiter, validateForgotPasswordBody, userController.forgotPassword);
+router.post(
+  '/forgot-password',
+  otpLimiter,
+  validateForgotPasswordBody,
+  userController.forgotPassword
+);
 
 // POST /api/users/verify-otp
-router.post('/verify-otp', validateVerifyOtpBody, userController.verifyOtp);
+router.post('/verify-otp', otpLimiter, validateVerifyOtpBody, userController.verifyOtp);
 
 // POST /api/users/reset-password
-router.post('/reset-password', validateResetPasswordBody, userController.resetPassword);
+router.post(
+  '/reset-password',
+  authLimiter,
+  validateResetPasswordBody,
+  userController.resetPassword
+);
 
 // Follow system
 router.post('/follow/:id', authMiddleware, validateUserIdParam, userController.followUser);

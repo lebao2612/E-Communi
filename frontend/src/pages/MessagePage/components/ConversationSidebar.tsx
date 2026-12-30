@@ -81,9 +81,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     return allUsers.filter((u) => {
       if (activeDirectFriendIds.has(u._id)) return false;
       if (!query) return true;
-      return (
-        u.fullname.toLowerCase().includes(query) || u.username.toLowerCase().includes(query)
-      );
+      return u.fullname.toLowerCase().includes(query) || u.username.toLowerCase().includes(query);
     });
   }, [allUsers, activeDirectFriendIds, filter, query]);
 

@@ -2,7 +2,7 @@
 
 > **Dự án**: E-Community (BChat) - Mạng Xã Hội & Nền Tảng Trò Chuyện Trực Tuyến  
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
-> **Cập nhật gần nhất**: 2026-12-30  
+> **Cập nhật gần nhất**: 2026-12-31  
 > **Thư mục tài liệu**: [d:/Project/E-Community/docs/](file:///d:/Project/E-Community/docs/)  
 
 ---
@@ -43,6 +43,7 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 16 | [PHASE-12-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-12-QA-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 12** — Nghiệm thu toàn diện Group Chat + Stories 24h (`64/64` Jest pass, `25/25` Vitest pass, 0 errors/warnings kiến trúc). | 🟢 Hoàn thiện 100% |
 | 17 | [12-sentry-observability-and-uptime.md](file:///d:/Project/E-Community/docs/12-sentry-observability-and-uptime.md) | **Sentry Observability (FE + BE Free Tier) & Uptime Cron Guide (Phase 13)** — `@sentry/node`, `@sentry/react`, PII Scrubbing, Truy vết `X-Request-Id`, CORS tracing headers & hướng dẫn cài Cron Ping trên web. | 🟢 Hoàn thiện 100% |
 | 18 | [PHASE-13-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-13-QA-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 13** — Nghiệm thu tích hợp Sentry FE + BE (`69/69` Jest pass, `29/29` Vitest pass, 0 lỗi kiến trúc/env/lint/build). | 🟢 Hoàn thiện 100% |
+| 19 | [PROJECT-AUDIT-AND-MASTER-REPORT.md](file:///d:/Project/E-Community/docs/PROJECT-AUDIT-AND-MASTER-REPORT.md) | **Báo cáo Kiểm toán Toàn diện & Tổng quan Dự án (Master Report)** — Tổng hợp 13 giai đoạn, kiểm toán live Atlas, 10 lỗi/lỗ hổng đã sửa triệt để (`70/70` Jest, `30/30` Vitest, `0` cảnh báo bundle). | 🟢 Hoàn thiện 100% |
 
 ---
 

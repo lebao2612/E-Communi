@@ -5,7 +5,9 @@ const { attachRequestScope } = require('../config/sentry');
 const requestContext = (req, res, next) => {
   const incomingId = req.headers['x-request-id'];
   const requestId =
-    typeof incomingId === 'string' && incomingId.trim().length > 0 && incomingId.trim().length <= 128
+    typeof incomingId === 'string' &&
+    incomingId.trim().length > 0 &&
+    incomingId.trim().length <= 128
       ? incomingId.trim()
       : crypto.randomUUID();
 

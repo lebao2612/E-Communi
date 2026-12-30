@@ -41,7 +41,11 @@ describe('axios auth client', () => {
     });
 
     await expect(
-      api.post('/api/users/login', { email: 'a@b.com', password: 'wrong' }, { adapter: failingAdapter })
+      api.post(
+        '/api/users/login',
+        { email: 'a@b.com', password: 'wrong' },
+        { adapter: failingAdapter }
+      )
     ).rejects.toThrow('Unauthorized');
 
     expect(refreshPostSpy).not.toHaveBeenCalled();

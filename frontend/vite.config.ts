@@ -19,6 +19,21 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('@sentry')) return 'vendor-sentry';
+            if (id.includes('socket.io-client') || id.includes('peerjs')) return 'vendor-realtime';
+            if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     define: {
       'process.env': {
         REACT_APP_API_URL: env.REACT_APP_API_URL || 'http://localhost:5000',

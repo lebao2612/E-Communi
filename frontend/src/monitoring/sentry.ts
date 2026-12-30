@@ -85,7 +85,8 @@ export const scrubFrontendEvent = <T extends Sentry.ErrorEvent>(event: T): T => 
   if (Array.isArray(event.breadcrumbs)) {
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
-      message: typeof crumb.message === 'string' ? (scrubUnknown(crumb.message) as string) : crumb.message,
+      message:
+        typeof crumb.message === 'string' ? (scrubUnknown(crumb.message) as string) : crumb.message,
       data: crumb.data ? (scrubUnknown(crumb.data) as Record<string, unknown>) : crumb.data,
     }));
   }
@@ -124,7 +125,8 @@ export const initFrontendSentry = (options: InitFrontendSentryOptions = {}): boo
     process.env.NODE_ENV ||
     'production';
 
-  const release = (options.release ?? process.env.REACT_APP_SENTRY_RELEASE ?? '').trim() || undefined;
+  const release =
+    (options.release ?? process.env.REACT_APP_SENTRY_RELEASE ?? '').trim() || undefined;
   const tracesSampleRate = parseFrontendSampleRate(
     options.tracesSampleRate ?? process.env.REACT_APP_SENTRY_TRACES_SAMPLE_RATE,
     0.1

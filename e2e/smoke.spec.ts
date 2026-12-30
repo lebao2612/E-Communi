@@ -16,16 +16,24 @@ test.describe('E-Community Smoke Harness', () => {
     const body = await ready.json();
     expect(body).toHaveProperty('checks.mongodb');
     expect(body).toHaveProperty('checks.redis');
+    expect(body).toHaveProperty('checks.sentry');
   });
 
-  test('Unauthenticated visitor is redirected to /login with Brand Dark Theme', async ({ page }) => {
+  test('Unauthenticated visitor is redirected to /login with Brand Dark Theme', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/login/);
     await expect(page.locator('form')).toBeVisible();
   });
 
-  test('Seeded user can log in and reach Home Feed (requires npm run db:seed)', async ({ page }) => {
-    test.skip(!process.env.E2E_RUN_AUTH_FLOW, 'Set E2E_RUN_AUTH_FLOW=1 after running npm run db:seed');
+  test('Seeded user can log in and reach Home Feed (requires npm run db:seed)', async ({
+    page,
+  }) => {
+    test.skip(
+      !process.env.E2E_RUN_AUTH_FLOW,
+      'Set E2E_RUN_AUTH_FLOW=1 after running npm run db:seed'
+    );
 
     await page.goto('/login');
     await page.fill('input[type="email"], input[name="email"], input[type="text"]', SEED_EMAIL);

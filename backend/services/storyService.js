@@ -239,7 +239,10 @@ const reactToStory = async ({ storyId, userId, emoji }) => {
         reactionEmoji: myReaction,
       });
     } catch (err) {
-      logger.warn({ err: err.message, storyId: String(story._id) }, 'Failed to send story reaction notification');
+      logger.warn(
+        { err: err.message, storyId: String(story._id) },
+        'Failed to send story reaction notification'
+      );
     }
   }
 

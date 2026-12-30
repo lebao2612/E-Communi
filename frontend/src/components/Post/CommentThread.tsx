@@ -195,9 +195,7 @@ const CommentThread: React.FC<CommentThreadProps> = ({
     <div className={depth > 0 ? 'comment-thread nested-thread' : 'comment-thread'}>
       {comments.map((comment) => {
         const commentLikes = comment.likes || [];
-        const isCommentLiked = Boolean(
-          currentUser?._id && commentLikes.includes(currentUser._id)
-        );
+        const isCommentLiked = Boolean(currentUser?._id && commentLikes.includes(currentUser._id));
         const isCommentAuthor = comment.user?._id === currentUser?._id;
         const isPostOwner = post.user?._id === currentUser?._id;
 

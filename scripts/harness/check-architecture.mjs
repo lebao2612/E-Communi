@@ -14,7 +14,11 @@ const readText = (relPath) => fs.readFileSync(path.join(rootDir, relPath), 'utf8
 const walkFiles = (dir, extensions, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', 'dist', 'build', 'coverage', 'uploads', 'tests', '__tests__'].includes(entry.name)) {
+    if (
+      ['node_modules', 'dist', 'build', 'coverage', 'uploads', 'tests', '__tests__'].includes(
+        entry.name
+      )
+    ) {
       continue;
     }
     const full = path.join(dir, entry.name);
@@ -33,14 +37,18 @@ for (const file of fs.readdirSync(controllersDir)) {
   if (!file.endsWith('.js')) continue;
   const content = fs.readFileSync(path.join(controllersDir, file), 'utf8');
   if (/require\(['"]\.\.\/models\//.test(content)) {
-    errors.push(`Layering violation: backend/controllers/${file} imports ../models/ directly (must go through services/).`);
+    errors.push(
+      `Layering violation: backend/controllers/${file} imports ../models/ directly (must go through services/).`
+    );
   }
 }
 
 // 2. Render Reverse Proxy invariant in backend/app.js
 const appJs = readText('backend/app.js');
 if (!/app\.set\(\s*['"]trust proxy['"]\s*,\s*1\s*\)/.test(appJs)) {
-  errors.push("Cloud invariant violation: backend/app.js must keep app.set('trust proxy', 1) for Render rate-limiting and secure cookies.");
+  errors.push(
+    "Cloud invariant violation: backend/app.js must keep app.set('trust proxy', 1) for Render rate-limiting and secure cookies."
+  );
 }
 
 // 3. No native alert() or confirm() in frontend/src (use toastStore / modals instead)
@@ -53,7 +61,9 @@ for (const full of feFiles) {
     const trimmed = line.trim();
     if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
     if (/(?:^|[^\w.])(?:window\.)?(?:alert|confirm)\s*\(/.test(line)) {
-      errors.push(`UI invariant violation: ${rel}:${idx + 1} uses native alert()/confirm() instead of toastStore/modal.`);
+      errors.push(
+        `UI invariant violation: ${rel}:${idx + 1} uses native alert()/confirm() instead of toastStore/modal.`
+      );
     }
   });
 }
@@ -77,7 +87,9 @@ for (const routePath of publicAuthPaths) {
   if (routeRegex.test(userRoutes)) {
     const fullEndpoint = `/api/users${routePath}`;
     if (!axiosTs.includes(fullEndpoint)) {
-      errors.push(`Auth retry loop risk: ${fullEndpoint} is a public auth route in userRoutes.js but missing from isAuthRoute in frontend/src/api/axios.ts.`);
+      errors.push(
+        `Auth retry loop risk: ${fullEndpoint} is a public auth route in userRoutes.js but missing from isAuthRoute in frontend/src/api/axios.ts.`
+      );
     }
   }
 }
@@ -85,17 +97,16 @@ for (const routePath of publicAuthPaths) {
 // 5. File-size budgets (every non-test source file must stay <= 600 lines)
 const DEFAULT_MAX_LINES = 600;
 
-const allSourceFiles = [
-  ...walkFiles(path.join(rootDir, 'backend'), ['.js']),
-  ...feFiles,
-];
+const allSourceFiles = [...walkFiles(path.join(rootDir, 'backend'), ['.js']), ...feFiles];
 
 for (const full of allSourceFiles) {
   const rel = path.relative(rootDir, full).replace(/\\/g, '/');
   if (rel.endsWith('.test.ts') || rel.endsWith('.test.tsx') || rel.endsWith('.test.js')) continue;
   const lineCount = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
   if (lineCount > DEFAULT_MAX_LINES) {
-    errors.push(`File-size budget exceeded: ${rel} has ${lineCount} lines (max ${DEFAULT_MAX_LINES}). Split into smaller modules.`);
+    errors.push(
+      `File-size budget exceeded: ${rel} has ${lineCount} lines (max ${DEFAULT_MAX_LINES}). Split into smaller modules.`
+    );
   }
 }
 
@@ -112,7 +123,9 @@ try {
       errors.push(`Security violation: real environment file ${file} is tracked in git.`);
     }
     if (/(^|\/)mcp_config\.json$/.test(file)) {
-      errors.push(`Security violation: local MCP config ${file} may contain credentials and must not be tracked in git.`);
+      errors.push(
+        `Security violation: local MCP config ${file} may contain credentials and must not be tracked in git.`
+      );
     }
   }
 } catch {

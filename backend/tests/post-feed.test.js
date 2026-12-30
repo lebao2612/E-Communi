@@ -134,20 +134,25 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
       _id: postId,
       user: userId,
     });
-    const deleteCommentsSpy = jest.spyOn(Comment, 'deleteMany').mockResolvedValue({ deletedCount: 2 });
-    const deleteNotifsSpy = jest.spyOn(Notification, 'deleteMany').mockResolvedValue({ deletedCount: 1 });
+    const deleteCommentsSpy = jest
+      .spyOn(Comment, 'deleteMany')
+      .mockResolvedValue({ deletedCount: 2 });
+    const deleteNotifsSpy = jest
+      .spyOn(Notification, 'deleteMany')
+      .mockResolvedValue({ deletedCount: 1 });
     const deletePostSpy = jest.spyOn(Post, 'deleteOne').mockResolvedValue({ deletedCount: 1 });
     const pullBookmarksSpy = jest.spyOn(User, 'updateMany').mockResolvedValue({ modifiedCount: 1 });
 
-    const res = await request(app)
-      .delete(`/api/posts/${postId}`)
-      .set('Authorization', header);
+    const res = await request(app).delete(`/api/posts/${postId}`).set('Authorization', header);
 
     expect(res.statusCode).toBe(200);
     expect(deleteCommentsSpy).toHaveBeenCalledWith({ postId });
     expect(deleteNotifsSpy).toHaveBeenCalledWith({ post: postId });
     expect(deletePostSpy).toHaveBeenCalledWith({ _id: postId });
-    expect(pullBookmarksSpy).toHaveBeenCalledWith({ savedPosts: postId }, { $pull: { savedPosts: postId } });
+    expect(pullBookmarksSpy).toHaveBeenCalledWith(
+      { savedPosts: postId },
+      { $pull: { savedPosts: postId } }
+    );
   });
 
   test('PUT /api/comments/:id/like atomically toggles like with $addToSet (200)', async () => {
@@ -272,9 +277,16 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     jest.spyOn(User, 'findById').mockReturnValue({
       select: jest.fn().mockResolvedValue({ _id: userId, following: [] }),
     });
-    const populateMock = jest.fn().mockResolvedValue([
-      { _id: id1, content: 'Hello #ReactJS', hashtags: ['reactjs'], createdAt: new Date('2026-12-17T12:00:00.000Z') },
-    ]);
+    const populateMock = jest
+      .fn()
+      .mockResolvedValue([
+        {
+          _id: id1,
+          content: 'Hello #ReactJS',
+          hashtags: ['reactjs'],
+          createdAt: new Date('2026-12-17T12:00:00.000Z'),
+        },
+      ]);
     const limitMock = jest.fn().mockReturnValue({ populate: populateMock });
     const sortMock = jest.fn().mockReturnValue({ limit: limitMock });
     jest.spyOn(Post, 'find').mockReturnValue({ sort: sortMock });
@@ -292,7 +304,8 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
   });
 
   test('textParser extracts deduplicated lowercase Unicode hashtags and valid mentions', () => {
-    const sample = 'Xin chào @lebao2612 và @Alice_01! Cùng học #ReactJS #việt_nam #reactjs #2026 nhé @lebao2612';
+    const sample =
+      'Xin chào @lebao2612 và @Alice_01! Cùng học #ReactJS #việt_nam #reactjs #2026 nhé @lebao2612';
     expect(extractHashtags(sample)).toEqual(['reactjs', 'việt_nam', '2026']);
     expect(extractMentions(sample)).toEqual(['lebao2612', 'Alice_01']);
   });
@@ -415,7 +428,9 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
         'poll.options.votes': expect.objectContaining({ $ne: expect.any(mongoose.Types.ObjectId) }),
       }),
       expect.objectContaining({
-        $addToSet: expect.objectContaining({ 'poll.options.0.votes': expect.any(mongoose.Types.ObjectId) }),
+        $addToSet: expect.objectContaining({
+          'poll.options.0.votes': expect.any(mongoose.Types.ObjectId),
+        }),
       }),
       { new: true }
     );
@@ -543,9 +558,11 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
       select: jest.fn().mockReturnValue({
         skip: jest.fn().mockReturnValue({
           limit: jest.fn().mockReturnValue({
-            lean: jest.fn().mockResolvedValue([
-              { _id: new mongoose.Types.ObjectId(), username: 'lebao2612', fullname: 'Lê Bảo' },
-            ]),
+            lean: jest
+              .fn()
+              .mockResolvedValue([
+                { _id: new mongoose.Types.ObjectId(), username: 'lebao2612', fullname: 'Lê Bảo' },
+              ]),
           }),
         }),
       }),
@@ -556,9 +573,15 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
           sort: jest.fn().mockReturnValue({
             skip: jest.fn().mockReturnValue({
               limit: jest.fn().mockReturnValue({
-                lean: jest.fn().mockResolvedValue([
-                  { _id: new mongoose.Types.ObjectId(), content: 'Hello #lebao', privacy: 'public' },
-                ]),
+                lean: jest
+                  .fn()
+                  .mockResolvedValue([
+                    {
+                      _id: new mongoose.Types.ObjectId(),
+                      content: 'Hello #lebao',
+                      privacy: 'public',
+                    },
+                  ]),
               }),
             }),
           }),
@@ -567,9 +590,7 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     });
     jest.spyOn(Post, 'aggregate').mockResolvedValue([{ tag: 'lebao', count: 3 }]);
 
-    const res = await request(app)
-      .get('/api/search?q=leb&type=all')
-      .set('Authorization', header);
+    const res = await request(app).get('/api/search?q=leb&type=all').set('Authorization', header);
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);

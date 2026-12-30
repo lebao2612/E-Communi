@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import images from '../../assets/images';
@@ -41,6 +41,8 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [viewers, setViewers] = useState<StoryViewerItem[]>([]);
   const [loadingViewers, setLoadingViewers] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const progressRef = useRef(0);
 
   const currentGroup = groups[groupIdx];
   const currentStory = currentGroup?.stories[storyIdx];
@@ -48,6 +50,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
   const goNext = useCallback(() => {
     setShowViewers(false);
+    progressRef.current = 0;
     setProgress(0);
     if (!currentGroup) {
       onClose();
@@ -65,6 +68,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
   const goPrev = useCallback(() => {
     setShowViewers(false);
+    progressRef.current = 0;
     setProgress(0);
     if (storyIdx > 0) {
       setStoryIdx(storyIdx - 1);
@@ -85,20 +89,32 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     }
   }, [currentStory, onMarkViewed, onClose]);
 
-  // Auto-advance timer for image & text stories
+  // Sync video pause/play with header pause button and viewers drawer
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || currentStory?.mediaType !== 'video') return;
+    if (isPaused || showViewers) {
+      vid.pause();
+    } else {
+      void vid.play().catch(() => {});
+    }
+  }, [currentStory?._id, currentStory?.mediaType, isPaused, showViewers]);
+
+  // Auto-advance timer for image & text stories (never calls setState inside another updater)
   useEffect(() => {
     if (!currentStory || currentStory.mediaType === 'video' || isPaused || showViewers) return;
     const stepMs = 50;
     const increment = (stepMs / STORY_DURATION_MS) * 100;
     const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev + increment >= 100) {
-          clearInterval(timer);
-          goNext();
-          return 0;
-        }
-        return prev + increment;
-      });
+      const nextValue = progressRef.current + increment;
+      if (nextValue >= 100) {
+        clearInterval(timer);
+        progressRef.current = 0;
+        goNext();
+        return;
+      }
+      progressRef.current = nextValue;
+      setProgress(nextValue);
     }, stepMs);
     return () => clearInterval(timer);
   }, [currentStory, isPaused, showViewers, goNext]);
@@ -157,12 +173,7 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               <div
                 className="storyProgressFill"
                 style={{
-                  width:
-                    idx < storyIdx
-                      ? '100%'
-                      : idx === storyIdx
-                        ? `${currentStory.mediaType === 'video' ? 100 : progress}%`
-                        : '0%',
+                  width: idx < storyIdx ? '100%' : idx === storyIdx ? `${progress}%` : '0%',
                 }}
               />
             </div>
@@ -243,12 +254,21 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
 
           {currentStory.mediaType === 'video' && (
             <video
+              ref={videoRef}
               key={currentStory._id}
               src={currentStory.mediaUrl}
               className="storyViewerMedia"
               autoPlay
               playsInline
               controls
+              onTimeUpdate={(e) => {
+                const vid = e.currentTarget;
+                if (vid.duration && Number.isFinite(vid.duration)) {
+                  const pct = Math.min(100, (vid.currentTime / vid.duration) * 100);
+                  progressRef.current = pct;
+                  setProgress(pct);
+                }
+              }}
               onEnded={goNext}
             />
           )}

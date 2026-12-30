@@ -80,7 +80,9 @@ const initSentry = (options = {}) => {
 
   const release =
     (options.release ?? process.env.SENTRY_RELEASE ?? '').trim() ||
-    (process.env.npm_package_version ? `e-community-backend@${process.env.npm_package_version}` : undefined);
+    (process.env.npm_package_version
+      ? `e-community-backend@${process.env.npm_package_version}`
+      : undefined);
 
   const tracesSampleRate = parseSampleRate(
     options.tracesSampleRate ?? process.env.SENTRY_TRACES_SAMPLE_RATE,
@@ -140,15 +142,13 @@ const captureBackendException = (err, req = null, extraContext = {}) => {
         requestId: req.requestId || null,
       });
     }
-    if (req?.user) {
-      const userId = req.user.id || req.user._id || req.user.userId;
-      if (userId) {
-        scope.setUser({
-          id: String(userId),
-          username: req.user.username || undefined,
-          role: req.user.role || undefined,
-        });
-      }
+    const resolvedUserId = req?.user?.id || req?.user?._id || req?.user?.userId || req?.userId;
+    if (resolvedUserId) {
+      scope.setUser({
+        id: String(resolvedUserId),
+        username: req?.user?.username || undefined,
+        role: req?.user?.role || undefined,
+      });
     }
     if (extraContext && Object.keys(extraContext).length > 0) {
       scope.setExtras(scrubValue(extraContext));

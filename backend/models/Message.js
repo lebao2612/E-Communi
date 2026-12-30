@@ -24,14 +24,16 @@ const messageSchema = new mongoose.Schema({
     default: '',
   },
 
-  attachments: [{
-    url: { type: String, required: true },
-    type: { type: String, enum: ['image', 'video', 'audio', 'file'], required: true },
-    name: { type: String, default: '' },
-    size: { type: Number, default: 0 },
-    mimeType: { type: String, default: '' },
-    duration: { type: Number, default: 0 },
-  }],
+  attachments: [
+    {
+      url: { type: String, required: true },
+      type: { type: String, enum: ['image', 'video', 'audio', 'file'], required: true },
+      name: { type: String, default: '' },
+      size: { type: Number, default: 0 },
+      mimeType: { type: String, default: '' },
+      duration: { type: Number, default: 0 },
+    },
+  ],
 
   messageType: {
     type: String,
@@ -45,10 +47,12 @@ const messageSchema = new mongoose.Schema({
     default: null,
   },
 
-  reactions: [{
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    emoji: { type: String, required: true, maxlength: 16 },
-  }],
+  reactions: [
+    {
+      userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      emoji: { type: String, required: true, maxlength: 16 },
+    },
+  ],
 
   isDeleted: {
     type: Boolean,
@@ -65,11 +69,13 @@ const messageSchema = new mongoose.Schema({
     default: null,
   },
 
-  readBy: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-  }],
-  
+  readBy: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
+
   sentAt: {
     type: Date,
     default: Date.now,

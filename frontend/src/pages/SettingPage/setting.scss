@@ -1,438 +1,442 @@
-@import "../../styles/variables.scss";
+@import '../../styles/variables.scss';
 
 .settingPage {
-    background: $bg-dark;
-    min-height: calc(100vh - 70px);
-    display: flex;
-    justify-content: center;
-    padding: 40px 20px;
-    box-sizing: border-box;
-    color: $text-white;
+  background: $bg-dark;
+  min-height: calc(100vh - 70px);
+  display: flex;
+  justify-content: center;
+  padding: 40px 20px;
+  box-sizing: border-box;
+  color: $text-white;
 
-    .settingContainer {
-        width: 100%;
-        max-width: 620px;
-        background: $glass-bg;
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid $glass-border;
-        border-radius: 24px;
-        padding: 40px;
-        box-shadow: $shadow-xl;
+  .settingContainer {
+    width: 100%;
+    max-width: 620px;
+    background: $glass-bg;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid $glass-border;
+    border-radius: 24px;
+    padding: 40px;
+    box-shadow: $shadow-xl;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+
+    .settingHeader {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 24px;
+
+      h2 {
+        margin: 0 0 8px 0;
+        font-size: 26px;
+        font-weight: 800;
+        color: $text-white;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        color: $text-gray-secondary;
+      }
+    }
+
+    .settingSection {
+      display: flex;
+      flex-direction: column;
+
+      h3 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: $text-gray-muted;
+        font-weight: 600;
+        margin: 0 0 16px 0;
+      }
+
+      .settingItem {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 14px;
+        margin-bottom: 12px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.07);
+          border-color: rgba(99, 102, 241, 0.4);
+          transform: translateX(4px);
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+
+        .itemInfo {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+
+          .itemTitle {
+            font-size: 15px;
+            font-weight: 600;
+            color: $text-white;
+          }
+
+          .itemDesc {
+            font-size: 13px;
+            color: $text-gray-secondary;
+          }
+        }
+
+        i {
+          color: $text-gray-secondary;
+          font-size: 15px;
+          transition: all 0.3s ease;
+        }
+
+        &:hover i {
+          color: $accent-indigo-light;
+          transform: translateX(2px);
+        }
+
+        &.expanded {
+          border-color: rgba(234, 179, 8, 0.4);
+          background: rgba(234, 179, 8, 0.08);
+          margin-bottom: 12px;
+        }
+      }
+
+      .changePasswordForm {
         display: flex;
         flex-direction: column;
-        gap: 32px;
+        gap: 14px;
+        padding: 20px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.08);
 
-        .settingHeader {
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            padding-bottom: 24px;
+        .passwordField {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
 
-            h2 {
-                margin: 0 0 8px 0;
-                font-size: 26px;
-                font-weight: 800;
-                color: $text-white;
-            }
+          label {
+            font-size: 13px;
+            font-weight: 600;
+            color: $text-gray-primary;
+          }
 
-            p {
-                margin: 0;
-                font-size: 14px;
-                color: $text-gray-secondary;
-            }
-        }
-
-        .settingSection {
-            display: flex;
-            flex-direction: column;
-
-            h3 {
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 1px;
-                color: $text-gray-muted;
-                font-weight: 600;
-                margin: 0 0 16px 0;
-            }
-
-            .settingItem {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                padding: 16px 20px;
-                background: rgba(255, 255, 255, 0.03);
-                border-radius: 14px;
-                margin-bottom: 12px;
-                cursor: pointer;
-                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                border: 1px solid rgba(255, 255, 255, 0.06);
-
-                &:hover {
-                    background: rgba(255, 255, 255, 0.07);
-                    border-color: rgba(99, 102, 241, 0.4);
-                    transform: translateX(4px);
-                }
-
-                &:last-child {
-                    margin-bottom: 0;
-                }
-
-                .itemInfo {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 4px;
-
-                    .itemTitle {
-                        font-size: 15px;
-                        font-weight: 600;
-                        color: $text-white;
-                    }
-
-                    .itemDesc {
-                        font-size: 13px;
-                        color: $text-gray-secondary;
-                    }
-                }
-
-                i {
-                    color: $text-gray-secondary;
-                    font-size: 15px;
-                    transition: all 0.3s ease;
-                }
-
-                &:hover i {
-                    color: $accent-indigo-light;
-                    transform: translateX(2px);
-                }
-
-                &.expanded {
-                    border-color: rgba(234, 179, 8, 0.4);
-                    background: rgba(234, 179, 8, 0.08);
-                    margin-bottom: 12px;
-                }
-            }
-
-            .changePasswordForm {
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
-                padding: 20px;
-                border-radius: 14px;
-                background: rgba(0, 0, 0, 0.25);
-                border: 1px solid rgba(255, 255, 255, 0.08);
-
-                .passwordField {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 6px;
-
-                    label {
-                        font-size: 13px;
-                        font-weight: 600;
-                        color: $text-gray-primary;
-                    }
-
-                    .passwordInputWrap {
-                        position: relative;
-                        display: flex;
-                        align-items: center;
-
-                        input {
-                            width: 100%;
-                            background: $bg-dark;
-                            border: 1px solid rgba(255, 255, 255, 0.12);
-                            border-radius: 10px;
-                            padding: 11px 40px 11px 14px;
-                            color: $text-white;
-                            font-size: 14px;
-                            outline: none;
-                            transition: border-color 0.2s ease;
-
-                            &::placeholder {
-                                color: $text-gray-muted;
-                            }
-
-                            &:focus {
-                                border-color: $highlight-yellow;
-                            }
-                        }
-
-                        .eyeBtn {
-                            position: absolute;
-                            right: 10px;
-                            background: transparent;
-                            border: none;
-                            color: $text-gray-secondary;
-                            cursor: pointer;
-                            padding: 4px;
-                            font-size: 14px;
-
-                            &:hover {
-                                color: $highlight-yellow;
-                            }
-                        }
-                    }
-                }
-
-                .passwordFeedback {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 10px 12px;
-                    border-radius: 10px;
-                    font-size: 13px;
-                    line-height: 1.4;
-
-                    &.error {
-                        background: rgba(239, 68, 68, 0.14);
-                        border: 1px solid rgba(239, 68, 68, 0.35);
-                        color: #fca5a5;
-                    }
-
-                    &.success {
-                        background: rgba(34, 197, 94, 0.14);
-                        border: 1px solid rgba(34, 197, 94, 0.35);
-                        color: #86efac;
-                    }
-                }
-
-                .passwordFormActions {
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 10px;
-                    margin-top: 4px;
-
-                    .cancelPasswordBtn {
-                        padding: 10px 16px;
-                        border-radius: 10px;
-                        border: 1px solid rgba(255, 255, 255, 0.12);
-                        background: transparent;
-                        color: $text-gray-primary;
-                        font-size: 14px;
-                        font-weight: 600;
-                        cursor: pointer;
-
-                        &:hover {
-                            color: $text-white;
-                            background: rgba(255, 255, 255, 0.06);
-                        }
-                    }
-
-                    .savePasswordBtn {
-                        padding: 10px 18px;
-                        border-radius: 10px;
-                        border: none;
-                        background: $highlight-yellow;
-                        color: #1a1a1a;
-                        font-size: 14px;
-                        font-weight: 700;
-                        cursor: pointer;
-                        transition: opacity 0.2s ease;
-
-                        &:hover:not(:disabled) {
-                            opacity: 0.9;
-                        }
-
-                        &:disabled {
-                            opacity: 0.55;
-                            cursor: not-allowed;
-                        }
-                    }
-                }
-            }
-
-            .safetyPanelBox {
-                display: flex;
-                flex-direction: column;
-                gap: 18px;
-                padding: 18px 20px;
-                border-radius: 14px;
-                background: rgba(0, 0, 0, 0.25);
-                border: 1px solid rgba(255, 255, 255, 0.08);
-
-                .safetyGroup {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 10px;
-
-                    h4 {
-                        margin: 0;
-                        font-size: 0.85rem;
-                        font-weight: 700;
-                        color: $highlight-yellow;
-                    }
-                }
-
-                .safetyEmptyText {
-                    margin: 0;
-                    font-size: 0.84rem;
-                    color: $text-gray-secondary;
-                }
-
-                .safetyUserRow {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 12px;
-                    padding: 8px 10px;
-                    border-radius: 10px;
-                    background: rgba(255, 255, 255, 0.03);
-
-                    .safetyIdentity {
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                        min-width: 0;
-
-                        img {
-                            width: 36px;
-                            height: 36px;
-                            border-radius: 50%;
-                            object-fit: cover;
-                            flex-shrink: 0;
-                        }
-
-                        div {
-                            display: flex;
-                            flex-direction: column;
-                            min-width: 0;
-
-                            strong {
-                                font-size: 0.88rem;
-                                color: $text-white;
-                            }
-
-                            span {
-                                font-size: 0.78rem;
-                                color: $text-gray-secondary;
-                            }
-                        }
-                    }
-
-                    .safetyReleaseBtn {
-                        background: rgba(234, 179, 8, 0.14);
-                        border: 1px solid rgba(234, 179, 8, 0.35);
-                        color: $highlight-yellow;
-                        border-radius: 999px;
-                        padding: 6px 14px;
-                        font-size: 0.78rem;
-                        font-weight: 700;
-                        cursor: pointer;
-                        white-space: nowrap;
-
-                        &:hover {
-                            background: $highlight-yellow;
-                            color: #1A1A1A;
-                        }
-                    }
-                }
-            }
-        }
-
-        .logoutButton {
-            margin-top: 12px;
-            padding: 16px;
-            border-radius: 14px;
-            border: 1px solid rgba(244, 63, 94, 0.3);
-            background: rgba(244, 63, 94, 0.1);
-            color: #f43f5e;
-            font-size: 15px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          .passwordInputWrap {
+            position: relative;
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
+
+            input {
+              width: 100%;
+              background: $bg-dark;
+              border: 1px solid rgba(255, 255, 255, 0.12);
+              border-radius: 10px;
+              padding: 11px 40px 11px 14px;
+              color: $text-white;
+              font-size: 14px;
+              outline: none;
+              transition: border-color 0.2s ease;
+
+              &::placeholder {
+                color: $text-gray-muted;
+              }
+
+              &:focus {
+                border-color: $highlight-yellow;
+              }
+            }
+
+            .eyeBtn {
+              position: absolute;
+              right: 10px;
+              background: transparent;
+              border: none;
+              color: $text-gray-secondary;
+              cursor: pointer;
+              padding: 4px;
+              font-size: 14px;
+
+              &:hover {
+                color: $highlight-yellow;
+              }
+            }
+          }
+        }
+
+        .passwordFeedback {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          font-size: 13px;
+          line-height: 1.4;
+
+          &.error {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+          }
+
+          &.success {
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #86efac;
+          }
+        }
+
+        .passwordFormActions {
+          display: flex;
+          justify-content: flex-end;
+          gap: 10px;
+          margin-top: 4px;
+
+          .cancelPasswordBtn {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: transparent;
+            color: $text-gray-primary;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
 
             &:hover {
-                background: linear-gradient(135deg, #f43f5e, #e11d48);
-                color: #ffffff;
-                border-color: transparent;
-                box-shadow: 0 6px 20px rgba(244, 63, 94, 0.4);
-                transform: translateY(-2px);
+              color: $text-white;
+              background: rgba(255, 255, 255, 0.06);
             }
+          }
 
-            &:active {
-                transform: translateY(0);
-            }
-        }
-        .settingToggleSwitch {
-            position: relative;
-            width: 46px;
-            height: 26px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            background: rgba(255, 255, 255, 0.1);
-            padding: 2px;
+          .savePasswordBtn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            border: none;
+            background: $highlight-yellow;
+            color: #1a1a1a;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
-            flex-shrink: 0;
-            transition: background 0.2s ease, border-color 0.2s ease;
+            transition: opacity 0.2s ease;
 
-            .toggleKnob {
-                display: block;
-                width: 20px;
-                height: 20px;
-                border-radius: 50%;
-                background: #e5e7eb;
-                transition: transform 0.2s ease, background 0.2s ease;
+            &:hover:not(:disabled) {
+              opacity: 0.9;
             }
 
-            &.isOn {
-                background: rgba(234, 179, 8, 0.25);
-                border-color: rgba(234, 179, 8, 0.7);
-
-                .toggleKnob {
-                    transform: translateX(20px);
-                    background: $highlight-yellow;
-                }
+            &:disabled {
+              opacity: 0.55;
+              cursor: not-allowed;
             }
+          }
         }
+      }
 
-        .settingBadge {
-            font-size: 12px;
+      .safetyPanelBox {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 18px 20px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+
+        .safetyGroup {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+
+          h4 {
+            margin: 0;
+            font-size: 0.85rem;
             font-weight: 700;
             color: $highlight-yellow;
+          }
+        }
+
+        .safetyEmptyText {
+          margin: 0;
+          font-size: 0.84rem;
+          color: $text-gray-secondary;
+        }
+
+        .safetyUserRow {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 8px 10px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.03);
+
+          .safetyIdentity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+
+            img {
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              object-fit: cover;
+              flex-shrink: 0;
+            }
+
+            div {
+              display: flex;
+              flex-direction: column;
+              min-width: 0;
+
+              strong {
+                font-size: 0.88rem;
+                color: $text-white;
+              }
+
+              span {
+                font-size: 0.78rem;
+                color: $text-gray-secondary;
+              }
+            }
+          }
+
+          .safetyReleaseBtn {
             background: rgba(234, 179, 8, 0.14);
             border: 1px solid rgba(234, 179, 8, 0.35);
-            padding: 4px 10px;
+            color: $highlight-yellow;
             border-radius: 999px;
-            flex-shrink: 0;
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+
+            &:hover {
+              background: $highlight-yellow;
+              color: #1a1a1a;
+            }
+          }
         }
+      }
     }
+
+    .logoutButton {
+      margin-top: 12px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      background: rgba(244, 63, 94, 0.1);
+      color: #f43f5e;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+
+      &:hover {
+        background: linear-gradient(135deg, #f43f5e, #e11d48);
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 6px 20px rgba(244, 63, 94, 0.4);
+        transform: translateY(-2px);
+      }
+
+      &:active {
+        transform: translateY(0);
+      }
+    }
+    .settingToggleSwitch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
+
+      .toggleKnob {
+        display: block;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #e5e7eb;
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease;
+      }
+
+      &.isOn {
+        background: rgba(234, 179, 8, 0.25);
+        border-color: rgba(234, 179, 8, 0.7);
+
+        .toggleKnob {
+          transform: translateX(20px);
+          background: $highlight-yellow;
+        }
+      }
+    }
+
+    .settingBadge {
+      font-size: 12px;
+      font-weight: 700;
+      color: $highlight-yellow;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+  }
 }
 
 @include down(sm) {
-    .settingPage {
-        padding: 20px 14px;
+  .settingPage {
+    padding: 20px 14px;
 
-        .settingContainer {
-            padding: 24px 20px;
-            gap: 24px;
-            border-radius: 20px;
+    .settingContainer {
+      padding: 24px 20px;
+      gap: 24px;
+      border-radius: 20px;
 
-            .settingHeader {
-                h2 {
-                    font-size: 24px;
-                }
-            }
-
-            .settingSection .settingItem {
-                padding: 14px 16px;
-
-                .itemInfo {
-                    .itemTitle {
-                        font-size: 14px;
-                    }
-
-                    .itemDesc {
-                        font-size: 12px;
-                    }
-                }
-            }
-
-            .logoutButton {
-                padding: 14px;
-            }
+      .settingHeader {
+        h2 {
+          font-size: 24px;
         }
+      }
+
+      .settingSection .settingItem {
+        padding: 14px 16px;
+
+        .itemInfo {
+          .itemTitle {
+            font-size: 14px;
+          }
+
+          .itemDesc {
+            font-size: 12px;
+          }
+        }
+      }
+
+      .logoutButton {
+        padding: 14px;
+      }
     }
+  }
 }

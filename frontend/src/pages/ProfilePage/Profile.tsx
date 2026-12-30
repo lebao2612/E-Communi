@@ -71,15 +71,11 @@ const Profile = () => {
   const isOwnProfile = Boolean(userLogin?._id && userParam?._id && userLogin._id === userParam._id);
   const isBlockedProfile = Boolean(
     userParam?._id &&
-      (userLogin?.blockedUsers || []).some(
-        (id) => extractEntityId(id as IdRef) === userParam._id
-      )
+    (userLogin?.blockedUsers || []).some((id) => extractEntityId(id as IdRef) === userParam._id)
   );
   const isMutedProfile = Boolean(
     userParam?._id &&
-      (userLogin?.mutedUsers || []).some(
-        (id) => extractEntityId(id as IdRef) === userParam._id
-      )
+    (userLogin?.mutedUsers || []).some((id) => extractEntityId(id as IdRef) === userParam._id)
   );
 
   const handleToggleBlockProfile = async () => {
@@ -125,8 +121,7 @@ const Profile = () => {
         setAuthUser({ ...userLogin, mutedUsers: res.data.mutedUsers });
       }
       toast.info(
-        res.data?.message ||
-          (isMutedProfile ? 'Đã mở tiếng người dùng' : 'Đã tắt tiếng người dùng')
+        res.data?.message || (isMutedProfile ? 'Đã mở tiếng người dùng' : 'Đã tắt tiếng người dùng')
       );
     } catch (err) {
       toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái tắt tiếng.'));

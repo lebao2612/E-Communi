@@ -60,11 +60,7 @@ export const getTwilioIceServers = async (
 export const parsePeerEndpoint = (realtimeUrl: string) => {
   const urlObj = new URL(realtimeUrl);
   const isSecureConnection = urlObj.protocol === 'https:';
-  const peerPort = urlObj.port
-    ? parseInt(urlObj.port, 10)
-    : isSecureConnection
-      ? 443
-      : 80;
+  const peerPort = urlObj.port ? parseInt(urlObj.port, 10) : isSecureConnection ? 443 : 80;
   return {
     peerHost: urlObj.hostname,
     peerPort,

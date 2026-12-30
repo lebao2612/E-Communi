@@ -53,7 +53,10 @@ const getIceServers = async () => {
       return { iceServers, source: 'twilio' };
     }
   } catch (error) {
-    logger.warn({ err: error.message }, '[WebRTC] Twilio ICE unavailable, falling back to default STUN');
+    logger.warn(
+      { err: error.message },
+      '[WebRTC] Twilio ICE unavailable, falling back to default STUN'
+    );
   }
 
   return { iceServers: DEFAULT_ICE_SERVERS, source: 'default-stun' };

@@ -71,6 +71,7 @@ interface MessageStoreState {
   resetUnreadCount: (friendId: string) => void;
   setUnreadCountByFriendId: (data: Record<string, number>) => void;
   resetAllUnreadCounts: () => void;
+  resetMessageStore: () => void;
   setFriendTyping: (friendId: string, isTyping: boolean) => void;
   markSentMessagesRead: (friendId: string, currentUserId: string, readAt?: string) => void;
   updateMessageReactions: (
@@ -112,17 +113,12 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
 
   upsertConversation: (item) =>
     set((state) => ({
-      conversations: sortByLatest([
-        item,
-        ...state.conversations.filter((c) => c._id !== item._id),
-      ]),
+      conversations: sortByLatest([item, ...state.conversations.filter((c) => c._id !== item._id)]),
     })),
 
   updateGroupConversation: (convId, patch) =>
     set((state) => ({
-      conversations: state.conversations.map((c) =>
-        c._id === convId ? { ...c, ...patch } : c
-      ),
+      conversations: state.conversations.map((c) => (c._id === convId ? { ...c, ...patch } : c)),
     })),
 
   removeGroupConversation: (convId) =>
@@ -164,8 +160,7 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
       const sentAt = message.sentAt || new Date().toISOString();
       const directKey = `direct:${friendId}`;
       const existingConv = state.conversations.find((c) => c._id === directKey);
-      const partnerUser =
-        existingConv?.partner || state.allUsers.find((u) => u._id === friendId);
+      const partnerUser = existingConv?.partner || state.allUsers.find((u) => u._id === friendId);
 
       const updatedConversations = partnerUser
         ? sortByLatest([
@@ -316,6 +311,27 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
   setUnreadCountByFriendId: (data) => set({ unreadCountByFriendId: { ...data } }),
 
   resetAllUnreadCounts: () => set({ unreadCountByFriendId: {} }),
+
+  resetMessageStore: () =>
+    set({
+      allUsers: [],
+      conversations: [],
+      selectedFriendId: null,
+      selectedGroupId: null,
+      messagesByFriendId: {},
+      nextCursorByFriendId: {},
+      hasMoreByFriendId: {},
+      loadingOlderByFriendId: {},
+      unreadCountByFriendId: {},
+      typingByFriendId: {},
+      messagesByGroupId: {},
+      nextCursorByGroupId: {},
+      hasMoreByGroupId: {},
+      loadingOlderByGroupId: {},
+      groupTypingByConvId: {},
+      inputText: '',
+      friendSearch: '',
+    }),
 
   setFriendTyping: (friendId, isTyping) =>
     set((state) => ({

@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema({
 
   password: {
     type: String,
-    required: true
+    required: true,
   },
 
   googleId: {
@@ -45,7 +45,7 @@ const userSchema = new mongoose.Schema({
   },
 
   refreshToken: {
-    type: String
+    type: String,
   },
 
   createdAt: {
@@ -55,12 +55,12 @@ const userSchema = new mongoose.Schema({
 
   avatar: {
     type: String,
-    default: "https://cdn-icons-png.flaticon.com/512/149/149071.png"
+    default: 'https://cdn-icons-png.flaticon.com/512/149/149071.png',
   },
 
   coverImage: {
     type: String,
-    default: ""
+    default: '',
   },
 
   role: {
@@ -87,43 +87,55 @@ const userSchema = new mongoose.Schema({
 
   bio: {
     type: String,
-    default: ""
+    default: '',
   },
 
   socialLinks: {
     type: Array,
-    default: []
+    default: [],
   },
 
-  followers: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
+  followers: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
 
-  following: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
+  following: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
 
-  savedPosts: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Post'
-  }],
+  savedPosts: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Post',
+    },
+  ],
 
-  blockedUsers: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
+  blockedUsers: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
 
-  blockedBy: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
+  blockedBy: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
 
-  mutedUsers: [{
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
-  }],
+  mutedUsers: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
 });
 
 userSchema.index({ username: 'text', fullname: 'text' });

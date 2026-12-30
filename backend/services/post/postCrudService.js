@@ -11,9 +11,7 @@ const { POST_POPULATE, attachCommentCounts } = require('./postHelpers');
 const getPostsByUserId = async (userId) => {
   ensureObjectId(userId, 'userId');
 
-  const posts = await Post.find({ user: userId })
-    .sort({ createdAt: -1 })
-    .populate(POST_POPULATE);
+  const posts = await Post.find({ user: userId }).sort({ createdAt: -1 }).populate(POST_POPULATE);
 
   const enrichedPosts = await attachCommentCounts(posts);
 
@@ -129,8 +127,7 @@ const createPost = async ({
   await newPost.populate(POST_POPULATE);
 
   if (resolvedRepostOf) {
-    const isSelfQuote =
-      originalPostAuthor && originalPostAuthor.toString() === userId.toString();
+    const isSelfQuote = originalPostAuthor && originalPostAuthor.toString() === userId.toString();
     if (!isSelfQuote) {
       await Post.findByIdAndUpdate(resolvedRepostOf, {
         $inc: { repostCount: 1 },

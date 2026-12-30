@@ -26,10 +26,7 @@ const verifyEmailOtp = async ({ email, otp }) => {
   }
 
   if (user.isEmailVerified) {
-    throw createHttpError(
-      'Tài khoản này đã được kích hoạt trước đó. Vui lòng đăng nhập.',
-      400
-    );
+    throw createHttpError('Tài khoản này đã được kích hoạt trước đó. Vui lòng đăng nhập.', 400);
   }
 
   const latestOtp = await Otp.findOne({
@@ -81,10 +78,7 @@ const resendVerificationOtp = async ({ email }) => {
   }
 
   if (user.isEmailVerified) {
-    throw createHttpError(
-      'Tài khoản này đã được kích hoạt trước đó. Vui lòng đăng nhập.',
-      400
-    );
+    throw createHttpError('Tài khoản này đã được kích hoạt trước đó. Vui lòng đăng nhập.', 400);
   }
 
   const otpCode = Math.floor(100000 + Math.random() * 900000).toString();

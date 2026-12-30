@@ -2,57 +2,57 @@ const mongoose = require('mongoose');
 const { createHttpError } = require('../utils/errorHelpers');
 
 const validatePostIdParam = (req, res, next) => {
-    const postId = req.params.id;
+  const postId = req.params.id;
 
-    if (!postId || !mongoose.Types.ObjectId.isValid(postId)) {
-        return next(createHttpError('Invalid postId', 400));
-    }
+  if (!postId || !mongoose.Types.ObjectId.isValid(postId)) {
+    return next(createHttpError('Invalid postId', 400));
+  }
 
-    req.validated = {
-        ...(req.validated || {}),
-        postId,
-    };
+  req.validated = {
+    ...(req.validated || {}),
+    postId,
+  };
 
-    next();
+  next();
 };
 
 const validateCommentBody = (req, res, next) => {
-    const { content, parentId } = req.body;
+  const { content, parentId } = req.body;
 
-    if (typeof content !== 'string' || !content.trim()) {
-        return next(createHttpError('Comment content is required', 400));
-    }
+  if (typeof content !== 'string' || !content.trim()) {
+    return next(createHttpError('Comment content is required', 400));
+  }
 
-    if (parentId !== undefined && parentId !== null && !mongoose.Types.ObjectId.isValid(parentId)) {
-        return next(createHttpError('Invalid parentId', 400));
-    }
+  if (parentId !== undefined && parentId !== null && !mongoose.Types.ObjectId.isValid(parentId)) {
+    return next(createHttpError('Invalid parentId', 400));
+  }
 
-    req.validated = {
-        ...(req.validated || {}),
-        content,
-        parentId: parentId || null,
-    };
+  req.validated = {
+    ...(req.validated || {}),
+    content,
+    parentId: parentId || null,
+  };
 
-    next();
+  next();
 };
 
 const validateCommentIdParam = (req, res, next) => {
-    const commentId = req.params.id;
+  const commentId = req.params.id;
 
-    if (!commentId || !mongoose.Types.ObjectId.isValid(commentId)) {
-        return next(createHttpError('Invalid commentId', 400));
-    }
+  if (!commentId || !mongoose.Types.ObjectId.isValid(commentId)) {
+    return next(createHttpError('Invalid commentId', 400));
+  }
 
-    req.validated = {
-        ...(req.validated || {}),
-        commentId,
-    };
+  req.validated = {
+    ...(req.validated || {}),
+    commentId,
+  };
 
-    next();
+  next();
 };
 
 module.exports = {
-    validatePostIdParam,
-    validateCommentBody,
-    validateCommentIdParam,
+  validatePostIdParam,
+  validateCommentBody,
+  validateCommentIdParam,
 };

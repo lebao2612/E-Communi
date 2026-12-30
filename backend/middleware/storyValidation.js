@@ -15,8 +15,13 @@ const validateStoryIdParam = (req, res, next) => {
 };
 
 const validateCreateStoryBody = (req, res, next) => {
-  const { mediaUrl, mediaType = 'text', caption = '', backgroundColor, privacy = 'public' } =
-    req.body || {};
+  const {
+    mediaUrl,
+    mediaType = 'text',
+    caption = '',
+    backgroundColor,
+    privacy = 'public',
+  } = req.body || {};
 
   if (!VALID_MEDIA_TYPES.has(mediaType)) {
     return next(createHttpError('mediaType phải là image, video hoặc text', 400));

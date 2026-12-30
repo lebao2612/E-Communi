@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef, FormEvent } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import images from "../../assets/images/index";
+import images from '../../assets/images/index';
 import api, { setAccessToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
-import GoogleLoginButton, { GoogleDefaultInfo } from '../../components/GoogleAuth/GoogleLoginButton';
+import GoogleLoginButton, {
+  GoogleDefaultInfo,
+} from '../../components/GoogleAuth/GoogleLoginButton';
 import GoogleCompleteModal from '../../components/GoogleAuth/GoogleCompleteModal';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import '../LoginPage/login.scss';
@@ -60,14 +62,19 @@ const Register = () => {
 
       setResendLoading(true);
       setError(null);
-      api.post('/api/users/resend-verification-otp', { email: redirectEmail })
+      api
+        .post('/api/users/resend-verification-otp', { email: redirectEmail })
         .then(() => {
           setCountdown(60);
-          setSuccessMessage('Mã xác thực OTP mới đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.');
+          setSuccessMessage(
+            'Mã xác thực OTP mới đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.'
+          );
         })
         .catch((err: unknown) => {
           setCountdown(0);
-          setError(getApiErrorMessage(err, 'Không thể tự động gửi mã OTP. Vui lòng bấm "Gửi lại mã ngay".'));
+          setError(
+            getApiErrorMessage(err, 'Không thể tự động gửi mã OTP. Vui lòng bấm "Gửi lại mã ngay".')
+          );
         })
         .finally(() => {
           setResendLoading(false);
@@ -189,41 +196,43 @@ const Register = () => {
   };
 
   return (
-    <div className='authPage'>
-      <div className='authContainer'>
+    <div className="authPage">
+      <div className="authContainer">
         {/* Left Side: Brand Hero */}
-        <div className='authHero'>
-          <div className='heroOverlay'></div>
-          <div className='heroContent'>
-            <div className='brandHeader'>
+        <div className="authHero">
+          <div className="heroOverlay"></div>
+          <div className="heroContent">
+            <div className="brandHeader">
               <img src={images.logo} alt="BChat Logo" className="brandLogo" />
-              <span className='brandName'>BChat</span>
+              <span className="brandName">BChat</span>
             </div>
-            <h1 className='heroTitle'>
-              Gia nhập cộng đồng,<br />
-              <span className='highlightText'>kết nối không giới hạn.</span>
+            <h1 className="heroTitle">
+              Gia nhập cộng đồng,
+              <br />
+              <span className="highlightText">kết nối không giới hạn.</span>
             </h1>
-            <p className='heroSubtitle'>
-              Tạo tài khoản ngay hôm nay để trải nghiệm mạng xã hội trò chuyện thời gian thực, gọi video HD và chia sẻ bài viết cùng bạn bè.
+            <p className="heroSubtitle">
+              Tạo tài khoản ngay hôm nay để trải nghiệm mạng xã hội trò chuyện thời gian thực, gọi
+              video HD và chia sẻ bài viết cùng bạn bè.
             </p>
 
-            <div className='featureCards'>
-              <div className='featureItem'>
-                <div className='featureIcon'>🚀</div>
+            <div className="featureCards">
+              <div className="featureItem">
+                <div className="featureIcon">🚀</div>
                 <div>
                   <h4>Đăng ký siêu tốc</h4>
                   <p>Khởi tạo tài khoản chỉ trong 30 giây</p>
                 </div>
               </div>
-              <div className='featureItem'>
-                <div className='featureIcon'>🌐</div>
+              <div className="featureItem">
+                <div className="featureIcon">🌐</div>
                 <div>
                   <h4>Kết nối bạn bè</h4>
                   <p>Dễ dàng tìm kiếm và theo dõi những người bạn quan tâm</p>
                 </div>
               </div>
-              <div className='featureItem'>
-                <div className='featureIcon'>🛡️</div>
+              <div className="featureItem">
+                <div className="featureIcon">🛡️</div>
                 <div>
                   <h4>Bảo mật kép</h4>
                   <p>Mã hóa dữ liệu an toàn & Xác thực OTP qua Email</p>
@@ -234,24 +243,27 @@ const Register = () => {
         </div>
 
         {/* Right Side: Auth Form Card */}
-        <div className='authFormWrapper'>
-          <div className='authCard'>
-            <div className='cardHeader'>
-              <div className='mobileBrand'>
+        <div className="authFormWrapper">
+          <div className="authCard">
+            <div className="cardHeader">
+              <div className="mobileBrand">
                 <img src={images.logo} alt="BChat Logo" className="mobileLogo" />
-                <span className='mobileBrandName'>BChat</span>
+                <span className="mobileBrandName">BChat</span>
               </div>
 
               {step === 'FORM' ? (
                 <>
-                  <h2 className='welcomeTitle'>Tạo tài khoản mới</h2>
-                  <p className='welcomeSubtitle'>Điền thông tin bên dưới để bắt đầu hành trình của bạn</p>
+                  <h2 className="welcomeTitle">Tạo tài khoản mới</h2>
+                  <p className="welcomeSubtitle">
+                    Điền thông tin bên dưới để bắt đầu hành trình của bạn
+                  </p>
                 </>
               ) : (
                 <>
-                  <h2 className='welcomeTitle'>Kích hoạt tài khoản</h2>
-                  <p className='welcomeSubtitle'>
-                    Nhập mã OTP 6 số đã được gửi đến:<br />
+                  <h2 className="welcomeTitle">Kích hoạt tài khoản</h2>
+                  <p className="welcomeSubtitle">
+                    Nhập mã OTP 6 số đã được gửi đến:
+                    <br />
                     <span className="targetEmailHighlight">{targetEmail}</span>
                   </p>
                 </>
@@ -261,11 +273,17 @@ const Register = () => {
             {/* BƯỚC 1: FORM ĐIỀN THÔNG TIN ĐĂNG KÝ */}
             {step === 'FORM' && (
               <>
-                <form onSubmit={handleRegister} className='authForm'>
-                  <div className='inputGroup'>
-                    <label htmlFor='fullname'>Họ và tên</label>
-                    <div className='inputWrapper'>
-                      <svg className='inputIcon' viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <form onSubmit={handleRegister} className="authForm">
+                  <div className="inputGroup">
+                    <label htmlFor="fullname">Họ và tên</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                         <circle cx="12" cy="7" r="4"></circle>
                       </svg>
@@ -273,17 +291,23 @@ const Register = () => {
                         type="text"
                         id="fullname"
                         value={fullname}
-                        onChange={e => setFullname(e.target.value)}
+                        onChange={(e) => setFullname(e.target.value)}
                         placeholder="Nhập họ và tên của bạn"
                         autoComplete="name"
                       />
                     </div>
                   </div>
 
-                  <div className='inputGroup'>
-                    <label htmlFor='username'>Tên đăng nhập (Username)</label>
-                    <div className='inputWrapper'>
-                      <svg className='inputIcon' viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <div className="inputGroup">
+                    <label htmlFor="username">Tên đăng nhập (Username)</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <circle cx="12" cy="12" r="4"></circle>
                         <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path>
                       </svg>
@@ -291,17 +315,25 @@ const Register = () => {
                         type="text"
                         id="username"
                         value={username}
-                        onChange={e => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                        onChange={(e) =>
+                          setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+                        }
                         placeholder="ví dụ: lebao2612"
                         autoComplete="username"
                       />
                     </div>
                   </div>
 
-                  <div className='inputGroup'>
-                    <label htmlFor='email'>Địa chỉ Email</label>
-                    <div className='inputWrapper'>
-                      <svg className='inputIcon' viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <div className="inputGroup">
+                    <label htmlFor="email">Địa chỉ Email</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                         <polyline points="22,6 12,13 2,6"></polyline>
                       </svg>
@@ -309,41 +341,57 @@ const Register = () => {
                         type="email"
                         id="email"
                         value={email}
-                        onChange={e => setEmail(e.target.value)}
+                        onChange={(e) => setEmail(e.target.value)}
                         placeholder="Nhập địa chỉ email"
                         autoComplete="email"
                       />
                     </div>
                   </div>
 
-                  <div className='inputGroup'>
-                    <label htmlFor='password'>Mật khẩu</label>
-                    <div className='inputWrapper'>
-                      <svg className='inputIcon' viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <div className="inputGroup">
+                    <label htmlFor="password">Mật khẩu</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                       </svg>
                       <input
-                        type={showPassword ? "text" : "password"}
+                        type={showPassword ? 'text' : 'password'}
                         id="password"
                         value={password}
-                        onChange={e => setPassword(e.target.value)}
+                        onChange={(e) => setPassword(e.target.value)}
                         placeholder="Tối thiểu 6 ký tự"
                         autoComplete="new-password"
                       />
                       <button
                         type="button"
-                        className='togglePasswordBtn'
+                        className="togglePasswordBtn"
                         onClick={() => setShowPassword(!showPassword)}
                         tabIndex={-1}
                       >
                         {showPassword ? (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                             <line x1="1" y1="1" x2="23" y2="23"></line>
                           </svg>
                         ) : (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                           </svg>
@@ -352,34 +400,50 @@ const Register = () => {
                     </div>
                   </div>
 
-                  <div className='inputGroup'>
-                    <label htmlFor='confirmPassword'>Xác nhận mật khẩu</label>
-                    <div className='inputWrapper'>
-                      <svg className='inputIcon' viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <div className="inputGroup">
+                    <label htmlFor="confirmPassword">Xác nhận mật khẩu</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                       </svg>
                       <input
-                        type={showConfirmPassword ? "text" : "password"}
+                        type={showConfirmPassword ? 'text' : 'password'}
                         id="confirmPassword"
                         value={confirmPassword}
-                        onChange={e => setConfirmPassword(e.target.value)}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder="Nhập lại mật khẩu"
                         autoComplete="new-password"
                       />
                       <button
                         type="button"
-                        className='togglePasswordBtn'
+                        className="togglePasswordBtn"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         tabIndex={-1}
                       >
                         {showConfirmPassword ? (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                             <line x1="1" y1="1" x2="23" y2="23"></line>
                           </svg>
                         ) : (
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                           </svg>
@@ -399,16 +463,8 @@ const Register = () => {
                     </div>
                   )}
 
-                  <button
-                    type="submit"
-                    className='submitButton'
-                    disabled={loading}
-                  >
-                    {loading ? (
-                      <span className="loadingSpinner"></span>
-                    ) : (
-                      'Đăng ký tài khoản'
-                    )}
+                  <button type="submit" className="submitButton" disabled={loading}>
+                    {loading ? <span className="loadingSpinner"></span> : 'Đăng ký tài khoản'}
                   </button>
                 </form>
 
@@ -430,16 +486,16 @@ const Register = () => {
 
             {/* BƯỚC 2: FORM NHẬP MÃ OTP KÍCH HOẠT */}
             {step === 'VERIFY_OTP' && (
-              <form onSubmit={handleVerifyEmailOtp} className='authForm'>
-                <div className='inputGroup'>
-                  <label htmlFor='reg-otp'>Mã xác thực OTP</label>
-                  <div className='inputWrapper otpInputWrapper'>
+              <form onSubmit={handleVerifyEmailOtp} className="authForm">
+                <div className="inputGroup">
+                  <label htmlFor="reg-otp">Mã xác thực OTP</label>
+                  <div className="inputWrapper otpInputWrapper">
                     <input
                       type="text"
                       id="reg-otp"
                       maxLength={6}
                       value={otp}
-                      onChange={e => setOtp(e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                       placeholder="••••••"
                       autoFocus
                       autoComplete="one-time-code"
@@ -470,7 +526,14 @@ const Register = () => {
                 )}
 
                 {successMessage && (
-                  <div className="errorMessage" style={{ background: 'rgba(34, 197, 94, 0.1)', borderColor: 'rgba(34, 197, 94, 0.3)', color: '#4ade80' }}>
+                  <div
+                    className="errorMessage"
+                    style={{
+                      background: 'rgba(34, 197, 94, 0.1)',
+                      borderColor: 'rgba(34, 197, 94, 0.3)',
+                      color: '#4ade80',
+                    }}
+                  >
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                       <polyline points="22 4 12 14.01 9 11.01"></polyline>
@@ -481,14 +544,10 @@ const Register = () => {
 
                 <button
                   type="submit"
-                  className='submitButton'
+                  className="submitButton"
                   disabled={loading || otp.length !== 6}
                 >
-                  {loading ? (
-                    <span className="loadingSpinner"></span>
-                  ) : (
-                    'Kích hoạt & Vào BChat'
-                  )}
+                  {loading ? <span className="loadingSpinner"></span> : 'Kích hoạt & Vào BChat'}
                 </button>
 
                 <button

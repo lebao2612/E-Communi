@@ -8,7 +8,7 @@ interface NotificationState {
   isLoading: boolean;
   page: number;
   hasMore: boolean;
-  
+
   fetchNotifications: () => Promise<void>;
   fetchUnreadCount: () => Promise<void>;
   markAsRead: (id: string) => Promise<void>;
@@ -27,7 +27,9 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   fetchNotifications: async () => {
     set({ isLoading: true });
     try {
-      const response = await api.get<GetNotificationsResponse>('/api/notifications?page=1&limit=20');
+      const response = await api.get<GetNotificationsResponse>(
+        '/api/notifications?page=1&limit=20'
+      );
       set({
         notifications: response.data.notifications,
         unreadCount: response.data.unreadCount,
@@ -57,7 +59,8 @@ export const useNotificationStore = create<NotificationState>((set) => ({
       const isAlreadyRead = targetNotif?.read;
       return {
         notifications: state.notifications.map((n) => (n._id === id ? { ...n, read: true } : n)),
-        unreadCount: !isAlreadyRead && state.unreadCount > 0 ? state.unreadCount - 1 : state.unreadCount,
+        unreadCount:
+          !isAlreadyRead && state.unreadCount > 0 ? state.unreadCount - 1 : state.unreadCount,
       };
     });
 

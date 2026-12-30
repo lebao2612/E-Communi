@@ -166,7 +166,14 @@ const CreateStoryModal: React.FC<CreateStoryModalProps> = ({ isOpen, onClose, on
           >
             {mode === 'media' && mediaPreview ? (
               mediaKind === 'video' ? (
-                <video src={mediaPreview} className="storyPreviewMedia" muted loop autoPlay playsInline />
+                <video
+                  src={mediaPreview}
+                  className="storyPreviewMedia"
+                  muted
+                  loop
+                  autoPlay
+                  playsInline
+                />
               ) : (
                 <img src={mediaPreview} alt="Story preview" className="storyPreviewMedia" />
               )
@@ -222,7 +229,9 @@ const CreateStoryModal: React.FC<CreateStoryModalProps> = ({ isOpen, onClose, on
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder={
-              mode === 'text' ? 'Viết nội dung tin (tối đa 300 ký tự)...' : 'Thêm chú thích (tùy chọn)...'
+              mode === 'text'
+                ? 'Viết nội dung tin (tối đa 300 ký tự)...'
+                : 'Thêm chú thích (tùy chọn)...'
             }
           />
 
@@ -230,9 +239,7 @@ const CreateStoryModal: React.FC<CreateStoryModalProps> = ({ isOpen, onClose, on
             <select
               className="storyPrivacySelect"
               value={privacy}
-              onChange={(e) =>
-                setPrivacy(e.target.value === 'followers' ? 'followers' : 'public')
-              }
+              onChange={(e) => setPrivacy(e.target.value === 'followers' ? 'followers' : 'public')}
             >
               <option value="public">Công khai (24h)</option>
               <option value="followers">Chỉ người theo dõi</option>

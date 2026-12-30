@@ -53,12 +53,7 @@ const FollowListModal: React.FC<FollowListModalProps> = ({
               Following ({following.length})
             </button>
           </div>
-          <button
-            type="button"
-            className="followModalClose"
-            onClick={onClose}
-            aria-label="Đóng"
-          >
+          <button type="button" className="followModalClose" onClick={onClose} aria-label="Đóng">
             ×
           </button>
         </div>
