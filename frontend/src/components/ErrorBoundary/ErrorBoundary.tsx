@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { captureFrontendException } from '../../monitoring/sentry';
 import './ErrorBoundary.scss';
 
 interface Props {
@@ -8,15 +9,17 @@ interface Props {
 interface State {
     hasError: boolean;
     errorMessage: string;
+    sentryEventId: string | null;
 }
 
 class ErrorBoundary extends Component<Props, State> {
     public state: State = {
         hasError: false,
         errorMessage: '',
+        sentryEventId: null,
     };
 
-    public static getDerivedStateFromError(error: Error): State {
+    public static getDerivedStateFromError(error: Error): Partial<State> {
         return {
             hasError: true,
             errorMessage: error?.message || 'Đã xảy ra lỗi không mong muốn.',
@@ -25,6 +28,13 @@ class ErrorBoundary extends Component<Props, State> {
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
         console.error('[ErrorBoundary] Uncaught UI error:', error, errorInfo);
+        const eventId = captureFrontendException(error, {
+            source: 'react_error_boundary',
+            componentStack: errorInfo.componentStack || '',
+        });
+        if (eventId) {
+            this.setState({ sentryEventId: eventId });
+        }
     }
 
     private handleReload = () => {
@@ -50,6 +60,9 @@ class ErrorBoundary extends Component<Props, State> {
                         </p>
                         {this.state.errorMessage && (
                             <code className="errorCodeSnippet">{this.state.errorMessage}</code>
+                        )}
+                        {this.state.sentryEventId && (
+                            <p className="errorEventId">Mã sự cố: {this.state.sentryEventId}</p>
                         )}
                         <div className="errorBoundaryActions">
                             <button type="button" className="ebBtn secondary" onClick={this.handleGoHome}>

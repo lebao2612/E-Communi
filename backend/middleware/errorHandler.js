@@ -1,4 +1,5 @@
 const logger = require('../utils/logger');
+const sentry = require('../config/sentry');
 
 const errorHandler = (err, req, res, next) => {
     if (res.headersSent) {
@@ -8,9 +9,13 @@ const errorHandler = (err, req, res, next) => {
     const statusCode = err.statusCode || err.httpStatus || 500;
     const message = err.message || 'Internal server error';
     const requestLogger = req.log || logger;
+    let sentryEventId = res.sentry || null;
 
     if (statusCode >= 500) {
         requestLogger.error({ err, statusCode }, 'Unhandled API error');
+        if (!sentryEventId) {
+            sentryEventId = sentry.captureBackendException(err, req, { statusCode });
+        }
     }
 
     const payload = {
@@ -20,6 +25,10 @@ const errorHandler = (err, req, res, next) => {
 
     if (req.requestId) {
         payload.requestId = req.requestId;
+    }
+
+    if (sentryEventId) {
+        payload.sentryEventId = sentryEventId;
     }
 
     if (err.requireEmailVerification !== undefined) {

@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-10-08  
+> **Cập nhật gần nhất**: 2026-12-30 (Phase 13 — Sentry Free Tier FE + BE Observability)
 
 ---
 
@@ -104,8 +104,8 @@ graph TD
 
 ## 4. Kế Hoạch Cải Tiến & Roadmap (Senior Dev Recommendations)
 
-- [ ] **Task 1**: Bổ sung gói an ninh `helmet`, `express-mongo-sanitize`, `hpp`, `express-rate-limit` vào `app.js`.
-- [ ] **Task 2**: Tích hợp Winston Logger & Sentry Error Tracking cho Backend.
-- [ ] **Task 3**: Viết Unit Test cho Auth & Post Services bằng Jest và Integration Test bằng Supertest.
-- [ ] **Task 4**: Thiết lập GitHub Actions Workflow tự động kiểm tra `npm run build` và chạy test trước khi hợp nhất PR.
-- [ ] **Task 5**: Cấu hình Docker Compose môi trường hoàn chỉnh (Backend + Frontend + MongoDB + Redis).
+- [x] **Task 1**: Bổ sung gói an ninh `helmet`, `express-rate-limit` vào `app.js` (kèm `trust proxy` cho Render).
+- [x] **Task 2**: Tích hợp Pino Structured Logger (`X-Request-Id`) & **Sentry Free Tier Error Tracking** cho cả Backend (`@sentry/node`) lẫn Frontend (`@sentry/react`) — xem chi tiết tại [12-sentry-observability-and-uptime.md](./12-sentry-observability-and-uptime.md).
+- [x] **Task 3**: Viết Unit Test & Integration Test (Jest + Supertest + `mongodb-memory-server` + Vitest).
+- [x] **Task 4**: Thiết lập GitHub Actions CI/CD (`.github/workflows/ci.yml`) chạy `npm run verify`.
+- [x] **Task 5**: Cấu hình Docker Compose môi trường local (`docker-compose.yml`).

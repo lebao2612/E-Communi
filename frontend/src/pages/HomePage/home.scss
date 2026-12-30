@@ -594,14 +594,36 @@
         padding-bottom: 12px;
       }
 
+      .contactSectionLabel {
+        margin: 14px 0 6px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: $text-gray-secondary;
+
+        &--groups {
+          margin-top: 18px;
+          padding-top: 14px;
+          border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+      }
+
+      .contactEmptyText {
+        margin: 4px 0 2px;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: $text-gray-secondary;
+      }
+
       .friendList {
-        margin-top: 12px;
+        margin-top: 6px;
         display: flex;
         flex-direction: column;
         gap: 6px;
 
         .eachFriend {
-          padding: 8px 12px;
+          padding: 8px 10px;
           display: flex;
           gap: 12px;
           align-items: center;
@@ -614,12 +636,26 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
 
             .ava_eachFriend {
               border-radius: 50%;
               width: 42px;
               height: 42px;
               object-fit: cover;
+            }
+
+            .groupAvaFallback {
+              width: 42px;
+              height: 42px;
+              border-radius: 50%;
+              background: rgba(234, 179, 8, 0.16);
+              border: 1px solid rgba(234, 179, 8, 0.35);
+              color: $highlight-yellow;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 0.95rem;
             }
 
             .online-indicator {
@@ -642,10 +678,45 @@
             }
           }
 
+          .contactMeta {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+
           .name_eachFriend {
             color: $text-white;
             font-size: 0.92rem;
             font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .contactSub {
+            color: $text-gray-secondary;
+            font-size: 0.76rem;
+          }
+
+          .contactUnreadBadge {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: $highlight-yellow;
+            color: #1A1A1A;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
           }
 
           &:hover {

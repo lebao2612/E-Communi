@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { captureFrontendException } from '../monitoring/sentry';
 
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_URL,
@@ -62,8 +63,8 @@ api.interceptors.response.use(
             originalRequest.headers.Authorization = `Bearer ${token}`;
             return api(originalRequest);
           })
-          .catch((err) => {
-            return Promise.reject(err);
+          .catch((queueErr) => {
+            return Promise.reject(queueErr);
           });
       }
 
@@ -92,6 +93,25 @@ api.interceptors.response.use(
       } finally {
         isRefreshing = false;
       }
+    }
+
+    if (typeof status === 'number' && status >= 500) {
+      const responseHeaders = err.response?.headers as Record<string, unknown> | undefined;
+      const requestId =
+        (typeof responseHeaders?.['x-request-id'] === 'string'
+          ? responseHeaders['x-request-id']
+          : null) ||
+        err.response?.data?.requestId ||
+        null;
+
+      captureFrontendException(err, {
+        source: 'axios_http_5xx',
+        status,
+        method: originalRequest?.method?.toUpperCase() || 'GET',
+        url: originalRequest?.url || '',
+        requestId,
+        serverSentryEventId: err.response?.data?.sentryEventId || null,
+      });
     }
 
     return Promise.reject(err);

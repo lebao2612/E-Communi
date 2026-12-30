@@ -3,6 +3,14 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
+const {
+  initSentry,
+  captureBackendException,
+  flushSentry,
+} = require('./config/sentry');
+
+initSentry();
+
 const app = require('./app');
 const { initRealtimeServices, closeRealtimeServices } = require('./services/realtimeService');
 const { connectDatabase } = require('./config/database');
@@ -34,6 +42,8 @@ const startServer = async () => {
     });
   } catch (error) {
     logger.error({ err: error.message }, 'Server bootstrap failed');
+    captureBackendException(error, null, { phase: 'bootstrap' });
+    await flushSentry(2000);
     process.exit(1);
   }
 };
@@ -45,10 +55,23 @@ const handleShutdown = async (signal) => {
   } catch (err) {
     logger.error({ err: err.message }, 'Error closing realtime services');
   }
+  await flushSentry(2000);
   server.close(() => {
     process.exit(0);
   });
 };
+
+process.on('unhandledRejection', (reason) => {
+  const err = reason instanceof Error ? reason : new Error(String(reason));
+  logger.error({ err }, 'Unhandled promise rejection');
+  captureBackendException(err, null, { mechanism: 'unhandledRejection' });
+});
+
+process.on('uncaughtException', (err) => {
+  logger.error({ err }, 'Uncaught exception — flushing Sentry and exiting');
+  captureBackendException(err, null, { mechanism: 'uncaughtException' });
+  void flushSentry(2000).finally(() => process.exit(1));
+});
 
 process.on('SIGTERM', () => void handleShutdown('SIGTERM'));
 process.on('SIGINT', () => void handleShutdown('SIGINT'));

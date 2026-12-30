@@ -61,6 +61,14 @@
             word-break: break-word;
         }
 
+        .errorEventId {
+            margin: 0;
+            font-size: 0.76rem;
+            color: $highlight-yellow;
+            font-family: monospace;
+            letter-spacing: 0.02em;
+        }
+
         .errorBoundaryActions {
             margin-top: 8px;
             display: flex;

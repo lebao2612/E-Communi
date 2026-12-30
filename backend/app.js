@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const { generalLimiter } = require('./middleware/rateLimiter');
 const requestContext = require('./middleware/requestContext');
 const { getRealtimeAdapterMode } = require('./services/realtimeService');
+const { isSentryEnabled, setupSentryExpressErrorHandler } = require('./config/sentry');
 
 const app = express();
 const { swaggerUi, specs } = require('./swagger');
@@ -41,7 +42,7 @@ const allowedOrigins = [
 app.use(cors({
   origin: allowedOrigins,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "sentry-trace", "baggage"],
   credentials: true,
 }));
 
@@ -70,6 +71,9 @@ app.get('/health/ready', (req, res) => {
       },
       redis: {
         mode: redisMode,
+      },
+      sentry: {
+        enabled: isSentryEnabled(),
       },
     },
     uptimeSeconds: Math.round(process.uptime()),
@@ -105,6 +109,7 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/stories', storyRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
+setupSentryExpressErrorHandler(app);
 app.use(errorHandler);
 
 module.exports = app;

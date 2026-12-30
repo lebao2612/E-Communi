@@ -11,6 +11,7 @@ import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import StoriesBar from '../../components/Stories/StoriesBar';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
+import { useMessageStore } from '../../stores/messageStore';
 import { extractEntityId, IdRef } from '../../utils/errorUtils';
 
 
@@ -36,6 +37,8 @@ const Home = () => {
 
     const onlineUserIds = usePresenceStore((state) => state.onlineUserIds);
     const setAuthUser = useAuthStore((state) => state.setUser);
+    const conversations = useMessageStore((state) => state.conversations);
+    const setConversations = useMessageStore((state) => state.setConversations);
     const navigate = useNavigate();
     const [followBusyIds, setFollowBusyIds] = useState<Record<string, boolean>>({});
     const [trendingTags, setTrendingTags] = useState<Array<{ tag: string; count: number }>>([]);
@@ -81,12 +84,53 @@ const Home = () => {
         };
     }, [allPosts.length]);
 
+    useEffect(() => {
+        if (!user?._id) return;
+        let cancelled = false;
+        api.get('/api/conversations')
+            .then((res) => {
+                if (!cancelled && Array.isArray(res.data?.data)) {
+                    setConversations(res.data.data);
+                }
+            })
+            .catch(() => {
+                // Keep existing store conversations on transient error
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [user?._id, setConversations]);
+
     const followingIdSet = useMemo(() => {
         const list = user?.following || [];
         return new Set(
             list.map((item) => extractEntityId(item as IdRef)).filter(Boolean)
         );
     }, [user?.following]);
+
+    const followerIdSet = useMemo(() => {
+        const list = user?.followers || [];
+        return new Set(
+            list.map((item) => extractEntityId(item as IdRef)).filter(Boolean)
+        );
+    }, [user?.followers]);
+
+    const mutualFriends = useMemo(() => {
+        if (!user) return [];
+        return allUsers
+            .filter(
+                (u) =>
+                    u._id !== user._id &&
+                    followingIdSet.has(u._id) &&
+                    followerIdSet.has(u._id)
+            )
+            .sort((a, b) => Number(onlineUserIds.has(b._id)) - Number(onlineUserIds.has(a._id)));
+    }, [allUsers, user, followingIdSet, followerIdSet, onlineUserIds]);
+
+    const groupConversations = useMemo(
+        () => conversations.filter((conv) => conv.type === 'group'),
+        [conversations]
+    );
 
     const suggestedUsers = useMemo(() => {
         if (!user) return [];
@@ -372,22 +416,90 @@ const Home = () => {
 
                         <div className="friends-container">
                             <p className="contact-head">Liên hệ</p>
-                            <div className="friendList">
-                                {allUsers.map(friend => (
-                                    <div
-                                        key={friend._id}
-                                        className="eachFriend"
-                                        onClick={() => navigate(`/message/${friend._id}`)}
-                                        title={`Nhắn tin với ${friend.fullname}`}
-                                    >
-                                        <div className="ava-wrapper">
-                                            <img src={friend.avatar || images.friend1} alt="avaFriend" className="ava_eachFriend" />
-                                            <span className={`online-indicator ${onlineUserIds.has(friend._id) ? 'online' : 'offline'}`}></span>
+
+                            <p className="contactSectionLabel">
+                                Bạn bè ({mutualFriends.length})
+                            </p>
+                            {mutualFriends.length === 0 ? (
+                                <p className="contactEmptyText">
+                                    Chưa có bạn bè theo dõi hai chiều. Hãy theo dõi nhau để nhắn tin nhanh tại đây.
+                                </p>
+                            ) : (
+                                <div className="friendList">
+                                    {mutualFriends.map((friend) => (
+                                        <div
+                                            key={friend._id}
+                                            className="eachFriend"
+                                            onClick={() => navigate(`/message/${friend._id}`)}
+                                            title={`Nhắn tin với ${friend.fullname}`}
+                                        >
+                                            <div className="ava-wrapper">
+                                                <img
+                                                    src={friend.avatar || images.friend1}
+                                                    alt={friend.fullname}
+                                                    className="ava_eachFriend"
+                                                />
+                                                <span
+                                                    className={`online-indicator ${onlineUserIds.has(friend._id) ? 'online' : 'offline'}`}
+                                                ></span>
+                                            </div>
+                                            <div className="contactMeta">
+                                                <p className="name_eachFriend">
+                                                    {friend.fullname}
+                                                    <VerifiedBadge verified={friend.isVerifiedBadge} size="sm" />
+                                                </p>
+                                            </div>
                                         </div>
-                                        <p className="name_eachFriend">{friend.fullname}</p>
-                                    </div>
-                                ))}
-                            </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <p className="contactSectionLabel contactSectionLabel--groups">
+                                Nhóm trò chuyện ({groupConversations.length})
+                            </p>
+                            {groupConversations.length === 0 ? (
+                                <p className="contactEmptyText">
+                                    Chưa tham gia nhóm nào. Tạo nhóm mới trong mục Tin nhắn!
+                                </p>
+                            ) : (
+                                <div className="friendList">
+                                    {groupConversations.map((group) => (
+                                        <div
+                                            key={group._id}
+                                            className="eachFriend"
+                                            onClick={() =>
+                                                navigate(`/message?group=${encodeURIComponent(group._id)}`)
+                                            }
+                                            title={`Mở nhóm ${group.name}`}
+                                        >
+                                            <div className="ava-wrapper">
+                                                {group.avatar ? (
+                                                    <img
+                                                        src={group.avatar}
+                                                        alt={group.name}
+                                                        className="ava_eachFriend"
+                                                    />
+                                                ) : (
+                                                    <div className="groupAvaFallback">
+                                                        <i className="fa-solid fa-users" />
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="contactMeta">
+                                                <p className="name_eachFriend">{group.name}</p>
+                                                <span className="contactSub">
+                                                    {group.participants?.length || 0} thành viên
+                                                </span>
+                                            </div>
+                                            {group.unreadCount > 0 && (
+                                                <span className="contactUnreadBadge">
+                                                    {group.unreadCount > 99 ? '99+' : group.unreadCount}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
 

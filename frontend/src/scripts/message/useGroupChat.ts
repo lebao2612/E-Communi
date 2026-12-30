@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../../api/axios';
 import { User } from '../../types/user';
 import { ConversationItem, Message, MessageAttachment } from '../../types/message';
@@ -53,8 +54,10 @@ export const useGroupChat = ({
   const updateGroupMessageReactions = useMessageStore((state) => state.updateGroupMessageReactions);
   const markGroupMessageUnsent = useMessageStore((state) => state.markGroupMessageUnsent);
 
+  const location = useLocation();
   const [isLoadingConversations, setIsLoadingConversations] = useState(false);
   const isFetchingGroupRef = useRef(false);
+  const handledQueryGroupRef = useRef<string | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remoteGroupTypingTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -160,7 +163,7 @@ export const useGroupChat = ({
     async (groupId: string) => {
       setReplyingToMessage(null);
       setSelectedGroupId(groupId);
-      window.history.pushState({}, '', '/message');
+      window.history.pushState({}, '', `/message?group=${encodeURIComponent(groupId)}`);
       void markGroupRead(groupId);
 
       const store = useMessageStore.getState();
@@ -189,6 +192,23 @@ export const useGroupChat = ({
     },
     [setReplyingToMessage, setSelectedGroupId, markGroupRead, setLoadingOlderGroup, setGroupMessages, onAutoScroll]
   );
+
+  // Auto-open group when navigating from Home Contacts via /message?group=<id>
+  useEffect(() => {
+    const queryGroupId = new URLSearchParams(location.search).get('group');
+    if (!queryGroupId) {
+      handledQueryGroupRef.current = null;
+      return;
+    }
+    if (handledQueryGroupRef.current === queryGroupId) return;
+    const exists = conversations.some((c) => c.type === 'group' && c._id === queryGroupId);
+    if (!exists) return;
+
+    handledQueryGroupRef.current = queryGroupId;
+    queueMicrotask(() => {
+      void selectGroup(queryGroupId);
+    });
+  }, [location.search, conversations, selectGroup]);
 
   const loadOlderGroupMessages = useCallback(
     async (container: HTMLDivElement | null) => {

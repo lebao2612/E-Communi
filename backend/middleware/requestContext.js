@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const logger = require('../utils/logger');
+const { attachRequestScope } = require('../config/sentry');
 
 const requestContext = (req, res, next) => {
   const incomingId = req.headers['x-request-id'];
@@ -18,6 +19,7 @@ const requestContext = (req, res, next) => {
   });
 
   res.setHeader('X-Request-Id', requestId);
+  attachRequestScope(req);
 
   res.on('finish', () => {
     const durationMs = Number(process.hrtime.bigint() - startTime) / 1e6;
