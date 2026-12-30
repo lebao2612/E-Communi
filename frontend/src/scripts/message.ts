@@ -9,6 +9,7 @@ import { useRealtimeStore } from '../stores/realtimeStore';
 import { getApiErrorMessage } from '../components/Post/postConstants';
 import { usePendingChatFiles, PendingChatFile } from './message/usePendingChatFiles';
 import { useVoiceRecorder } from './message/useVoiceRecorder';
+import { useGroupChat } from './message/useGroupChat';
 
 export type { PendingChatFile };
 
@@ -34,6 +35,7 @@ export const useMessageLogic = () => {
   const setFriendSearch = useMessageStore((state) => state.setFriendSearch);
   const setConversation = useMessageStore((state) => state.setConversation);
   const appendMessage = useMessageStore((state) => state.appendMessage);
+  const appendGroupMessage = useMessageStore((state) => state.appendGroupMessage);
   const prependOlderMessages = useMessageStore((state) => state.prependOlderMessages);
   const setLoadingOlder = useMessageStore((state) => state.setLoadingOlder);
   const resetUnreadCount = useMessageStore((state) => state.resetUnreadCount);
@@ -79,6 +81,22 @@ export const useMessageLogic = () => {
     scrollBehaviorRef.current = 'smooth';
   }, []);
 
+  const triggerAutoScroll = useCallback((smooth: boolean) => {
+    shouldAutoScrollRef.current = true;
+    scrollBehaviorRef.current = smooth ? 'smooth' : 'auto';
+  }, []);
+
+  const groupChat = useGroupChat({
+    currentUser,
+    pendingFiles,
+    clearPendingFiles,
+    setIsUploadingFiles,
+    setUploadError,
+    replyingToMessage,
+    setReplyingToMessage,
+    onAutoScroll: triggerAutoScroll,
+  });
+
   const {
     isRecordingVoice,
     recordingSeconds,
@@ -88,12 +106,14 @@ export const useMessageLogic = () => {
   } = useVoiceRecorder({
     currentUser,
     userChoosen,
+    activeGroupId: groupChat.selectedGroupId,
     isUploadingFiles,
     setIsUploadingFiles,
     setUploadError,
     replyingToMessage,
     setReplyingToMessage,
     appendMessage,
+    appendGroupMessage,
     socket,
     onVoiceSent: handleVoiceSent,
   });
@@ -117,7 +137,13 @@ export const useMessageLogic = () => {
     (nextText: string) => {
       setInputText(nextText);
 
-      const receiverId = activeFriendIdRef.current;
+      if (groupChat.selectedGroupId) {
+      setInputText(nextText);
+      groupChat.emitGroupTyping(nextText);
+      return;
+    }
+
+    const receiverId = activeFriendIdRef.current;
       if (!socket || !receiverId) return;
 
       if (!nextText.trim()) {
@@ -135,7 +161,7 @@ export const useMessageLogic = () => {
       if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
       typingStopTimerRef.current = setTimeout(() => emitStopTyping(receiverId), 2500);
     },
-    [socket, setInputText, emitStopTyping]
+    [socket, setInputText, emitStopTyping, groupChat]
   );
 
   const scrollToBottom = useCallback((smooth = true) => {
@@ -253,9 +279,15 @@ export const useMessageLogic = () => {
 
   const handleChatScroll = useCallback(
     (e: UIEvent<HTMLDivElement>) => {
-      if (e.currentTarget.scrollTop <= 20) void loadOlderMessages();
+      if (e.currentTarget.scrollTop <= 20) {
+        if (groupChat.selectedGroupId) {
+          void groupChat.loadOlderGroupMessages(chatContainerRef.current);
+        } else {
+          void loadOlderMessages();
+        }
+      }
     },
-    [loadOlderMessages]
+    [loadOlderMessages, groupChat]
   );
 
   useEffect(() => {
@@ -355,6 +387,12 @@ export const useMessageLogic = () => {
   };
 
   const handleSendMessage = async () => {
+    if (groupChat.selectedGroupId) {
+      if (isUploadingFiles) return;
+      await groupChat.sendGroupMessage(inputText, () => setInputText(''));
+      return;
+    }
+
     if (
       (!inputText.trim() && pendingFiles.length === 0) ||
       !userChoosen ||
@@ -453,7 +491,7 @@ export const useMessageLogic = () => {
       scrollToBottom(scrollBehaviorRef.current === 'smooth');
       shouldAutoScrollRef.current = false;
     });
-  }, [messages, scrollToBottom]);
+  }, [messages, groupChat.groupMessages, scrollToBottom]);
 
   useEffect(() => {
     activeFriendIdRef.current = selectedFriendId;
@@ -493,5 +531,20 @@ export const useMessageLogic = () => {
     startVoiceRecording,
     cancelVoiceRecording,
     sendVoiceRecording,
+    conversations: groupChat.conversations,
+    selectedFriendId,
+    selectedGroupId: groupChat.selectedGroupId,
+    activeGroup: groupChat.activeGroup,
+    groupMessages: groupChat.groupMessages,
+    hasMoreGroupMessages: groupChat.hasMoreGroupMessages,
+    isLoadingOlderGroup: groupChat.isLoadingOlderGroup,
+    groupTypingNames: groupChat.groupTypingNames,
+    handleChooseGroup: groupChat.selectGroup,
+    handleReactGroupMessage: groupChat.reactGroupMessage,
+    handleUnsendGroupMessage: groupChat.unsendGroupMessage,
+    handleCreateGroup: groupChat.createGroup,
+    handleRenameGroup: groupChat.renameGroup,
+    handleAddGroupMembers: groupChat.addMembersToGroup,
+    handleRemoveOrLeaveGroup: groupChat.removeOrLeaveGroup,
   };
 };

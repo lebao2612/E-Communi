@@ -17,8 +17,16 @@
       "description": "Direct message APIs"
     },
     {
+      "name": "Conversations",
+      "description": "Unified inbox & group chat APIs"
+    },
+    {
       "name": "Posts",
       "description": "Post feed and interaction APIs"
+    },
+    {
+      "name": "Stories",
+      "description": "24h Stories APIs"
     },
     {
       "name": "Comments",
@@ -35,6 +43,18 @@
     {
       "name": "Uploads",
       "description": "Upload and media APIs"
+    },
+    {
+      "name": "Notifications",
+      "description": "Realtime notification APIs"
+    },
+    {
+      "name": "Reports",
+      "description": "Content & user safety report APIs"
+    },
+    {
+      "name": "Admin",
+      "description": "Admin RBAC moderation APIs"
     }
   ],
   "schemes": [
@@ -948,6 +968,282 @@
         ]
       }
     },
+    "/api/conversations/": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/group": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "example": "any"
+                },
+                "participantIds": {
+                  "example": "any"
+                },
+                "avatar": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversationId}/messages": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "type": "string"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      },
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "example": "any"
+                },
+                "attachments": {
+                  "example": "any"
+                },
+                "messageType": {
+                  "example": "any"
+                },
+                "replyTo": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversationId}/read": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversationId}": {
+      "patch": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "example": "any"
+                },
+                "avatar": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversationId}/members": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "memberIds": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
+    "/api/conversations/{conversationId}/members/{memberId}": {
+      "delete": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Conversations"
+        ]
+      }
+    },
     "/api/posts/": {
       "get": {
         "description": "",
@@ -1663,7 +1959,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Notifications"
         ]
       }
     },
@@ -1683,7 +1979,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Notifications"
         ]
       }
     },
@@ -1703,7 +1999,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Notifications"
         ]
       }
     },
@@ -1729,7 +2025,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Notifications"
         ]
       }
     },
@@ -1749,7 +2045,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Reports"
         ]
       }
     },
@@ -1769,7 +2065,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Reports"
         ]
       }
     },
@@ -1789,7 +2085,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
         ]
       }
     },
@@ -1809,7 +2105,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
         ]
       }
     },
@@ -1835,7 +2131,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
         ]
       }
     },
@@ -1865,7 +2161,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
         ]
       }
     },
@@ -1891,7 +2187,7 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
         ]
       }
     },
@@ -1917,7 +2213,190 @@
           }
         },
         "tags": [
-          "Misc"
+          "Admin"
+        ]
+      }
+    },
+    "/api/stories/feed": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "201": {
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "Stories"
+        ]
+      }
+    },
+    "/api/stories/": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "mediaUrl": {
+                  "example": "any"
+                },
+                "mediaType": {
+                  "example": "any"
+                },
+                "caption": {
+                  "example": "any"
+                },
+                "backgroundColor": {
+                  "example": "any"
+                },
+                "privacy": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stories"
+        ]
+      }
+    },
+    "/api/stories/{id}/view": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stories"
+        ]
+      }
+    },
+    "/api/stories/{id}/react": {
+      "post": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "emoji": {
+                  "example": "any"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stories"
+        ]
+      }
+    },
+    "/api/stories/{id}/viewers": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Stories"
+        ]
+      }
+    },
+    "/api/stories/{id}": {
+      "delete": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Stories"
         ]
       }
     }

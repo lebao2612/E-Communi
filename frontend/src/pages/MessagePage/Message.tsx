@@ -6,21 +6,32 @@ import { useWebRTC } from '../../hooks/useWebRTC';
 import { usePresenceStore } from '../../stores/presenceStore';
 import MessageBubble from './components/MessageBubble';
 import ChatComposer from './components/ChatComposer';
+import ConversationSidebar from './components/ConversationSidebar';
+import CreateGroupModal from './components/CreateGroupModal';
+import GroupInfoModal from './components/GroupInfoModal';
 
 const Message = () => {
   const {
     currentUser,
+    allUsers,
+    conversations,
+    selectedFriendId,
+    selectedGroupId,
+    activeGroup,
     messages,
+    groupMessages,
     inputText,
     userChoosen,
     handleChooseFriend,
+    handleChooseGroup,
     handleSendMessage,
     handleSearchFriend,
     handleAvaClick,
     friendSearch,
-    filterFriends,
     isLoadingOlderMessages,
     hasMoreMessages,
+    isLoadingOlderGroup,
+    hasMoreGroupMessages,
     handleChatScroll,
     chatContainerRef,
     chatEndRef,
@@ -30,11 +41,18 @@ const Message = () => {
     handleFileSelect,
     handleRemovePendingFile,
     isFriendTyping,
+    groupTypingNames,
     handleInputTextChange,
     replyingToMessage,
     setReplyingToMessage,
     handleReactMessage,
     handleUnsendMessage,
+    handleReactGroupMessage,
+    handleUnsendGroupMessage,
+    handleCreateGroup,
+    handleRenameGroup,
+    handleAddGroupMembers,
+    handleRemoveOrLeaveGroup,
     isRecordingVoice,
     recordingSeconds,
     startVoiceRecording,
@@ -46,12 +64,19 @@ const Message = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
   const [openReactMsgId, setOpenReactMsgId] = useState<string | null>(null);
+  const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
+  const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
 
   const { isCalling, callAccepted, callStatusMessage, callUser } = useWebRTC();
   const onlineUserIds = usePresenceStore((state) => state.onlineUserIds);
 
+  const isGroupMode = Boolean(activeGroup && selectedGroupId);
+  const activeMessages = isGroupMode ? groupMessages : messages;
+  const activeIsLoadingOlder = isGroupMode ? isLoadingOlderGroup : isLoadingOlderMessages;
+  const activeHasMore = isGroupMode ? hasMoreGroupMessages : hasMoreMessages;
+
   const lastMyMessageId = useMemo(() => {
-    if (!currentUser?._id) return null;
+    if (isGroupMode || !currentUser?._id) return null;
     for (let i = messages.length - 1; i >= 0; i -= 1) {
       const m = messages[i];
       if (m.user1 === currentUser._id && m.messageType !== 'system' && m._id) {
@@ -59,93 +84,109 @@ const Message = () => {
       }
     }
     return null;
-  }, [messages, currentUser?._id]);
+  }, [isGroupMode, messages, currentUser?._id]);
+
+  const groupParticipantMap = useMemo(() => {
+    const map = new Map<string, { fullname: string; avatar?: string }>();
+    (activeGroup?.participants || []).forEach((p) => {
+      map.set(p._id, { fullname: p.fullname, avatar: p.avatar });
+    });
+    return map;
+  }, [activeGroup?.participants]);
 
   return (
     <div className="messagePage">
-      <div className="messageList">
-        <div className="messageHeader">
-          <div className="messageTitle">
-            <h2>Tin nhắn</h2>
-          </div>
-          <div className="inputSearch">
-            <i className="fa-solid fa-magnifying-glass"></i>
-            <input
-              type="text"
-              className="searchMess"
-              placeholder="Tìm kiếm cuộc trò chuyện..."
-              onChange={handleSearchFriend}
-              value={friendSearch}
-            />
-          </div>
-        </div>
+      <ConversationSidebar
+        currentUserId={currentUser?._id}
+        conversations={conversations}
+        allUsers={allUsers}
+        selectedFriendId={selectedFriendId}
+        selectedGroupId={selectedGroupId}
+        searchValue={friendSearch}
+        onlineUserIds={onlineUserIds}
+        onSearchChange={handleSearchFriend}
+        onSelectFriend={handleChooseFriend}
+        onSelectGroup={(groupId) => void handleChooseGroup(groupId)}
+        onOpenCreateGroup={() => setIsCreateGroupOpen(true)}
+      />
 
-        <div className="listFriendMessage">
-          {filterFriends.map((friend) => (
-            <div
-              className={`friendMessage ${userChoosen?._id === friend._id ? 'choosenFriend' : ''}`}
-              key={friend._id}
-              onClick={() => handleChooseFriend(friend)}
-            >
-              <div className="friendInfo">
-                <img
-                  src={friend.avatar || images.avaFriend}
-                  className="friend_ava"
-                  alt="FriendAva"
-                />
-                <div className="friendDetails">
-                  <p className="friendName">{friend.fullname}</p>
-                  <p className="onlineStatus">
-                    {onlineUserIds.has(friend._id) ? 'Đang hoạt động' : 'Không hoạt động'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {userChoosen && (
+      {(userChoosen || activeGroup) && (
         <div className="messageContent">
           <div className="headerMessage">
-            <div className="friendInfo" onClick={() => handleAvaClick(userChoosen)}>
-              <img
-                src={userChoosen.avatar || images.avaFriend}
-                alt="avaFriend"
-                className="avaFriend"
-              />
-              <div className="friendDetails">
-                <p className="nameFriend">{userChoosen.fullname}</p>
-                {isFriendTyping ? (
-                  <p className="typingStatus">Đang nhập tin nhắn...</p>
-                ) : onlineUserIds.has(userChoosen._id) ? (
-                  <p className="onlineStatus">Đang hoạt động</p>
-                ) : (
-                  <p className="onlineStatus">Không hoạt động</p>
-                )}
-              </div>
-            </div>
-
-            <div className="actions">
-              <i
-                className="fa-solid fa-phone"
-                onClick={() => void callUser(userChoosen, 'audio')}
-                title="Gọi thoại"
-              ></i>
-              <i
-                className="fa-solid fa-video"
-                onClick={() => void callUser(userChoosen, 'video')}
-                title="Gọi video"
-              ></i>
-              <i
-                className="fa-solid fa-user"
-                onClick={() => handleAvaClick(userChoosen)}
-                title="Xem trang cá nhân"
-              ></i>
-            </div>
+            {isGroupMode && activeGroup ? (
+              <>
+                <div className="friendInfo" onClick={() => setIsGroupInfoOpen(true)}>
+                  {activeGroup.avatar ? (
+                    <img src={activeGroup.avatar} alt={activeGroup.name} className="avaFriend" />
+                  ) : (
+                    <div className="groupHeaderAvatarFallback">
+                      <i className="fa-solid fa-users" />
+                    </div>
+                  )}
+                  <div className="friendDetails">
+                    <p className="nameFriend">{activeGroup.name}</p>
+                    {groupTypingNames.length > 0 ? (
+                      <p className="typingStatus">
+                        {groupTypingNames.slice(0, 2).join(', ')} đang nhập...
+                      </p>
+                    ) : (
+                      <p className="onlineStatus">
+                        {(activeGroup.participants || []).length} thành viên
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="actions">
+                  <i
+                    className="fa-solid fa-circle-info"
+                    onClick={() => setIsGroupInfoOpen(true)}
+                    title="Thông tin & Thành viên nhóm"
+                  ></i>
+                </div>
+              </>
+            ) : (
+              userChoosen && (
+                <>
+                  <div className="friendInfo" onClick={() => handleAvaClick(userChoosen)}>
+                    <img
+                      src={userChoosen.avatar || images.avaFriend}
+                      alt="avaFriend"
+                      className="avaFriend"
+                    />
+                    <div className="friendDetails">
+                      <p className="nameFriend">{userChoosen.fullname}</p>
+                      {isFriendTyping ? (
+                        <p className="typingStatus">Đang nhập tin nhắn...</p>
+                      ) : onlineUserIds.has(userChoosen._id) ? (
+                        <p className="onlineStatus">Đang hoạt động</p>
+                      ) : (
+                        <p className="onlineStatus">Không hoạt động</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="actions">
+                    <i
+                      className="fa-solid fa-phone"
+                      onClick={() => void callUser(userChoosen, 'audio')}
+                      title="Gọi thoại"
+                    ></i>
+                    <i
+                      className="fa-solid fa-video"
+                      onClick={() => void callUser(userChoosen, 'video')}
+                      title="Gọi video"
+                    ></i>
+                    <i
+                      className="fa-solid fa-user"
+                      onClick={() => handleAvaClick(userChoosen)}
+                      title="Xem trang cá nhân"
+                    ></i>
+                  </div>
+                </>
+              )
+            )}
           </div>
 
-          {callStatusMessage && !callAccepted && !isCalling && (
+          {!isGroupMode && callStatusMessage && !callAccepted && !isCalling && (
             <div className="callBanner statusNotice">
               <p>
                 <i className="fa-solid fa-circle-info"></i> {callStatusMessage}
@@ -154,13 +195,13 @@ const Message = () => {
           )}
 
           <div className="chatMessgae" ref={chatContainerRef} onScroll={handleChatScroll}>
-            {isLoadingOlderMessages && (
+            {activeIsLoadingOlder && (
               <p className="chatHistoryState">Đang tải tin nhắn cũ hơn...</p>
             )}
-            {!isLoadingOlderMessages && !hasMoreMessages && messages.length > 0 && (
+            {!activeIsLoadingOlder && !activeHasMore && activeMessages.length > 0 && (
               <p className="chatHistoryState">Bạn đã xem đến đầu cuộc trò chuyện.</p>
             )}
-            {messages.map((message) => {
+            {activeMessages.map((message) => {
               if (message.messageType === 'system') {
                 const timeLabel = message.sentAt
                   ? new Date(message.sentAt).toLocaleTimeString('vi-VN', {
@@ -178,22 +219,33 @@ const Message = () => {
 
               const isMine = message.user1 === currentUser?._id;
               const showReadReceipt =
-                isMine && Boolean(message._id && message._id === lastMyMessageId);
+                !isGroupMode && isMine && Boolean(message._id && message._id === lastMyMessageId);
+              const groupSender = isGroupMode
+                ? message.senderInfo || groupParticipantMap.get(message.user1)
+                : null;
+              const senderAvatar = isGroupMode
+                ? groupSender?.avatar || images.avaFriend
+                : userChoosen?.avatar || images.avaFriend;
 
               const bubbleNode = (
                 <MessageBubble
                   message={message}
                   isMine={isMine}
                   currentUserId={currentUser?._id}
-                  partnerFullname={userChoosen.fullname}
+                  partnerFullname={
+                    isGroupMode
+                      ? groupSender?.fullname || 'Thành viên'
+                      : userChoosen?.fullname
+                  }
+                  senderLabel={isGroupMode && !isMine ? groupSender?.fullname : undefined}
                   openReactMsgId={openReactMsgId}
                   onSetOpenReactMsgId={setOpenReactMsgId}
-                  onReact={handleReactMessage}
+                  onReact={isGroupMode ? handleReactGroupMessage : handleReactMessage}
                   onReply={(msg) => {
                     setReplyingToMessage(msg);
                     chatInputRef.current?.focus();
                   }}
-                  onUnsend={handleUnsendMessage}
+                  onUnsend={isGroupMode ? handleUnsendGroupMessage : handleUnsendMessage}
                   onOpenImageLightbox={setLightboxImageUrl}
                 />
               );
@@ -213,17 +265,13 @@ const Message = () => {
                 </div>
               ) : (
                 <div className="friendSend" key={message._id}>
-                  <img
-                    src={userChoosen.avatar || images.avaFriend}
-                    alt="avaFriend"
-                    className="avaMess"
-                  />
+                  <img src={senderAvatar} alt="avaFriend" className="avaMess" />
                   {bubbleNode}
                 </div>
               );
             })}
 
-            {isFriendTyping && (
+            {!isGroupMode && isFriendTyping && userChoosen && (
               <div className="friendSend typingIndicatorRow">
                 <img
                   src={userChoosen.avatar || images.avaFriend}
@@ -242,7 +290,9 @@ const Message = () => {
 
           <ChatComposer
             currentUserId={currentUser?._id}
-            partnerFullname={userChoosen.fullname}
+            partnerFullname={
+              isGroupMode ? activeGroup?.name || 'Nhóm' : userChoosen?.fullname || 'Đối phương'
+            }
             inputText={inputText}
             uploadError={uploadError}
             pendingFiles={pendingFiles}
@@ -282,6 +332,25 @@ const Message = () => {
           />
         </div>
       )}
+
+      <CreateGroupModal
+        isOpen={isCreateGroupOpen}
+        users={allUsers}
+        onClose={() => setIsCreateGroupOpen(false)}
+        onCreate={handleCreateGroup}
+      />
+
+      <GroupInfoModal
+        key={activeGroup?._id || 'no-group'}
+        isOpen={isGroupInfoOpen}
+        group={activeGroup}
+        currentUserId={currentUser?._id}
+        allUsers={allUsers}
+        onClose={() => setIsGroupInfoOpen(false)}
+        onRename={handleRenameGroup}
+        onAddMembers={handleAddGroupMembers}
+        onRemoveOrLeave={handleRemoveOrLeaveGroup}
+      />
     </div>
   );
 };

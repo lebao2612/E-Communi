@@ -1418,3 +1418,415 @@
         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
     }
 }
+
+
+/* =========================================================
+   Phase 12: Messenger-Pro Conversation Sidebar & Group Chat
+   ========================================================= */
+.messageTitleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.createGroupBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    background: rgba(234, 179, 8, 0.14);
+    color: #eab308;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease;
+
+    &:hover {
+        background: rgba(234, 179, 8, 0.25);
+        transform: translateY(-1px);
+    }
+}
+
+.inboxFilterTabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.inboxFilterBtn {
+    flex: 1;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: #a3a3a3;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &.active {
+        background: #eab308;
+        color: #1a1a1a;
+        border-color: #eab308;
+    }
+}
+
+.convAvatarWrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.convOnlineDot {
+    position: absolute;
+    right: 1px;
+    bottom: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #282828;
+}
+
+.groupAvatarFallback,
+.groupHeaderAvatarFallback {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.25), rgba(234, 179, 8, 0.08));
+    border: 1px solid rgba(234, 179, 8, 0.4);
+    color: #eab308;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.friendMessage .friendDetails {
+    min-width: 0;
+    flex: 1;
+}
+
+.convTopRow,
+.convBottomRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.convTopRow .friendName {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.groupTagIcon {
+    color: #eab308;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+}
+
+.convTimeLabel {
+    font-size: 0.72rem;
+    color: #8a8a8a;
+    flex-shrink: 0;
+}
+
+.convLastPreview {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 2px 0 0;
+}
+
+.friendMessage.hasUnread .convLastPreview {
+    color: #f5f5f5;
+    font-weight: 600;
+}
+
+.convUnreadBadge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #eab308;
+    color: #1a1a1a;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sidebarSectionLabel {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #737373;
+    padding: 12px 12px 6px;
+    margin: 0;
+}
+
+.groupMsgSenderName {
+    font-size: 0.72rem;
+    color: #eab308;
+    margin-bottom: 3px;
+    padding-left: 4px;
+    font-weight: 600;
+}
+
+.groupModalOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    padding: 16px;
+}
+
+.groupModalCard {
+    width: min(460px, 100%);
+    max-height: 86vh;
+    background: #242424;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    color: #f5f5f5;
+}
+
+.groupModalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #eab308;
+    }
+}
+
+.groupModalClose {
+    background: transparent;
+    border: none;
+    color: #a3a3a3;
+    font-size: 1.5rem;
+    cursor: pointer;
+    line-height: 1;
+
+    &:hover {
+        color: #fff;
+    }
+}
+
+.groupModalBody {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.groupFieldLabel {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #d4d4d4;
+}
+
+.groupTextInput {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #1a1a1a;
+    color: #f5f5f5;
+    font-size: 0.9rem;
+    outline: none;
+
+    &:focus {
+        border-color: #eab308;
+    }
+}
+
+.groupMemberPickerList {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 4px;
+
+    &.compact {
+        max-height: 160px;
+    }
+}
+
+.groupMemberOption,
+.groupMemberRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: #1f1f1f;
+    color: #f5f5f5;
+    text-align: left;
+
+    img {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+}
+
+.groupMemberOption {
+    cursor: pointer;
+
+    &.selected {
+        border-color: rgba(234, 179, 8, 0.6);
+        background: rgba(234, 179, 8, 0.1);
+    }
+
+    .pickCheckIcon {
+        margin-left: auto;
+        color: #525252;
+    }
+
+    &.selected .pickCheckIcon {
+        color: #eab308;
+    }
+}
+
+.memberOptionMeta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+
+    strong {
+        font-size: 0.86rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    span {
+        font-size: 0.75rem;
+        color: #a3a3a3;
+    }
+}
+
+.groupRenameRow,
+.groupMembersHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.groupAddBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(234, 179, 8, 0.3);
+}
+
+.groupModalFooter {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.groupPrimaryBtn,
+.groupSecondaryBtn,
+.groupDangerBtn,
+.groupMiniBtn,
+.groupDangerMiniBtn {
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.15s ease;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.groupPrimaryBtn {
+    padding: 9px 16px;
+    background: #eab308;
+    color: #1a1a1a;
+    flex-shrink: 0;
+
+    &.fullWidth {
+        width: 100%;
+    }
+}
+
+.groupSecondaryBtn {
+    padding: 9px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #e5e5e5;
+}
+
+.groupDangerBtn {
+    width: 100%;
+    padding: 10px 14px;
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.groupMiniBtn {
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    background: rgba(234, 179, 8, 0.16);
+    color: #eab308;
+}
+
+.groupDangerMiniBtn {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+}
+
+.groupModalError {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #f87171;
+}

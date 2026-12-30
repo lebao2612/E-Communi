@@ -12,11 +12,16 @@ const doc = {
     tags: [
         { name: 'Users', description: 'User profile, auth, and follow APIs' },
         { name: 'Messages', description: 'Direct message APIs' },
+        { name: 'Conversations', description: 'Unified inbox & group chat APIs' },
         { name: 'Posts', description: 'Post feed and interaction APIs' },
+        { name: 'Stories', description: '24h Stories APIs' },
         { name: 'Comments', description: 'Comment APIs' },
         { name: 'Search', description: 'Search APIs' },
         { name: 'WebRTC', description: 'Call and RTC helper APIs' },
         { name: 'Uploads', description: 'Upload and media APIs' },
+        { name: 'Notifications', description: 'Realtime notification APIs' },
+        { name: 'Reports', description: 'Content & user safety report APIs' },
+        { name: 'Admin', description: 'Admin RBAC moderation APIs' },
     ],
     components: {
         securitySchemes: {
@@ -34,21 +39,31 @@ const endpointsFiles = [
     './app.js',
     './routes/userRoutes.js',
     './routes/messageRoutes.js',
+    './routes/conversationRoutes.js',
     './routes/postRoutes.js',
+    './routes/storyRoutes.js',
     './routes/commentRoutes.js',
     './routes/searchRoutes.js',
     './routes/webrtcRoutes.js',
-    './routes/uploadRoutes.js'
+    './routes/uploadRoutes.js',
+    './routes/notificationRoutes.js',
+    './routes/reportRoutes.js',
+    './routes/adminRoutes.js',
 ];
 
 const routeTagRules = [
     { prefix: '/api/users', tag: 'Users' },
     { prefix: '/api/messages', tag: 'Messages' },
+    { prefix: '/api/conversations', tag: 'Conversations' },
     { prefix: '/api/posts', tag: 'Posts' },
+    { prefix: '/api/stories', tag: 'Stories' },
     { prefix: '/api/comments', tag: 'Comments' },
     { prefix: '/api/search', tag: 'Search' },
     { prefix: '/api/webrtc', tag: 'WebRTC' },
     { prefix: '/api/uploads', tag: 'Uploads' },
+    { prefix: '/api/notifications', tag: 'Notifications' },
+    { prefix: '/api/reports', tag: 'Reports' },
+    { prefix: '/api/admin', tag: 'Admin' },
 ];
 
 const resolveTag = (routePath) => {

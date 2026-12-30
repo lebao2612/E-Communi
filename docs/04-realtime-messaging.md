@@ -2,7 +2,7 @@
 
 > **Tác giả**: Senior Fullstack Developer / Solutions Architect  
 > **Dự án**: E-Community (BChat)  
-> **Cập nhật gần nhất**: 2026-12-17  
+> **Cập nhật gần nhất**: 2026-12-30 (Phase 12 — Messenger-Pro Unified Inbox & Group Chat)
 
 ---
 
@@ -90,8 +90,24 @@ graph TD
 
 ## 4. Kế Hoạch Cải Tiến & Roadmap (Senior Dev Recommendations)
 
-- [ ] **Task 1**: Tích hợp `@socket.io/redis-adapter` và Redis Pub/Sub để hỗ trợ Horizontal Scaling nhiều backend instances.
-- [ ] **Task 2**: Bổ sung tính năng đính kèm ảnh & file vào tin nhắn chat.
-- [ ] **Task 3**: Thêm Socket Event `typing` và `stop_typing` hiển thị hiệu ứng ba chấm đang gõ.
-- [ ] **Task 4**: Thêm sự kiện `message_read` realtime cập nhật dấu tích đã đọc.
-- [ ] **Task 5**: Thêm tính năng Thu hồi tin nhắn (Unsend message) và Xóa hội thoại.
+- [x] **Task 1**: Tích hợp `@socket.io/redis-adapter` và Redis Pub/Sub để hỗ trợ Horizontal Scaling nhiều backend instances.
+- [x] **Task 2**: Bổ sung tính năng đính kèm ảnh, file & voice messages vào tin nhắn chat.
+- [x] **Task 3**: Thêm Socket Event `typing` / `stop_typing` (và `group_typing` / `group_stop_typing` cho nhóm).
+- [x] **Task 4**: Hỗ trợ Read Receipts & Unread badge realtime cho cả chat 1-1 lẫn Group Chat.
+- [x] **Task 5**: Thêm tính năng Thu hồi tin nhắn (`unsend`), Emoji Reactions (`react`) cho cả 1-1 và Group Chat.
+- [x] **Task 6 (Phase 12)**: Triển khai **Messenger-Pro Unified Conversations Sidebar & Group Chat** — xem chi tiết đầy đủ tại [docs/11-stories-24h-and-group-chat.md](./11-stories-24h-and-group-chat.md) và [docs/PHASE-12-QA-REPORT.md](./PHASE-12-QA-REPORT.md).
+
+---
+
+## 5. Cập Nhật Phase 12 — Messenger-Pro Unified Inbox & Group Chat (2026-12-30)
+
+* **Zero-Migration Unified Inbox (`GET /api/conversations`)**:
+  * Gộp trực tiếp lịch sử chat 1-1 hiện có (aggregation trên `Message` với `conversationId: null`) cùng các nhóm chat (`Conversation` collection) theo `lastMessageAt DESC`, kèm `lastMessage` preview, timestamp rút gọn và badge `unreadCount`.
+  * Hỗ trợ tìm kiếm & lọc `Tất cả / Cá nhân / Nhóm` trên `ConversationSidebar`.
+* **Group Chat Full Lifecycle (`/api/conversations/groups/*`)**:
+  * Tạo nhóm mới (≥ 2 thành viên), nhắn tin text/media/voice, cursor pagination, reaction, unsend, đánh dấu đã đọc (`readBy[]`).
+  * Phân quyền Admin/Member: đổi tên/avatar nhóm, thêm/xóa thành viên, rời nhóm (tự động chuyển quyền Admin cho thành viên kế tiếp nếu Admin cuối cùng rời nhóm).
+  * Realtime events mới: `receiveGroupMessage`, `group_created`, `group_updated`, `group_removed`, `group_typing`, `group_stop_typing`.
+* **Schema & Indexes**:
+  * `backend/models/Conversation.js` (`{ participants: 1, lastMessageAt: -1 }`, `{ type: 1, lastMessageAt: -1 }`).
+  * `backend/models/Message.js` mở rộng `conversationId` + `readBy[]` + compound index `{ conversationId: 1, _id: -1 }`.

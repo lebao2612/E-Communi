@@ -8,6 +8,7 @@ import CreatePostModal from '../../components/CreatePostModal/CreatePostModal';
 import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
+import StoriesBar from '../../components/Stories/StoriesBar';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
 import { extractEntityId, IdRef } from '../../utils/errorUtils';
@@ -247,6 +248,7 @@ const Home = () => {
                         </div>
 
                         <div className="content-container">
+                            <StoriesBar />
                             <div className="statusPost">
                                 <img src={user.avatar} alt="avatar" className="imgPost" />
                                 <input

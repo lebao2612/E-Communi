@@ -10,7 +10,13 @@ const messageSchema = new mongoose.Schema({
   user2: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    default: null,
+  },
+
+  conversationId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Conversation',
+    default: null,
   },
 
   content: {
@@ -58,6 +64,11 @@ const messageSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+
+  readBy: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+  }],
   
   sentAt: {
     type: Date,
@@ -65,8 +76,9 @@ const messageSchema = new mongoose.Schema({
   },
 });
 
-// Compound indexes for 1-1 conversation cursor pagination and unread aggregation
+// Compound indexes for 1-1 & group conversation cursor pagination and unread aggregation
 messageSchema.index({ user1: 1, user2: 1, _id: -1 });
 messageSchema.index({ user2: 1, isRead: 1, user1: 1 });
+messageSchema.index({ conversationId: 1, _id: -1 });
 
 module.exports = mongoose.model('Message', messageSchema);

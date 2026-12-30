@@ -12,6 +12,7 @@ interface MessageBubbleProps {
   isMine: boolean;
   currentUserId?: string;
   partnerFullname?: string;
+  senderLabel?: string;
   openReactMsgId: string | null;
   onSetOpenReactMsgId: (id: string | null) => void;
   onReact: (messageId: string, emoji: string) => Promise<void>;
@@ -25,6 +26,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   isMine,
   currentUserId,
   partnerFullname,
+  senderLabel,
   openReactMsgId,
   onSetOpenReactMsgId,
   onReact,
@@ -120,6 +122,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
       )}
 
       <div className="msgBubbleStack">
+        {senderLabel && !isMine && <span className="groupMsgSenderName">{senderLabel}</span>}
         {message.isDeleted ? (
           <div className={`msgBubble unsentBubble ${isMine ? 'meBubble' : 'youBubble'}`}>
             <span className="unsentText">

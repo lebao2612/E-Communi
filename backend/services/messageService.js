@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const Message = require('../models/Message');
 const User = require('../models/User');
+const Conversation = require('../models/Conversation');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { getIO } = require('./realtimeService');
 
@@ -52,6 +53,7 @@ const getMessagesBetweenUsers = async ({ user1, user2, limit = 20, before }) => 
     ensureObjectId(user2, 'user2');
 
     const baseFilter = {
+        conversationId: null,
         $or: [
             { user1, user2 },
             { user1: user2, user2: user1 },
@@ -92,6 +94,7 @@ const getUnreadSummary = async (currentUserId) => {
     const summary = await Message.aggregate([
         {
             $match: {
+                conversationId: null,
                 user2: new mongoose.Types.ObjectId(currentUserId),
                 isRead: { $ne: true },
             },
@@ -122,6 +125,7 @@ const markConversationAsRead = async ({ friendId, currentUserId }) => {
     const readAt = new Date();
     const result = await Message.updateMany(
         {
+            conversationId: null,
             user1: new mongoose.Types.ObjectId(friendId),
             user2: new mongoose.Types.ObjectId(currentUserId),
             isRead: { $ne: true },
@@ -164,9 +168,19 @@ const reactToMessage = async ({ messageId, currentUserId, emoji }) => {
     }
 
     const uid = String(currentUserId);
-    const isParticipant = String(msg.user1) === uid || String(msg.user2) === uid;
-    if (!isParticipant) {
-        throw createHttpError('Bạn không có quyền thả cảm xúc cho tin nhắn này', 403);
+    let groupParticipants = null;
+    if (msg.conversationId) {
+        const conv = await Conversation.findById(msg.conversationId).select('participants').lean();
+        const isMember = conv && (conv.participants || []).some((p) => String(p) === uid);
+        if (!isMember) {
+            throw createHttpError('Bạn không có quyền thả cảm xúc cho tin nhắn này', 403);
+        }
+        groupParticipants = conv.participants.map(String);
+    } else {
+        const isParticipant = String(msg.user1) === uid || String(msg.user2) === uid;
+        if (!isParticipant) {
+            throw createHttpError('Bạn không có quyền thả cảm xúc cho tin nhắn này', 403);
+        }
     }
     if (msg.isDeleted || msg.messageType === 'system') {
         throw createHttpError('Không thể thả cảm xúc cho tin nhắn này', 400);
@@ -197,12 +211,17 @@ const reactToMessage = async ({ messageId, currentUserId, emoji }) => {
     if (io) {
         const eventData = {
             messageId: String(msg._id),
+            conversationId: msg.conversationId ? String(msg.conversationId) : null,
             user1: String(msg.user1),
-            user2: String(msg.user2),
+            user2: msg.user2 ? String(msg.user2) : null,
             reactions: reactionsPayload,
         };
-        io.to(String(msg.user1)).emit('message_reaction_updated', eventData);
-        io.to(String(msg.user2)).emit('message_reaction_updated', eventData);
+        if (groupParticipants) {
+            groupParticipants.forEach((pid) => io.to(pid).emit('message_reaction_updated', eventData));
+        } else {
+            io.to(String(msg.user1)).emit('message_reaction_updated', eventData);
+            io.to(String(msg.user2)).emit('message_reaction_updated', eventData);
+        }
     }
 
     return {
@@ -241,11 +260,19 @@ const unsendMessage = async ({ messageId, currentUserId }) => {
     if (io) {
         const eventData = {
             messageId: String(msg._id),
+            conversationId: msg.conversationId ? String(msg.conversationId) : null,
             user1: String(msg.user1),
-            user2: String(msg.user2),
+            user2: msg.user2 ? String(msg.user2) : null,
         };
-        io.to(String(msg.user1)).emit('message_unsent', eventData);
-        io.to(String(msg.user2)).emit('message_unsent', eventData);
+        if (msg.conversationId) {
+            const conv = await Conversation.findById(msg.conversationId).select('participants').lean();
+            (conv?.participants || []).forEach((pid) =>
+                io.to(String(pid)).emit('message_unsent', eventData)
+            );
+        } else {
+            io.to(String(msg.user1)).emit('message_unsent', eventData);
+            io.to(String(msg.user2)).emit('message_unsent', eventData);
+        }
     }
 
     return {

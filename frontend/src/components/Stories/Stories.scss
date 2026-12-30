@@ -1,0 +1,646 @@
+.storiesBarCard {
+  width: 100%;
+  background: #282828;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.storiesScrollRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+.storyTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 74px;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #e5e5e5;
+  padding: 0;
+
+  &:hover .storyRing {
+    transform: translateY(-2px);
+  }
+}
+
+.storyRing {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease;
+
+  &.unseen {
+    background: linear-gradient(135deg, #eab308, #f97316, #facc15);
+  }
+
+  &.seen {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  &.createRing {
+    background: rgba(234, 179, 8, 0.25);
+    border: 1px dashed #eab308;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #282828;
+  }
+}
+
+.createStoryPlus {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eab308;
+  color: #1a1a1a;
+  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #282828;
+}
+
+.storyCountPill {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #1a1a1a;
+  color: #eab308;
+  border: 1px solid #eab308;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.storyTileLabel {
+  width: 100%;
+  font-size: 0.76rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #d4d4d4;
+}
+
+/* Create Story Modal */
+.storyModalOverlay,
+.storyViewerOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1300;
+  padding: 16px;
+}
+
+.createStoryCard {
+  width: min(440px, 100%);
+  background: #242424;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  overflow: hidden;
+  color: #f5f5f5;
+}
+
+.createStoryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: #eab308;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    color: #a3a3a3;
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+}
+
+.createStoryModeTabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px 0;
+
+  button {
+    flex: 1;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1a1a1a;
+    color: #a3a3a3;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    &.active {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: #eab308;
+      color: #eab308;
+    }
+  }
+}
+
+.createStoryForm {
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.storyPreviewCanvas {
+  position: relative;
+  width: 100%;
+  height: 290px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+}
+
+.storyPreviewMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.storyPreviewText {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.5;
+  word-break: break-word;
+  margin: 0;
+}
+
+.storyPreviewCaptionOverlay {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.storyPickMediaPrompt {
+  background: transparent;
+  border: 1px dashed rgba(234, 179, 8, 0.45);
+  border-radius: 12px;
+  padding: 24px 16px;
+  color: #eab308;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  i {
+    font-size: 1.8rem;
+  }
+}
+
+.storyBgSwatches {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.bgSwatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+
+  &.selected {
+    border-color: #eab308;
+    transform: scale(1.1);
+  }
+}
+
+.storyChangeMediaBtn {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: #eab308;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.storyCaptionInput {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1a1a;
+  color: #f5f5f5;
+  resize: none;
+  font-family: inherit;
+  outline: none;
+
+  &:focus {
+    border-color: #eab308;
+  }
+}
+
+.createStoryFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.storyPrivacySelect {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1a1a1a;
+  color: #e5e5e5;
+}
+
+.storySubmitBtn {
+  padding: 9px 20px;
+  border-radius: 10px;
+  border: none;
+  background: #eab308;
+  color: #1a1a1a;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* Fullscreen Story Viewer */
+.storyViewerStage {
+  position: relative;
+  width: min(430px, 96vw);
+  height: min(760px, 92vh);
+  background: #141414;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.storyProgressRow {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 5px;
+  z-index: 5;
+}
+
+.storyProgressTrack {
+  flex: 1;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.storyProgressFill {
+  height: 100%;
+  background: #eab308;
+  transition: width 0.05s linear;
+}
+
+.storyViewerHeader {
+  position: absolute;
+  top: 22px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 5;
+}
+
+.storyViewerAuthor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+
+  img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #eab308;
+  }
+}
+
+.storyAuthorName {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.storyTimeAgo {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.storyHeaderControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  button {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.48);
+    color: #fff;
+    cursor: pointer;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    &.danger:hover {
+      color: #f87171;
+    }
+  }
+}
+
+.storyViewerCanvas {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 24px 72px;
+}
+
+.storyViewerMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+
+.storyViewerTextBody {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+  line-height: 1.5;
+  word-break: break-word;
+  z-index: 2;
+}
+
+.storyViewerCaptionBar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 74px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: center;
+  z-index: 3;
+}
+
+.storyNavZone {
+  position: absolute;
+  top: 72px;
+  bottom: 76px;
+  width: 24%;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 1.25rem;
+  cursor: pointer;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+
+  &.prev {
+    left: 0;
+    justify-content: flex-start;
+    padding-left: 10px;
+  }
+
+  &.next {
+    right: 0;
+    justify-content: flex-end;
+    padding-right: 10px;
+  }
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.storyViewerFooter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 14px 16px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+  display: flex;
+  justify-content: center;
+  z-index: 5;
+}
+
+.storyReactionsBar {
+  display: flex;
+  gap: 10px;
+}
+
+.storyReactBtn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+
+  &:hover {
+    transform: scale(1.18);
+  }
+
+  &.active {
+    background: rgba(234, 179, 8, 0.35);
+    border-color: #eab308;
+    transform: scale(1.12);
+  }
+}
+
+.storyViewersPill {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  background: rgba(0, 0, 0, 0.6);
+  color: #eab308;
+  font-weight: 600;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.storyViewersDrawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 55%;
+  background: #222;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px 18px 0 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+}
+
+.storyViewersDrawerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  h4 {
+    margin: 0;
+    color: #eab308;
+    font-size: 0.92rem;
+  }
+
+  button {
+    background: transparent;
+    border: none;
+    color: #a3a3a3;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+}
+
+.storyViewersList {
+  padding: 10px 16px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.storyViewerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .viewerMeta {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+
+    strong {
+      font-size: 0.86rem;
+      color: #f5f5f5;
+    }
+
+    span {
+      font-size: 0.74rem;
+      color: #a3a3a3;
+    }
+  }
+
+  .viewerReactionEmoji {
+    font-size: 1.2rem;
+  }
+}
+
+.storyViewersEmpty {
+  text-align: center;
+  color: #a3a3a3;
+  font-size: 0.85rem;
+  padding: 16px 0;
+}

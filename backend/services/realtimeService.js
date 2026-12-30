@@ -8,6 +8,7 @@ const CALL_TIMEOUT_MS = 40000; // 40 seconds timeout for unanswered calls (Task 
 const Notification = require('../models/Notification');
 const Message = require('../models/Message');
 const User = require('../models/User');
+const Conversation = require('../models/Conversation');
 const { attachRedisAdapter } = require('../config/redisAdapter');
 const logger = require('../utils/logger');
 let ioInstance = null;
@@ -246,6 +247,45 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             if (!isValidObjectId(receiverId)) return;
             socket.typingTargets.delete(receiverId);
             io.to(receiverId).emit('user_stop_typing', { senderId: socket.userId });
+        });
+
+        socket.on('group_typing', async (data) => {
+            const conversationId = data?.conversationId;
+            if (!isValidObjectId(conversationId)) return;
+            try {
+                const conv = await Conversation.findById(conversationId).select('participants').lean();
+                if (!conv || !conv.participants.some((p) => String(p) === socket.userId)) return;
+                conv.participants.forEach((pid) => {
+                    if (String(pid) !== socket.userId) {
+                        io.to(String(pid)).emit('group_user_typing', {
+                            conversationId,
+                            senderId: socket.userId,
+                            senderName: data?.senderName || '',
+                        });
+                    }
+                });
+            } catch (err) {
+                logger.warn({ err: err.message }, 'Failed to relay group_typing');
+            }
+        });
+
+        socket.on('group_stop_typing', async (data) => {
+            const conversationId = data?.conversationId;
+            if (!isValidObjectId(conversationId)) return;
+            try {
+                const conv = await Conversation.findById(conversationId).select('participants').lean();
+                if (!conv) return;
+                conv.participants.forEach((pid) => {
+                    if (String(pid) !== socket.userId) {
+                        io.to(String(pid)).emit('group_user_stop_typing', {
+                            conversationId,
+                            senderId: socket.userId,
+                        });
+                    }
+                });
+            } catch (err) {
+                logger.warn({ err: err.message }, 'Failed to relay group_stop_typing');
+            }
         });
 
         socket.on('request_call', async (data) => {

@@ -10,7 +10,7 @@
 ## 1. TỔNG QUAN DỰ ÁN & KIẾN TRÚC TỔNG THỂ (EXECUTIVE SUMMARY)
 
 Dự án **E-Community (BChat)** được xây dựng theo mô hình **Modern Fullstack Single-Page Application (SPA)** kết hợp truyền thông thời gian thực song song:
-* **Frontend**: React 19, TypeScript, Vite, Sass (SCSS) với hệ thống quản lý trạng thái tập trung **Zustand** (9 Stores độc lập), giao diện chuẩn UI/UX Pro Max hỗ trợ Dark Theme (`#1A1A1A` / `#282828` / `#eab308`).
+* **Frontend**: React 19, TypeScript, Vite, Sass (SCSS) với hệ thống quản lý trạng thái tập trung **Zustand** (11 Stores độc lập, bao gồm `storyStore` và `messageStore` mở rộng cho Group Chat), giao diện chuẩn UI/UX Pro Max hỗ trợ Dark Theme (`#1A1A1A` / `#282828` / `#eab308`).
 * **Backend**: Node.js, Express.js RESTful API, MongoDB Mongoose ODM, Swagger OpenAPI documentation.
 * **Email & Cloud Security**: Tích hợp **Resend HTTPS API (Port 443)** gửi mã xác minh OTP siêu tốc cho môi trường Render Cloud, kết hợp **Rate Limiting** (`express-rate-limit`) chống brute-force và spam.
 * **Realtime Communication**: **Socket.io** (Chat 1-1, Presence Online/Offline, Notification Push) & **Express PeerJS + Twilio TURN/STUN** (Cuộc gọi thoại & video WebRTC P2P).
@@ -39,6 +39,8 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 12 | [PHASE5-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE5-QA-REPORT.md) | **Báo cáo Kỹ thuật & Kiểm thử QA Giai đoạn 5** (5.1–5.4 + 3 bug ẩn đã phát hiện & sửa). | 🟢 Hoàn thiện 100% |
 | 13 | [PHASE-9-TO-11-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-9-TO-11-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 9–11 (Mức 1 & Mức 2)** — Hybrid Search, Chat Pro + Voice Message, Profile Pro, Admin RBAC Dashboard (`52/52` Jest pass). | 🟢 Hoàn thiện 100% |
 | 14 | [10-agent-harness-quality-gates.md](file:///d:/Project/E-Community/docs/10-agent-harness-quality-gates.md) | **Agent Harness & Quality Gates** — `AGENTS.md`, ADRs, Runbooks, Mechanical Invariant Checks, ESLint/Prettier/Husky, MongoDB Memory Server, Vitest, Playwright E2E, Docker Compose, Seed DB & Pino Request ID. | 🟢 Hoàn thiện 100% |
+| 15 | [11-stories-24h-and-group-chat.md](file:///d:/Project/E-Community/docs/11-stories-24h-and-group-chat.md) | **Messenger-Pro Group Chat & Stories 24h (Phase 12)** — Unified Inbox (Direct + Group), Group Chat RBAC & Socket.IO, Stories 24h với MongoDB TTL Index, Viewer List & Fullscreen Viewer. | 🟢 Hoàn thiện 100% |
+| 16 | [PHASE-12-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-12-QA-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 12** — Nghiệm thu toàn diện Group Chat + Stories 24h (`64/64` Jest pass, `25/25` Vitest pass, 0 errors/warnings kiến trúc). | 🟢 Hoàn thiện 100% |
 
 ---
 
@@ -124,3 +126,4 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 - **Giai đoạn 7 (P2):** ✅ **HOÀN THÀNH 100%** — Video ngắn trong bài viết (`25MB` Cloudinary), Polls bình chọn atomic (`2–4` lựa chọn), `ToastContainer` (xóa sạch `alert()`), `PostSkeleton` shimmer & `MobileBottomNav`.
 - **Giai đoạn 8 (P3):** ✅ **HOÀN THÀNH 100%** — Block/Mute/Report + Quản lý an toàn trong Cài đặt, Reply Controls (`everyone | followers | nobody`), `@socket.io/redis-adapter` Pub/Sub (tự động kích hoạt qua `REDIS_URL`, fallback In-Memory + Graceful Shutdown).
 - **Giai đoạn 9–11 (Mức 1 & Mức 2):** ✅ **HOÀN THÀNH 100%** — Hybrid Search + Hashtag tab + Recent Searches, Bảo mật `GET /api/users/` + dọn asset `4.78 MB` + ErrorBoundary + Sound Toggle, Chat Pro (Read Receipts realtime, Reaction, Reply, Thu hồi, Voice Message), Profile Pro (Pin Post, Social Links, Tích xanh, Gợi ý bạn chung), và Admin Moderation Dashboard RBAC (`/admin`) — xem [PHASE-9-TO-11-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-9-TO-11-REPORT.md).
+- **Giai đoạn 12 (Nhóm 1 + Nhóm 2 A & B):** ✅ **HOÀN THÀNH 100%** — Tách sạch toàn bộ 7 God-files (≤ 600 dòng), 0 explicit `any`, Pino logger, Compound Index `Message`, **Messenger-Pro Unified Inbox + Group Chat RBAC**, và **Stories 24h (MongoDB TTL Index + Fullscreen Viewer + Viewers Drawer)** — xem [11-stories-24h-and-group-chat.md](file:///d:/Project/E-Community/docs/11-stories-24h-and-group-chat.md) và [PHASE-12-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-12-QA-REPORT.md).

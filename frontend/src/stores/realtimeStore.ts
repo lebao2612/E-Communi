@@ -5,7 +5,7 @@ import { playNotificationSound } from '../utils/notificationSound';
 import { useMessageStore } from './messageStore';
 import { useNotificationStore } from './notificationStore';
 import { AppNotification } from '../types/notification';
-import { Message, MessageReaction } from '../types/message';
+import { ConversationItem, Message, MessageReaction } from '../types/message';
 import { useAuthStore } from './authStore';
 import api from '../api/axios';
 
@@ -97,9 +97,11 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     socket.on('receiveMessage', (message: Message) => {
       console.log('📨 Message received:', message);
       const currentUserId = useAuthStore.getState().user?._id;
-      const conversationFriendId = currentUserId && message.user1 === currentUserId
-        ? message.user2
-        : message.user1;
+      const conversationFriendId =
+        currentUserId && message.user1 === currentUserId
+          ? message.user2 || ''
+          : message.user1;
+      if (!conversationFriendId) return;
 
       useMessageStore.getState().appendMessage(conversationFriendId, message);
 
@@ -114,9 +116,51 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
         useMessageStore.getState().incrementUnreadCount(conversationFriendId);
       }
 
-      // Play notification sound only for regular messages from other users (missed calls play sound via new_notification)
       if (!isSystemMessage && message.user1 !== currentUserId) {
         playNotificationSound(0.3);
+      }
+    });
+
+    // Group Chat realtime listeners (Phase 12)
+    socket.on('receiveGroupMessage', (message: Message) => {
+      const groupId = message.conversationId;
+      if (!groupId) return;
+      const currentUserId = useAuthStore.getState().user?._id;
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+      const isActiveRoom =
+        currentPath.startsWith('/message') &&
+        useMessageStore.getState().selectedGroupId === groupId;
+
+      useMessageStore.getState().appendGroupMessage(groupId, message, isActiveRoom || message.user1 === currentUserId);
+      if (message.user1) {
+        useMessageStore.getState().setGroupUserTyping(groupId, message.user1, null);
+      }
+      if (message.messageType !== 'system' && message.user1 !== currentUserId) {
+        playNotificationSound(0.3);
+      }
+    });
+
+    socket.on('group_created', (conv: ConversationItem) => {
+      useMessageStore.getState().upsertConversation(conv);
+    });
+
+    socket.on(
+      'group_updated',
+      (data: Partial<ConversationItem> & { _id: string }) => {
+        if (!data?._id) return;
+        useMessageStore.getState().updateGroupConversation(data._id, {
+          name: data.name,
+          avatar: data.avatar,
+          participants: data.participants,
+          admins: data.admins,
+        });
+      }
+    );
+
+    socket.on('group_removed', (data: { conversationId?: string; removedUserId?: string }) => {
+      const currentUserId = useAuthStore.getState().user?._id;
+      if (data?.conversationId && data.removedUserId === currentUserId) {
+        useMessageStore.getState().removeGroupConversation(data.conversationId);
       }
     });
 
@@ -127,23 +171,50 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       useMessageStore.getState().markSentMessagesRead(data.readerId, currentUserId, data.readAt);
     });
 
-    // Realtime Message Reactions
-    socket.on('message_reaction_updated', (data: { messageId?: string; user1?: string; user2?: string; reactions?: MessageReaction[] }) => {
-      const currentUserId = useAuthStore.getState().user?._id;
-      if (!currentUserId || !data?.messageId) return;
-      const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
-      if (!friendId) return;
-      useMessageStore.getState().updateMessageReactions(friendId, data.messageId, data.reactions || []);
-    });
+    // Realtime Message Reactions (1-1 & Group)
+    socket.on(
+      'message_reaction_updated',
+      (data: {
+        messageId?: string;
+        conversationId?: string | null;
+        user1?: string;
+        user2?: string | null;
+        reactions?: MessageReaction[];
+      }) => {
+        const currentUserId = useAuthStore.getState().user?._id;
+        if (!currentUserId || !data?.messageId) return;
+        if (data.conversationId) {
+          useMessageStore
+            .getState()
+            .updateGroupMessageReactions(data.conversationId, data.messageId, data.reactions || []);
+          return;
+        }
+        const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+        if (!friendId) return;
+        useMessageStore.getState().updateMessageReactions(friendId, data.messageId, data.reactions || []);
+      }
+    );
 
-    // Realtime Message Unsent
-    socket.on('message_unsent', (data: { messageId?: string; user1?: string; user2?: string }) => {
-      const currentUserId = useAuthStore.getState().user?._id;
-      if (!currentUserId || !data?.messageId) return;
-      const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
-      if (!friendId) return;
-      useMessageStore.getState().markMessageUnsent(friendId, data.messageId);
-    });
+    // Realtime Message Unsent (1-1 & Group)
+    socket.on(
+      'message_unsent',
+      (data: {
+        messageId?: string;
+        conversationId?: string | null;
+        user1?: string;
+        user2?: string | null;
+      }) => {
+        const currentUserId = useAuthStore.getState().user?._id;
+        if (!currentUserId || !data?.messageId) return;
+        if (data.conversationId) {
+          useMessageStore.getState().markGroupMessageUnsent(data.conversationId, data.messageId);
+          return;
+        }
+        const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+        if (!friendId) return;
+        useMessageStore.getState().markMessageUnsent(friendId, data.messageId);
+      }
+    );
 
     activeSocket = socket;
     set({ socket, connected: socket.connected });

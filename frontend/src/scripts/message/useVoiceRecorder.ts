@@ -9,12 +9,14 @@ import { getErrorName } from '../../contexts/webrtc/webrtcHelpers';
 interface UseVoiceRecorderOptions {
   currentUser: User | null | undefined;
   userChoosen: User | undefined;
+  activeGroupId?: string | null;
   isUploadingFiles: boolean;
   setIsUploadingFiles: (val: boolean) => void;
   setUploadError: (val: string | null) => void;
   replyingToMessage: Message | null;
   setReplyingToMessage: (msg: Message | null) => void;
   appendMessage: (friendId: string, msg: Message) => void;
+  appendGroupMessage?: (groupId: string, msg: Message, isActiveRoom?: boolean) => void;
   socket: Socket | null;
   onVoiceSent: () => void;
 }
@@ -22,12 +24,14 @@ interface UseVoiceRecorderOptions {
 export const useVoiceRecorder = ({
   currentUser,
   userChoosen,
+  activeGroupId = null,
   isUploadingFiles,
   setIsUploadingFiles,
   setUploadError,
   replyingToMessage,
   setReplyingToMessage,
   appendMessage,
+  appendGroupMessage,
   socket,
   onVoiceSent,
 }: UseVoiceRecorderOptions) => {
@@ -57,7 +61,7 @@ export const useVoiceRecorder = ({
   }, []);
 
   const startVoiceRecording = useCallback(async () => {
-    if (!userChoosen || !currentUser || isRecordingVoice || isUploadingFiles) return;
+    if ((!userChoosen && !activeGroupId) || !currentUser || isRecordingVoice || isUploadingFiles) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setUploadError('Trình duyệt không hỗ trợ ghi âm tin nhắn thoại.');
       return;
@@ -102,7 +106,7 @@ export const useVoiceRecorder = ({
       );
       cleanupVoiceRecorder();
     }
-  }, [userChoosen, currentUser, isRecordingVoice, isUploadingFiles, setUploadError, cleanupVoiceRecorder]);
+  }, [userChoosen, activeGroupId, currentUser, isRecordingVoice, isUploadingFiles, setUploadError, cleanupVoiceRecorder]);
 
   const cancelVoiceRecording = useCallback(() => {
     const recorder = mediaRecorderRef.current;
@@ -119,13 +123,14 @@ export const useVoiceRecorder = ({
 
   const sendVoiceRecording = useCallback(async () => {
     const recorder = mediaRecorderRef.current;
-    if (!recorder || !userChoosen || !currentUser) {
+    if (!recorder || (!userChoosen && !activeGroupId) || !currentUser) {
       cleanupVoiceRecorder();
       return;
     }
 
     const durationSec = Math.max(1, recordingSecondsRef.current);
-    const targetFriendId = userChoosen._id;
+    const targetFriendId = userChoosen?._id || null;
+    const targetGroupId = activeGroupId || null;
     const replyId = replyingToMessage?._id || null;
 
     await new Promise<void>((resolve) => {
@@ -156,21 +161,31 @@ export const useVoiceRecorder = ({
       const uploadedAtt = uploadRes.data?.attachment;
       if (!uploadedAtt?.url) throw new Error('Audio upload failed');
 
-      const res = await api.post('/api/messages/send', {
-        user2: targetFriendId,
-        content: '',
-        attachments: [{ ...uploadedAtt, duration: durationSec }],
-        messageType: 'media',
-        ...(replyId ? { replyTo: replyId } : {}),
-      });
-
-      const savedMessage = res.data.data;
-      appendMessage(targetFriendId, savedMessage);
-      if (socket) {
-        socket.emit('sendMessage', {
-          ...savedMessage,
-          receiverId: targetFriendId,
+      if (targetGroupId) {
+        const res = await api.post(`/api/conversations/${targetGroupId}/messages`, {
+          content: '',
+          attachments: [{ ...uploadedAtt, duration: durationSec }],
+          messageType: 'media',
+          ...(replyId ? { replyTo: replyId } : {}),
         });
+        appendGroupMessage?.(targetGroupId, res.data.data, true);
+      } else if (targetFriendId) {
+        const res = await api.post('/api/messages/send', {
+          user2: targetFriendId,
+          content: '',
+          attachments: [{ ...uploadedAtt, duration: durationSec }],
+          messageType: 'media',
+          ...(replyId ? { replyTo: replyId } : {}),
+        });
+
+        const savedMessage = res.data.data;
+        appendMessage(targetFriendId, savedMessage);
+        if (socket) {
+          socket.emit('sendMessage', {
+            ...savedMessage,
+            receiverId: targetFriendId,
+          });
+        }
       }
       setReplyingToMessage(null);
       onVoiceSent();
@@ -181,12 +196,14 @@ export const useVoiceRecorder = ({
     }
   }, [
     userChoosen,
+    activeGroupId,
     currentUser,
     replyingToMessage,
     cleanupVoiceRecorder,
     setUploadError,
     setIsUploadingFiles,
     appendMessage,
+    appendGroupMessage,
     socket,
     setReplyingToMessage,
     onVoiceSent,
