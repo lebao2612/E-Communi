@@ -1,5 +1,6 @@
 const { createClient } = require('redis');
 const { createAdapter } = require('@socket.io/redis-adapter');
+const logger = require('../utils/logger');
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 5000;
 
@@ -38,7 +39,7 @@ const attachRedisAdapter = async (
     const normalizedUrl = typeof redisUrl === 'string' ? redisUrl.trim() : '';
 
     if (!normalizedUrl) {
-        console.log('ℹ️ [Socket.IO] REDIS_URL not configured — using default in-memory adapter');
+        logger.info('[Socket.IO] REDIS_URL not configured — using default in-memory adapter');
         return {
             enabled: false,
             mode: 'memory',
@@ -65,16 +66,16 @@ const attachRedisAdapter = async (
         subClient = pubClient.duplicate();
 
         pubClient.on('error', (err) => {
-            console.error('⚠️ [Socket.IO Redis Pub] Client error:', err.message);
+            logger.error({ err: err.message }, '[Socket.IO Redis Pub] Client error');
         });
         subClient.on('error', (err) => {
-            console.error('⚠️ [Socket.IO Redis Sub] Client error:', err.message);
+            logger.error({ err: err.message }, '[Socket.IO Redis Sub] Client error');
         });
 
         await Promise.all([pubClient.connect(), subClient.connect()]);
 
         io.adapter(createAdapterFn(pubClient, subClient));
-        console.log('✅ [Socket.IO] Redis Pub/Sub adapter connected and active');
+        logger.info('[Socket.IO] Redis Pub/Sub adapter connected and active');
 
         return {
             enabled: true,
@@ -84,8 +85,9 @@ const attachRedisAdapter = async (
             },
         };
     } catch (err) {
-        console.warn(
-            `⚠️ [Socket.IO] Failed to connect Redis adapter (${err.message}) — falling back to in-memory adapter`
+        logger.warn(
+            { err: err.message },
+            '[Socket.IO] Failed to connect Redis adapter — falling back to in-memory adapter'
         );
         await Promise.allSettled([safeQuitClient(pubClient), safeQuitClient(subClient)]);
 

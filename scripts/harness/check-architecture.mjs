@@ -82,17 +82,8 @@ for (const routePath of publicAuthPaths) {
   }
 }
 
-// 5. File-size budgets (prevent God-file growth; existing large files are grandfathered with strict ceilings)
+// 5. File-size budgets (every non-test source file must stay <= 600 lines)
 const DEFAULT_MAX_LINES = 600;
-const GRANDFATHERED_MAX_LINES = {
-  'frontend/src/components/Post/Post.tsx': 1750,
-  'backend/services/postService.js': 950,
-  'frontend/src/pages/ProfilePage/Profile.tsx': 860,
-  'frontend/src/contexts/WebRTCContext.tsx': 830,
-  'backend/services/authService.js': 760,
-  'frontend/src/scripts/message.ts': 750,
-  'frontend/src/pages/MessagePage/Message.tsx': 680,
-};
 
 const allSourceFiles = [
   ...walkFiles(path.join(rootDir, 'backend'), ['.js']),
@@ -103,11 +94,8 @@ for (const full of allSourceFiles) {
   const rel = path.relative(rootDir, full).replace(/\\/g, '/');
   if (rel.endsWith('.test.ts') || rel.endsWith('.test.tsx') || rel.endsWith('.test.js')) continue;
   const lineCount = fs.readFileSync(full, 'utf8').split(/\r?\n/).length;
-  const ceiling = GRANDFATHERED_MAX_LINES[rel] ?? DEFAULT_MAX_LINES;
-  if (lineCount > ceiling) {
-    errors.push(`File-size budget exceeded: ${rel} has ${lineCount} lines (max ${ceiling}). Split into smaller modules.`);
-  } else if (GRANDFATHERED_MAX_LINES[rel] && lineCount > DEFAULT_MAX_LINES) {
-    warnings.push(`Refactor candidate: ${rel} (${lineCount} lines, grandfathered ceiling ${ceiling}).`);
+  if (lineCount > DEFAULT_MAX_LINES) {
+    errors.push(`File-size budget exceeded: ${rel} has ${lineCount} lines (max ${DEFAULT_MAX_LINES}). Split into smaller modules.`);
   }
 }
 

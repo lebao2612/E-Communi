@@ -5,6 +5,7 @@ import { Post as PostType } from '../../types/post';
 import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './hashtag.scss';
 
 const PAGE_LIMIT = 10;
@@ -42,9 +43,9 @@ const HashtagPage = () => {
             setPosts((prev) => (cursor ? [...prev, ...batch] : batch));
             setNextCursor(res.data?.nextCursor ?? null);
             setHasMore(Boolean(res.data?.hasMore));
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Failed to load hashtag posts:', err);
-            setError(err?.response?.data?.error || 'Không thể tải bài viết theo chủ đề này.');
+            setError(getApiErrorMessage(err, 'Không thể tải bài viết theo chủ đề này.'));
         } finally {
             setIsLoading(false);
             setIsLoadingMore(false);

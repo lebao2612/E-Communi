@@ -3,8 +3,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import images from "../../assets/images/index";
 import api, { setAccessToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
-import GoogleLoginButton from '../../components/GoogleAuth/GoogleLoginButton';
+import GoogleLoginButton, { GoogleDefaultInfo } from '../../components/GoogleAuth/GoogleLoginButton';
 import GoogleCompleteModal from '../../components/GoogleAuth/GoogleCompleteModal';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import '../LoginPage/login.scss';
 
 type RegisterStep = 'FORM' | 'VERIFY_OTP';
@@ -42,7 +43,7 @@ const Register = () => {
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [googleSetupData, setGoogleSetupData] = useState<{
     googleSetupToken: string;
-    defaultInfo: any;
+    defaultInfo: GoogleDefaultInfo;
   } | null>(null);
 
   const autoResentEmailRef = useRef<string | null>(null);
@@ -64,9 +65,9 @@ const Register = () => {
           setCountdown(60);
           setSuccessMessage('Mã xác thực OTP mới đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư.');
         })
-        .catch((err: any) => {
+        .catch((err: unknown) => {
           setCountdown(0);
-          setError(err.response?.data?.error || 'Không thể tự động gửi mã OTP. Vui lòng bấm "Gửi lại mã ngay".');
+          setError(getApiErrorMessage(err, 'Không thể tự động gửi mã OTP. Vui lòng bấm "Gửi lại mã ngay".'));
         })
         .finally(() => {
           setResendLoading(false);
@@ -130,8 +131,8 @@ const Register = () => {
       } else {
         navigate('/login');
       }
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Đăng ký thất bại. Vui lòng thử lại.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Đăng ký thất bại. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -161,8 +162,8 @@ const Register = () => {
       markLoggedIn();
 
       navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Mã xác thực không hợp lệ hoặc đã hết hạn.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Mã xác thực không hợp lệ hoặc đã hết hạn.'));
     } finally {
       setLoading(false);
     }
@@ -180,8 +181,8 @@ const Register = () => {
       });
       setCountdown(60);
       setSuccessMessage('Mã xác thực mới đã được gửi lại vào email của bạn.');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Không thể gửi lại mã lúc này. Vui lòng thử lại.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Không thể gửi lại mã lúc này. Vui lòng thử lại.'));
     } finally {
       setResendLoading(false);
     }

@@ -65,4 +65,8 @@ const messageSchema = new mongoose.Schema({
   },
 });
 
+// Compound indexes for 1-1 conversation cursor pagination and unread aggregation
+messageSchema.index({ user1: 1, user2: 1, _id: -1 });
+messageSchema.index({ user2: 1, isRead: 1, user1: 1 });
+
 module.exports = mongoose.model('Message', messageSchema);

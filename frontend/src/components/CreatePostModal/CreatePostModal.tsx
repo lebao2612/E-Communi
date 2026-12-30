@@ -8,6 +8,7 @@ import {
     MentionSuggestionsPopover,
 } from '../MentionAutocomplete/MentionAutocomplete';
 import { toast } from '../../stores/toastStore';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './createPostModal.scss';
 
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
@@ -198,7 +199,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
 
             // 3. Create Post
             setUploadStatus('Đang đăng bài...');
-            const payload: Record<string, any> = {
+            const payload: Record<string, unknown> = {
                 content,
                 images: imageUrls,
                 media: mediaItems,
@@ -231,13 +232,9 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ isOpen, onClose, user
             toast.success('Đăng bài viết thành công!');
             onPostCreated();
             onClose();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error('Error creating post:', error);
-            const serverMsg =
-                error?.response?.data?.error ||
-                error?.response?.data?.message ||
-                'Không thể đăng bài viết. Vui lòng thử lại.';
-            toast.error(serverMsg);
+            toast.error(getApiErrorMessage(error, 'Không thể đăng bài viết. Vui lòng thử lại.'));
         } finally {
             setIsLoading(false);
             setUploadStatus('');

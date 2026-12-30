@@ -9,6 +9,7 @@ const Notification = require('../models/Notification');
 const Message = require('../models/Message');
 const User = require('../models/User');
 const { attachRedisAdapter } = require('../config/redisAdapter');
+const logger = require('../utils/logger');
 let ioInstance = null;
 let realtimeAdapterMode = 'memory';
 let closeAdapterFn = async () => {};
@@ -53,7 +54,7 @@ const isValidObjectId = (value) => {
 
 const emitPayloadError = (socket, event, reason) => {
     socket.emit('payload_error', { event, reason });
-    console.warn(`⚠️ Invalid payload for ${event}: ${reason}`);
+    logger.warn({ event, reason }, 'Invalid socket payload');
 };
 
 const extractSocketToken = (socket) => {
@@ -144,7 +145,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             io.to(callerId).emit('receiveMessage', systemMsg);
             io.to(receiverId).emit('receiveMessage', systemMsg);
         } catch (err) {
-            console.error(`⚠️ Failed to persist call history (${outcome}):`, err.message);
+            logger.error({ outcome, err: err.message }, 'Failed to persist call history');
         }
     };
 
@@ -173,7 +174,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             notifyMissed: true,
         });
 
-        console.log(`⏱️ Call timed out (40s) from ${callerId} to ${receiverId}`);
+        logger.info({ callerId, receiverId }, 'Call timed out (40s)');
     };
 
     io.use((socket, next) => {
@@ -194,9 +195,8 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     });
 
     io.on('connection', (socket) => {
-        console.log('🔌 User connected:', socket.id);
+        logger.debug({ socketId: socket.id, userId: socket.userId }, 'Socket connected');
         socket.join(socket.userId);
-        console.log(`✅ Authenticated user ${socket.userId} joined their room`);
 
         // Presence: Add user to online tracking
         if (!onlineUsers.has(socket.userId)) {
@@ -209,7 +209,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
         // If user was offline, broadcast user_online
         if (wasOffline) {
             io.emit('user_online', { userId: socket.userId });
-            console.log(`🟢 User ${socket.userId} is now online`);
+            logger.debug({ userId: socket.userId }, 'User online');
         }
 
         // Send current online users list to new connection
@@ -218,7 +218,6 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
         socket.on('join', () => {
             // Keep backward compatibility with existing FE flow.
             socket.join(socket.userId);
-            console.log(`✅ User ${socket.userId} joined their room`);
         });
 
         socket.on('sendMessage', (message) => {
@@ -229,7 +228,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             }
 
             io.to(receiverId).emit('receiveMessage', message);
-            console.log(`📨 Message sent to ${receiverId}`);
+            logger.debug({ receiverId }, 'Socket message relayed');
         });
 
         // Typing Indicator (Task 3.2)
@@ -283,7 +282,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                     return;
                 }
             } catch (err) {
-                console.warn('⚠️ Failed to check block status for call:', err.message);
+                logger.warn({ err: err.message }, 'Failed to check block status for call');
             }
 
             // Kiểm tra người nhận có đang online trên bất kỳ server instance nào không (hỗ trợ cả Redis Adapter)
@@ -298,7 +297,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                     return;
                 }
             } catch (err) {
-                console.warn('⚠️ Failed to check receiver sockets:', err.message);
+                logger.warn({ err: err.message }, 'Failed to check receiver sockets');
             }
 
             const payload = {
@@ -326,7 +325,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             });
 
             io.to(payload.receiverId).emit('incoming_call', payload);
-            console.log(`📞 Call requested from ${payload.callerId} to ${payload.receiverId}`);
+            logger.info({ callerId: payload.callerId, receiverId: payload.receiverId, type }, 'Call requested');
         });
 
         socket.on('accept_call', (data) => {
@@ -355,7 +354,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             };
 
             io.to(callerId).emit('call_accepted', payload);
-            console.log(`✅ Call accepted from ${payload.receiverId} by ${callerId}`);
+            logger.info({ callerId, receiverId: payload.receiverId }, 'Call accepted');
         });
 
         socket.on('reject_call', (data) => {
@@ -374,7 +373,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             };
 
             io.to(callerId).emit('call_rejected', payload);
-            console.log(`❌ Call rejected from ${payload.receiverId} by ${callerId}`);
+            logger.info({ callerId, receiverId: payload.receiverId }, 'Call rejected');
 
             if (pending) {
                 void persistCallSystemMessage({
@@ -398,7 +397,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
             const pendingByOther = clearPendingCall(toUserId, socket.userId);
 
             io.to(toUserId).emit('call_ended', { by: socket.userId });
-            console.log(`🛑 Call ended for ${toUserId}`);
+            logger.info({ toUserId, by: socket.userId }, 'Call ended');
 
             if (activeCall) {
                 const durationMs = Date.now() - activeCall.startedAt;
@@ -442,7 +441,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
         });
 
         socket.on('disconnect', () => {
-            console.log('❌ User disconnected:', socket.id);
+            logger.debug({ socketId: socket.id, userId: socket.userId }, 'Socket disconnected');
 
             // Clear any active typing indicators for this socket
             if (socket.typingTargets && socket.typingTargets.size > 0) {
@@ -495,7 +494,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
                 if (userSockets.size === 0) {
                     onlineUsers.delete(socket.userId);
                     io.emit('user_offline', { userId: socket.userId });
-                    console.log(`⚫ User ${socket.userId} is now offline`);
+                    logger.debug({ userId: socket.userId }, 'User offline');
                 }
             }
         });

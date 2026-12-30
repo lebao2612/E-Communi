@@ -6,6 +6,7 @@ import { Post } from '../types/post';
 import { useAuth } from '../contexts/AuthContext';
 import { useAuthStore } from '../stores/authStore';
 import { toast } from '../stores/toastStore';
+import { getApiErrorMessage } from '../utils/errorUtils';
 
 
 export const useProfileLogic = () => {
@@ -94,9 +95,9 @@ export const useProfileLogic = () => {
         try {
             const uploadRes = await api.post('/api/uploads/upload', formData);
             return uploadRes.data.imageUrl || null;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Avatar upload failed:", error);
-            toast.error(error?.response?.data?.error || "Tải ảnh đại diện thất bại. Vui lòng thử lại.");
+            toast.error(getApiErrorMessage(error, "Tải ảnh đại diện thất bại. Vui lòng thử lại."));
             return null;
         }
     };
@@ -112,9 +113,9 @@ export const useProfileLogic = () => {
         try {
             const uploadRes = await api.post('/api/uploads/upload', formData);
             return uploadRes.data.imageUrl || null;
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Cover image upload failed:", error);
-            toast.error(error?.response?.data?.error || "Tải ảnh bìa thất bại. Vui lòng thử lại.");
+            toast.error(getApiErrorMessage(error, "Tải ảnh bìa thất bại. Vui lòng thử lại."));
             return null;
         }
     };

@@ -88,7 +88,7 @@ pie title Tỷ lệ hoàn thiện tổng thể hệ thống (Cập nhật 11/202
 #### D. Quản Lý File, Vận Hành & Agent Harness (Media, DevOps & Harness)
 1. ~~**Nén ảnh `sharp` WebP, Automated Testing & CI/CD**~~ ✅ **ĐÃ HOÀN THIỆN** (Giai đoạn 4 & Agent Harness: `npm run verify`, ESLint, Jest + MongoDB Memory Server, Vitest, Playwright E2E, Docker Compose, Seed DB, Pino structured logging, `/health/ready`).
 2. **Push Notification ngoài tab**: Chưa có Service Worker / Web Push Notification khi người dùng tắt trình duyệt.
-3. **Refactor God Files & TypeScript `any`**: Tiếp tục tách nhỏ các file lớn (`Post.tsx`, `postService.js`, `Profile.tsx`, `WebRTCContext.tsx`) và giảm dần cảnh báo `no-explicit-any` được theo dõi tự động bởi `npm run harness:arch` và `npm run lint`.
+3. ~~**Refactor God Files, TypeScript `any`, Message Index & Pino Logger (Nhóm 1)**~~ ✅ **ĐÃ HOÀN THIỆN** — Tách nhỏ toàn bộ 7 God files (100% file nguồn ≤ 600 dòng, 0 cảnh báo kiến trúc), xóa sạch 73 `any` (`no-explicit-any: error`), bổ sung 2 compound index cho `Message`, chuyển 100% runtime backend log sang `pino`, mở rộng bộ Jest Integration Tests (MongoDB Memory Server) + Vitest Store/Component Tests.
 
 ---
 

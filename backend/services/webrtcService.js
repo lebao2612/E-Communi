@@ -1,4 +1,5 @@
 const twilio = require('twilio');
+const logger = require('../utils/logger');
 
 const DEFAULT_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -52,7 +53,7 @@ const getIceServers = async () => {
       return { iceServers, source: 'twilio' };
     }
   } catch (error) {
-    console.warn('⚠️ [WebRTC] Twilio ICE unavailable, falling back to default STUN:', error.message);
+    logger.warn({ err: error.message }, '[WebRTC] Twilio ICE unavailable, falling back to default STUN');
   }
 
   return { iceServers: DEFAULT_ICE_SERVERS, source: 'default-stun' };

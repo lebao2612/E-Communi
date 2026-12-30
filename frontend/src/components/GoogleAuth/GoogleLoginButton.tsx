@@ -2,17 +2,49 @@ import React, { useEffect, useRef, useState } from 'react';
 import api, { setAccessToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './GoogleLoginButton.scss';
 
+export interface GoogleDefaultInfo {
+  email: string;
+  fullname: string;
+  avatar?: string;
+  suggestedUsername: string;
+}
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GooglePromptNotification {
+  isNotDisplayed: () => boolean;
+  isSkippedMoment: () => boolean;
+}
+
+interface GoogleAccountsIdApi {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    auto_select?: boolean;
+    cancel_on_tap_outside?: boolean;
+  }) => void;
+  renderButton: (element: HTMLElement, options: Record<string, unknown>) => void;
+  prompt: (callback: (notification: GooglePromptNotification) => void) => void;
+}
+
 interface GoogleLoginButtonProps {
-  onNewUser: (data: { googleSetupToken: string; defaultInfo: any }) => void;
+  onNewUser: (data: { googleSetupToken: string; defaultInfo: GoogleDefaultInfo }) => void;
   onError: (errorMsg: string) => void;
   buttonText?: string;
 }
 
 declare global {
   interface Window {
-    google?: any;
+    google?: {
+      accounts?: {
+        id?: GoogleAccountsIdApi;
+      };
+    };
   }
 }
 
@@ -29,7 +61,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
 
   const clientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
 
-  const handleCredentialResponse = async (response: any) => {
+  const handleCredentialResponse = async (response: GoogleCredentialResponse) => {
     if (!response || !response.credential) {
       onError('Không nhận được mã xác thực từ Google. Vui lòng thử lại.');
       return;
@@ -58,13 +90,9 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
           defaultInfo: res.data.defaultInfo,
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Google login error:', err);
-      onError(
-        err.response?.data?.error ||
-        err.message ||
-        'Đăng nhập với Google thất bại. Vui lòng thử lại.'
-      );
+      onError(getApiErrorMessage(err, 'Đăng nhập với Google thất bại. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }
@@ -125,7 +153,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
 
     if (window.google?.accounts?.id) {
       // Kích hoạt Google One Tap / Prompt popup
-      window.google.accounts.id.prompt((notification: any) => {
+      window.google.accounts.id.prompt((notification: GooglePromptNotification) => {
         if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
           // Nếu prompt bị chặn, kích hoạt click vào nút ẩn
           const hiddenBtn = googleBtnRef.current?.querySelector('div[role="button"]') as HTMLElement;

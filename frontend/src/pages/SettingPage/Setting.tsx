@@ -10,6 +10,7 @@ import {
     setNotificationSoundEnabled,
     playNotificationSound,
 } from '../../utils/notificationSound';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './setting.scss';
 
 interface SafetyUserItem {
@@ -143,8 +144,8 @@ const Setting = () => {
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
-        } catch (err: any) {
-            setPasswordError(err?.response?.data?.error || 'Đổi mật khẩu thất bại. Vui lòng thử lại.');
+        } catch (err: unknown) {
+            setPasswordError(getApiErrorMessage(err, 'Đổi mật khẩu thất bại. Vui lòng thử lại.'));
         } finally {
             setIsSubmitting(false);
         }

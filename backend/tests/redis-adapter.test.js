@@ -1,4 +1,5 @@
 const { attachRedisAdapter } = require('../config/redisAdapter');
+const logger = require('../utils/logger');
 
 describe('Socket.IO Redis Adapter (Task 8.3)', () => {
   afterEach(() => {
@@ -71,7 +72,7 @@ describe('Socket.IO Redis Adapter (Task 8.3)', () => {
     };
     const createClientFn = jest.fn().mockReturnValue(pubClient);
 
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
 
     const result = await attachRedisAdapter(mockIo, {
       redisUrl: 'redis://127.0.0.1:6379',

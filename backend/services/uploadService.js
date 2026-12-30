@@ -2,6 +2,7 @@ const sharp = require('sharp');
 const { uploadToCloudinary, allowedImageMimeTypes, allowedVideoMimeTypes } = require('../middleware/uploadMiddleware');
 const { moderateImageBuffer } = require('./contentModerationService');
 const { createHttpError } = require('../utils/errorHelpers');
+const logger = require('../utils/logger');
 
 const MAX_IMAGE_DIMENSION = 1920;
 const WEBP_QUALITY = 80;
@@ -29,15 +30,20 @@ const optimizeImageBuffer = async (buffer, mimetype) => {
 
         if (optimizedBuffer.length < buffer.length) {
             const savedPct = Math.round((1 - optimizedBuffer.length / buffer.length) * 100);
-            console.log(
-                `🖼️ [sharp] Compressed ${(buffer.length / 1024).toFixed(1)}KB -> ${(optimizedBuffer.length / 1024).toFixed(1)}KB (-${savedPct}%)`
+            logger.info(
+                {
+                    originalKb: Number((buffer.length / 1024).toFixed(1)),
+                    optimizedKb: Number((optimizedBuffer.length / 1024).toFixed(1)),
+                    savedPct,
+                },
+                '[sharp] Compressed image to WebP'
             );
             return { buffer: optimizedBuffer, optimized: true };
         }
 
         return { buffer, optimized: false };
     } catch (err) {
-        console.warn('⚠️ [sharp] Image optimization skipped, using original buffer:', err.message);
+        logger.warn({ err: err.message }, '[sharp] Image optimization skipped, using original buffer');
         return { buffer, optimized: false };
     }
 };
@@ -62,7 +68,7 @@ const mapModerationErrorToHttpError = (error) => {
     return error;
 };
 
-const uploadImage = async ({ file, userId }) => {
+const uploadImage = async ({ file, userId: _userId }) => {
     try {
         const moderation = await moderateImageBuffer(file.buffer);
 

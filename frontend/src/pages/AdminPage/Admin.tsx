@@ -6,6 +6,7 @@ import NotFoundState from '../../components/NotFoundState/NotFoundState';
 import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import { toast } from '../../stores/toastStore';
 import images from '../../assets/images';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './Admin.scss';
 
 type AdminTab = 'overview' | 'reports' | 'users';
@@ -36,7 +37,16 @@ interface AdminReport {
     status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
     createdAt: string;
     reporter?: { username: string; fullname: string; avatar?: string };
-    targetPreview?: any;
+    targetPreview?: {
+        content?: string;
+        quoteText?: string;
+        user?: { username?: string; fullname?: string };
+        username?: string;
+        fullname?: string;
+        isSuspended?: boolean;
+        authorUsername?: string;
+        deleted?: boolean;
+    } | null;
 }
 
 interface AdminUserRow {
@@ -82,8 +92,8 @@ const Admin: React.FC = () => {
             const res = await api.get('/api/admin/stats');
             setOverview(res.data?.overview || null);
             setDailyActivity(res.data?.dailyActivity || []);
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể tải thống kê quản trị.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể tải thống kê quản trị.'));
         } finally {
             setIsLoading(false);
         }
@@ -95,8 +105,8 @@ const Admin: React.FC = () => {
         try {
             const res = await api.get('/api/admin/reports', { params: { status: statusFilter, limit: 50 } });
             setReports(res.data?.reports || []);
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể tải danh sách báo cáo.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể tải danh sách báo cáo.'));
         } finally {
             setIsLoading(false);
         }
@@ -108,8 +118,8 @@ const Admin: React.FC = () => {
         try {
             const res = await api.get('/api/admin/users', { params: { q, limit: 50 } });
             setAdminUsers(res.data?.users || []);
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể tải danh sách người dùng.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể tải danh sách người dùng.'));
         } finally {
             setIsLoading(false);
         }
@@ -138,8 +148,8 @@ const Admin: React.FC = () => {
             toast.success(res.data?.message || 'Đã xử lý báo cáo.');
             void fetchReports(reportStatusFilter);
             void fetchOverview();
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Xử lý báo cáo thất bại.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Xử lý báo cáo thất bại.'));
         }
     };
 
@@ -152,8 +162,8 @@ const Admin: React.FC = () => {
                 )
             );
             toast.success(res.data?.message || 'Đã cập nhật tích xanh.');
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể cập nhật tích xanh.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể cập nhật tích xanh.'));
         }
     };
 
@@ -166,8 +176,8 @@ const Admin: React.FC = () => {
                 )
             );
             toast.warning(res.data?.message || 'Đã cập nhật trạng thái tài khoản.');
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể cập nhật trạng thái tài khoản.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái tài khoản.'));
         }
     };
 

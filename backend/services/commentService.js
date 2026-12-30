@@ -1,4 +1,5 @@
 const Comment = require('../models/Comment');
+const logger = require('../utils/logger');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const { createNotification } = require('./notificationService');
@@ -84,7 +85,7 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
             type: 'comment',
             postId: post._id,
             commentId: newComment._id,
-        }).catch((err) => console.error('Comment notification error:', err));
+        }).catch((err) => logger.error({ err: err.message }, 'Comment notification error'));
     }
 
     if (replyTo && replyTo.toString() !== post.user.toString() && replyTo.toString() !== userId.toString()) {
@@ -94,7 +95,7 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
             type: 'reply_comment',
             postId: post._id,
             commentId: newComment._id,
-        }).catch((err) => console.error('Reply notification error:', err));
+        }).catch((err) => logger.error({ err: err.message }, 'Reply notification error'));
     }
 
     notifyMentionedUsers({
@@ -103,7 +104,7 @@ const addComment = async ({ postId, userId, content, parentId = null }) => {
         postId: post._id,
         commentId: newComment._id,
         excludeUserIds: [post.user, replyTo].filter(Boolean),
-    }).catch((err) => console.error('Comment mention notification error:', err));
+    }).catch((err) => logger.error({ err: err.message }, 'Comment mention notification error'));
 
     return {
         message: 'Comment added successfully',

@@ -2,6 +2,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import images from "../../assets/images/index";
 import api from '../../api/axios';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import '../LoginPage/login.scss';
 
 type Step = 'REQUEST_OTP' | 'VERIFY_OTP' | 'RESET_PASSWORD' | 'COMPLETED';
@@ -61,8 +62,8 @@ const ForgotPassword = () => {
             setMaskedEmail(res.data.maskedEmail || res.data.email);
             setStep('VERIFY_OTP');
             setCountdown(60); // Bắt đầu đếm ngược 60 giây
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Không thể gửi mã xác nhận. Vui lòng thử lại.');
+        } catch (err: unknown) {
+            setError(getApiErrorMessage(err, 'Không thể gửi mã xác nhận. Vui lòng thử lại.'));
         } finally {
             setLoading(false);
         }
@@ -79,8 +80,8 @@ const ForgotPassword = () => {
                 identifier: email || identifier.trim(),
             });
             setCountdown(60);
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Gửi lại mã thất bại. Vui lòng thử lại.');
+        } catch (err: unknown) {
+            setError(getApiErrorMessage(err, 'Gửi lại mã thất bại. Vui lòng thử lại.'));
         } finally {
             setLoading(false);
         }
@@ -106,8 +107,8 @@ const ForgotPassword = () => {
 
             setResetToken(res.data.resetToken);
             setStep('RESET_PASSWORD');
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Mã OTP không hợp lệ hoặc đã hết hạn.');
+        } catch (err: unknown) {
+            setError(getApiErrorMessage(err, 'Mã OTP không hợp lệ hoặc đã hết hạn.'));
         } finally {
             setLoading(false);
         }
@@ -144,8 +145,8 @@ const ForgotPassword = () => {
             });
 
             setStep('COMPLETED');
-        } catch (err: any) {
-            setError(err.response?.data?.error || 'Đặt lại mật khẩu thất bại. Vui lòng thử lại.');
+        } catch (err: unknown) {
+            setError(getApiErrorMessage(err, 'Đặt lại mật khẩu thất bại. Vui lòng thử lại.'));
         } finally {
             setLoading(false);
         }

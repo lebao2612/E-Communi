@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const logger = require('../utils/logger');
 
 const connectDatabase = async () => {
   if (!process.env.MONGO_URI) {
@@ -6,7 +7,7 @@ const connectDatabase = async () => {
   }
 
   await mongoose.connect(process.env.MONGO_URI);
-  console.log('✅ MongoDB connected');
+  logger.info('MongoDB connected');
 };
 
 module.exports = {

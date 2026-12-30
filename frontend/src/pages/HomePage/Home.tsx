@@ -10,6 +10,7 @@ import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
+import { extractEntityId, IdRef } from '../../utils/errorUtils';
 
 
 const Home = () => {
@@ -82,7 +83,7 @@ const Home = () => {
     const followingIdSet = useMemo(() => {
         const list = user?.following || [];
         return new Set(
-            list.map((item: any) => (typeof item === 'string' ? item : item?._id)).filter(Boolean)
+            list.map((item) => extractEntityId(item as IdRef)).filter(Boolean)
         );
     }, [user?.following]);
 
@@ -105,7 +106,7 @@ const Home = () => {
             if (currentlyFollowing) {
                 await api.post(`/api/users/unfollow/${targetUserId}`);
                 const nextFollowing = (user.following || []).filter(
-                    (item: any) => (typeof item === 'string' ? item : item?._id) !== targetUserId
+                    (item) => extractEntityId(item as IdRef) !== targetUserId
                 );
                 setAuthUser({ ...user, following: nextFollowing });
             } else {

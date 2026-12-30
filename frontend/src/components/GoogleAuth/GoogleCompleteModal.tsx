@@ -2,6 +2,7 @@ import React, { useState, FormEvent } from 'react';
 import api, { setAccessToken } from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './GoogleCompleteModal.scss';
 
 interface GoogleCompleteModalProps {
@@ -66,8 +67,8 @@ const GoogleCompleteModal: React.FC<GoogleCompleteModalProps> = ({
 
       onClose();
       navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Hoàn tất thông tin thất bại. Vui lòng thử lại.');
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Hoàn tất thông tin thất bại. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }

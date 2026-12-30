@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './changeprofile.scss';
 import { useHomeLogic } from '../../scripts/home';
 import { useAuthStore } from '../../stores/authStore';
@@ -128,7 +129,7 @@ const ChangeProfile = () => {
 
         setIsSaving(true);
         try {
-            const payload: Record<string, any> = {
+            const payload: Record<string, unknown> = {
                 fullname: trimmedFullname,
                 bio: newUserBio.trim(),
                 socialLinks,
@@ -145,13 +146,9 @@ const ChangeProfile = () => {
             setAuthUser({ ...user, ...(res.data || {}), ...payload });
             toast.success('Cập nhật hồ sơ thành công!');
             navigate(`/${user.username}`);
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Update profile failed:', err);
-            toast.error(
-                err?.response?.data?.error ||
-                err?.response?.data?.message ||
-                'Không thể cập nhật hồ sơ. Vui lòng thử lại.'
-            );
+            toast.error(getApiErrorMessage(err, 'Không thể cập nhật hồ sơ. Vui lòng thử lại.'));
         } finally {
             setIsSaving(false);
         }

@@ -4,8 +4,9 @@ import images from "../../assets/images/index";
 import { setAccessToken } from '../../api/axios';
 import api from '../../api/axios';
 import { useAuth } from '../../contexts/AuthContext';
-import GoogleLoginButton from '../../components/GoogleAuth/GoogleLoginButton';
+import GoogleLoginButton, { GoogleDefaultInfo } from '../../components/GoogleAuth/GoogleLoginButton';
 import GoogleCompleteModal from '../../components/GoogleAuth/GoogleCompleteModal';
+import { getApiErrorData, getApiErrorMessage } from '../../utils/errorUtils';
 import './login.scss';
 
 interface LoginResponse {
@@ -25,7 +26,7 @@ const Login = () => {
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
   const [googleSetupData, setGoogleSetupData] = useState<{
     googleSetupToken: string;
-    defaultInfo: any;
+    defaultInfo: GoogleDefaultInfo;
   } | null>(null);
 
   const { markLoggedIn } = useAuth();
@@ -57,11 +58,12 @@ const Login = () => {
       markLoggedIn();
 
       navigate('/');
-    } catch (err: any) {
-      if (err.response?.data?.requireEmailVerification) {
-        setUnverifiedEmail(err.response.data.email || username.trim());
+    } catch (err: unknown) {
+      const errData = getApiErrorData(err);
+      if (errData?.requireEmailVerification) {
+        setUnverifiedEmail(errData.email || username.trim());
       }
-      setError(err.response?.data?.error || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.');
+      setError(getApiErrorMessage(err, 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.'));
     } finally {
       setLoading(false);
     }

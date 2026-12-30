@@ -1,4 +1,5 @@
 import { User } from "./user";
+import { Comment } from "./comment";
 
 export type PostTypeKind = 'original' | 'repost' | 'quote';
 export type ReplyPolicy = 'everyone' | 'followers' | 'nobody';
@@ -37,6 +38,6 @@ export interface Post {
     hashtags?: string[];
     createdAt?: string;
     likes?: string[];
-    comments?: string[] | any[];
+    comments?: Array<string | Comment>;
     commentsCount?: number;
 }

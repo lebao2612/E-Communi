@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const logger = require('../utils/logger');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
@@ -116,7 +117,7 @@ const followUser = async ({ currentUserId, targetUserId }) => {
         recipientId: targetUserId,
         senderId: currentUserId,
         type: 'follow',
-    }).catch((err) => console.error('Follow notification error:', err));
+    }).catch((err) => logger.error({ err: err.message }, 'Follow notification error'));
 
     return { message: 'Theo dõi người dùng thành công' };
 };
@@ -470,7 +471,7 @@ const getSuggestedUsers = async ({ currentUserId, limit = 6 }) => {
         })
         .sort((a, b) => b.mutualCount - a.mutualCount || b.followerCount - a.followerCount)
         .slice(0, safeLimit)
-        .map(({ followerCount, ...rest }) => rest);
+        .map(({ followerCount: _followerCount, ...rest }) => rest);
 
     return { users: ranked };
 };

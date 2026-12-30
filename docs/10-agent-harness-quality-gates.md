@@ -35,7 +35,11 @@ npm run db:reset             # Xóa sạch & seed lại DB local
 
 ---
 
-## 3. Quy ước Tech Debt & Nâng cấp dần
+## 3. Quy ước Kiến Trúc & Chất Lượng Đã Siết Chặt (Nhóm 1 Hoàn Thành)
 
-- Các "God files" cũ (`Post.tsx`, `postService.js`, `Profile.tsx`, `WebRTCContext.tsx`, `authService.js`, `message.ts`, `Message.tsx`) được gắn trần kích thước (grandfathered ceiling) trong `scripts/harness/check-architecture.mjs` để chặn phình to thêm; mọi file mới bị giới hạn tối đa **600 dòng**.
-- Các cảnh báo `@typescript-eslint/no-explicit-any` và React Compiler (`react-hooks/set-state-in-effect`) được giữ ở mức `warn` để theo dõi và refactor dần mà không làm gãy CI hiện tại.
+- **File-size budget cứng (≤ 600 dòng/file, 0 ngoại lệ)**: Toàn bộ 7 God-files cũ đã được tách thành các module/component độc lập:
+  - Backend: `backend/services/post/` (`postHelpers`, `postFeedService`, `postCrudService`, `postInteractionService`) + facade `postService.js`; `backend/services/auth/` (`authSessionService`, `authPasswordService`, `authOAuthService`, `authVerificationService`) + facade `authService.js`.
+  - Frontend: `components/Post/` (`PostHeader`, `PostMediaGallery`, `PostPollCard`, `EmbeddedOriginalPost`, `PostActionsBar`, `PostCommentSection`, `CommentThread`, `PostModals`, `usePostComments`), `pages/ProfilePage/components/` (`ProfileHeader`, `ProfileContentTabs`, `FollowListModal`, `profileMeta`), `contexts/webrtc/` (`webrtcHelpers`, `usePeerSession`), `pages/MessagePage/components/` (`MessageBubble`, `ChatComposer`, `messageHelpers`) & `scripts/message/` (`usePendingChatFiles`, `useVoiceRecorder`).
+- **TypeScript Strict (`no-explicit-any: error`)**: Đã dọn sạch 100% `any` (73 → 0) nhờ helper `frontend/src/utils/errorUtils.ts` và ép rule `@typescript-eslint/no-explicit-any` ở mức `error`.
+- **Database Indexing & Observability**: Đã thêm compound index `{ user1: 1, user2: 1, _id: -1 }` và `{ user2: 1, isRead: 1, user1: 1 }` cho `Message`, đồng thời chuyển toàn bộ runtime `console.*` của Backend sang `pino` structured logger (`backend/utils/logger.js`).
+- **Độ phủ kiểm thử mở rộng**: Backend Jest unit + multi-domain MongoDB Memory Server integration tests (`message`, `comment`, `notification`, `search`, `report`, `post`, `follow`, `/health/ready`); Frontend Vitest cho `authStore`, `toastStore`, `feedStore`, `messageStore`, `notificationStore`, `axios`, `NotFoundState`, `PostPollCard`.

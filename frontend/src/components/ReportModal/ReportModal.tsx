@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import api from '../../api/axios';
 import { toast } from '../../stores/toastStore';
+import { getApiErrorMessage } from '../../utils/errorUtils';
 import './ReportModal.scss';
 
 interface ReportModalProps {
@@ -48,8 +49,8 @@ const ReportModal: React.FC<ReportModalProps> = ({
             setDetails('');
             setReason('spam');
             onClose();
-        } catch (err: any) {
-            toast.error(err?.response?.data?.error || 'Không thể gửi báo cáo. Vui lòng thử lại.');
+        } catch (err: unknown) {
+            toast.error(getApiErrorMessage(err, 'Không thể gửi báo cáo. Vui lòng thử lại.'));
         } finally {
             setIsSubmitting(false);
         }

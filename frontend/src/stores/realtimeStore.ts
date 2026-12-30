@@ -4,6 +4,8 @@ import { usePresenceStore } from './presenceStore';
 import { playNotificationSound } from '../utils/notificationSound';
 import { useMessageStore } from './messageStore';
 import { useNotificationStore } from './notificationStore';
+import { AppNotification } from '../types/notification';
+import { Message, MessageReaction } from '../types/message';
 import { useAuthStore } from './authStore';
 import api from '../api/axios';
 
@@ -69,7 +71,7 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     });
 
     // Realtime notification listener
-    socket.on('new_notification', (notification: any) => {
+    socket.on('new_notification', (notification: AppNotification) => {
       console.log('🔔 New notification received:', notification);
       useNotificationStore.getState().addRealtimeNotification(notification);
       playNotificationSound(0.2);
@@ -92,7 +94,7 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     });
 
     // Global message listener - play notification sound for all incoming messages
-    socket.on('receiveMessage', (message: any) => {
+    socket.on('receiveMessage', (message: Message) => {
       console.log('📨 Message received:', message);
       const currentUserId = useAuthStore.getState().user?._id;
       const conversationFriendId = currentUserId && message.user1 === currentUserId
@@ -126,7 +128,7 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
     });
 
     // Realtime Message Reactions
-    socket.on('message_reaction_updated', (data: { messageId?: string; user1?: string; user2?: string; reactions?: any[] }) => {
+    socket.on('message_reaction_updated', (data: { messageId?: string; user1?: string; user2?: string; reactions?: MessageReaction[] }) => {
       const currentUserId = useAuthStore.getState().user?._id;
       if (!currentUserId || !data?.messageId) return;
       const friendId = data.user1 === currentUserId ? data.user2 : data.user1;

@@ -151,9 +151,10 @@ const run = async () => {
     await Post.updateOne({ _id: post1._id }, { $addToSet: { comments: comment._id } });
 
     await Message.create({
-      sender: alice._id,
-      receiver: bob._id,
-      text: 'Hey Bob, test tin nhắn realtime 1-1 từ seed fixture!',
+      user1: alice._id,
+      user2: bob._id,
+      content: 'Hey Bob, test tin nhắn realtime 1-1 từ seed fixture!',
+      messageType: 'text',
       isRead: false,
     });
 
