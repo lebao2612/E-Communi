@@ -1,14 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import images from '../../assets/images';
 import { useAuth } from '../../contexts/AuthContext';
 import { useStoryStore } from '../../stores/storyStore';
+import { toast } from '../../stores/toastStore';
 import CreateStoryModal from './CreateStoryModal';
 import StoryViewerModal from './StoryViewerModal';
 import './Stories.scss';
 
 const StoriesBar: React.FC = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const storyGroups = useStoryStore((state) => state.storyGroups);
+  const isLoading = useStoryStore((state) => state.isLoading);
   const fetchStoryFeed = useStoryStore((state) => state.fetchStoryFeed);
   const prependOwnStory = useStoryStore((state) => state.prependOwnStory);
   const markStoryViewed = useStoryStore((state) => state.markStoryViewed);
@@ -20,11 +25,36 @@ const StoriesBar: React.FC = () => {
     groupIdx: number;
     storyIdx: number;
   } | null>(null);
+  const hasFetchedFeedRef = useRef(false);
 
   useEffect(() => {
     if (!user?._id) return;
-    void fetchStoryFeed();
+    void fetchStoryFeed().finally(() => {
+      hasFetchedFeedRef.current = true;
+    });
   }, [user?._id, fetchStoryFeed]);
+
+  // Auto-open story when clicking a story_react notification (/?openStory=<storyId>)
+  useEffect(() => {
+    const openStoryId = new URLSearchParams(location.search).get('openStory');
+    if (!openStoryId || isLoading) return;
+
+    for (let gIdx = 0; gIdx < storyGroups.length; gIdx += 1) {
+      const sIdx = storyGroups[gIdx].stories.findIndex((s) => s._id === openStoryId);
+      if (sIdx >= 0) {
+        queueMicrotask(() => {
+          setViewerTarget({ groupIdx: gIdx, storyIdx: sIdx });
+        });
+        navigate('/', { replace: true });
+        return;
+      }
+    }
+
+    if (hasFetchedFeedRef.current) {
+      toast.info('Tin 24h này đã hết hạn hoặc bị xóa.');
+      navigate('/', { replace: true });
+    }
+  }, [location.search, storyGroups, isLoading, navigate]);
 
   if (!user) return null;
 

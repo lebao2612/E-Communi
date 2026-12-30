@@ -5,7 +5,15 @@ const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 /**
  * Create a new notification and emit realtime Socket.IO event if recipient is online
  */
-const createNotification = async ({ recipientId, senderId, type, postId = null, commentId = null }) => {
+const createNotification = async ({
+  recipientId,
+  senderId,
+  type,
+  postId = null,
+  commentId = null,
+  storyId = null,
+  reactionEmoji = null,
+}) => {
   if (!recipientId || !senderId || !type) return null;
 
   // Don't notify oneself
@@ -36,12 +44,36 @@ const createNotification = async ({ recipientId, senderId, type, postId = null, 
     }
   }
 
+  if (type === 'story_react' && storyId) {
+    const existingStoryNotif = await Notification.findOne({
+      recipient: recipientId,
+      sender: senderId,
+      type: 'story_react',
+      story: storyId,
+    });
+    if (existingStoryNotif) {
+      existingStoryNotif.reactionEmoji = reactionEmoji;
+      existingStoryNotif.createdAt = new Date();
+      existingStoryNotif.read = false;
+      await existingStoryNotif.save();
+      await existingStoryNotif.populate('sender', 'username fullname avatar');
+
+      const io = getIO();
+      if (io) {
+        io.to(recipientId.toString()).emit('new_notification', existingStoryNotif);
+      }
+      return existingStoryNotif;
+    }
+  }
+
   const notification = new Notification({
     recipient: recipientId,
     sender: senderId,
     type,
     post: postId,
     comment: commentId,
+    story: storyId,
+    reactionEmoji,
   });
 
   await notification.save();

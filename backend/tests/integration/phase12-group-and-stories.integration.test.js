@@ -270,6 +270,38 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
     expect(reactRes.statusCode).toBe(200);
     expect(reactRes.body.data.myReaction).toBe('🔥');
 
+    // 4b. Alice receives a story_react notification with emoji '🔥'
+    const aliceNotifs = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', aliceH);
+    expect(aliceNotifs.statusCode).toBe(200);
+    const storyNotif = aliceNotifs.body.notifications.find((n) => n.type === 'story_react');
+    expect(storyNotif).toBeTruthy();
+    expect(String(storyNotif.story)).toBe(publicStoryId);
+    expect(storyNotif.reactionEmoji).toBe('🔥');
+
+    // Changing reaction updates existing notification instead of duplicating
+    const reactChange = await request(app)
+      .post(`/api/stories/${publicStoryId}/react`)
+      .set('Authorization', bobH)
+      .send({ emoji: '❤️' });
+    expect(reactChange.statusCode).toBe(200);
+
+    const aliceNotifsAfter = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', aliceH);
+    const storyNotifsAfter = aliceNotifsAfter.body.notifications.filter(
+      (n) => n.type === 'story_react'
+    );
+    expect(storyNotifsAfter).toHaveLength(1);
+    expect(storyNotifsAfter[0].reactionEmoji).toBe('❤️');
+
+    // Restore 🔥 for viewers assertion below
+    await request(app)
+      .post(`/api/stories/${publicStoryId}/react`)
+      .set('Authorization', bobH)
+      .send({ emoji: '🔥' });
+
     // 5. Viewers list is owner-only
     const bobViewers = await request(app)
       .get(`/api/stories/${publicStoryId}/viewers`)

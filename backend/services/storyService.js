@@ -2,6 +2,8 @@ const mongoose = require('mongoose');
 const Story = require('../models/Story');
 const User = require('../models/User');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
+const { createNotification } = require('./notificationService');
+const logger = require('../utils/logger');
 
 const AUTHOR_SELECT = '_id username fullname avatar isVerifiedBadge';
 const MAX_ACTIVE_STORIES_PER_USER = 10;
@@ -226,6 +228,20 @@ const reactToStory = async ({ storyId, userId, emoji }) => {
   }
 
   await story.save();
+
+  if (myReaction && String(story.user) !== uid) {
+    try {
+      await createNotification({
+        recipientId: story.user,
+        senderId: userId,
+        type: 'story_react',
+        storyId: story._id,
+        reactionEmoji: myReaction,
+      });
+    } catch (err) {
+      logger.warn({ err: err.message, storyId: String(story._id) }, 'Failed to send story reaction notification');
+    }
+  }
 
   return {
     message: myReaction ? 'Đã thả cảm xúc cho tin' : 'Đã gỡ cảm xúc',

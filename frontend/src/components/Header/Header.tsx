@@ -83,6 +83,9 @@ function Header() {
 
         if (notif.type === 'missed_call' && notif.sender?._id) {
             navigate(`/message/${notif.sender._id}`);
+        } else if (notif.type === 'story_react') {
+            const storyParam = notif.story ? `?openStory=${encodeURIComponent(notif.story)}` : '';
+            navigate(`/${storyParam}`);
         } else if (notif.type === 'follow') {
             navigate(`/${notif.sender.username}`);
         } else if (notif.post) {
@@ -91,8 +94,8 @@ function Header() {
         }
     };
 
-    const getNotifIcon = (type: string) => {
-        switch (type) {
+    const getNotifIcon = (notif: AppNotification) => {
+        switch (notif.type) {
             case 'like':
                 return <i className="fa-solid fa-heart icon-like"></i>;
             case 'comment':
@@ -106,6 +109,12 @@ function Header() {
                 return <i className="fa-solid fa-at icon-comment"></i>;
             case 'missed_call':
                 return <i className="fa-solid fa-phone-slash icon-like"></i>;
+            case 'story_react':
+                return notif.reactionEmoji ? (
+                    <span className="notif-emoji-badge" aria-hidden="true">{notif.reactionEmoji}</span>
+                ) : (
+                    <i className="fa-solid fa-heart icon-like"></i>
+                );
             default:
                 return <i className="fa-solid fa-bell icon-default"></i>;
         }
@@ -128,6 +137,13 @@ function Header() {
                 return <><strong>{senderName}</strong> đã nhắc đến bạn.</>;
             case 'missed_call':
                 return <><strong>{senderName}</strong> đã gọi nhỡ cho bạn.</>;
+            case 'story_react':
+                return (
+                    <>
+                        <strong>{senderName}</strong> đã thả cảm xúc{' '}
+                        {notif.reactionEmoji ? `${notif.reactionEmoji} ` : ''}vào tin 24h của bạn.
+                    </>
+                );
             default:
                 return <><strong>{senderName}</strong> đã tương tác với bạn.</>;
         }
@@ -268,7 +284,7 @@ function Header() {
                                                 className="notif-avatar"
                                             />
                                             <span className="notif-type-badge">
-                                                {getNotifIcon(n.type)}
+                                                {getNotifIcon(n)}
                                             </span>
                                         </div>
 

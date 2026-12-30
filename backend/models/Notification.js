@@ -15,7 +15,16 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['like', 'comment', 'reply_comment', 'follow', 'missed_call', 'repost', 'mention'],
+      enum: [
+        'like',
+        'comment',
+        'reply_comment',
+        'follow',
+        'missed_call',
+        'repost',
+        'mention',
+        'story_react',
+      ],
       required: true,
     },
     post: {
@@ -26,6 +35,15 @@ const notificationSchema = new mongoose.Schema(
     comment: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Comment',
+      default: null,
+    },
+    story: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Story',
+      default: null,
+    },
+    reactionEmoji: {
+      type: String,
       default: null,
     },
     read: {
