@@ -39,6 +39,7 @@ All invariants below are mechanically checked by `npm run harness:check`:
 5. **Axios Auth Retry Exclusion**: Public auth routes (`/login`, `/register`, `/google-login`, `/verify-email`, etc.) in `backend/routes/userRoutes.js` MUST stay excluded from 401 refresh-token retry in `frontend/src/api/axios.ts`.
 6. **UI Consistency**: Dark theme tokens (`#1A1A1A`, `#282828`, `#eab308` in `frontend/src/styles/_variables.scss`). Never use native `alert()`/`confirm()` in `frontend/src/`; use `toast` from `stores/toastStore.ts`.
 7. **Environment Hygiene**: Every configurable `process.env.*` key MUST be documented in `backend/.env.example` or `frontend/.env.example`.
+8. **Shared Dev/Prod MongoDB Safety**: Local `backend/.env` currently shares the deployed MongoDB Atlas database. **NEVER** run `db:seed --force`, `db:reset`, ad-hoc write/delete scripts, or write-enabled MCP commands against `MONGO_URI`. All automated DB tests MUST use `mongodb-memory-server`.
 
 ## 4. Mandatory Agent Protocol
 

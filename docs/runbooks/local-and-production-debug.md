@@ -1,12 +1,23 @@
 # Local & Production Debug Runbook
 
-## 1. Khởi chạy môi trường Local cô lập (1 lệnh)
+> **Lưu ý an toàn DB hiện tại**: Môi trường dev local (`backend/.env`) và production đang **dùng chung 1 MongoDB Atlas**. Không chạy `db:seed --force` hoặc script xóa/sửa trực tiếp lên `MONGO_URI` này; mọi automated test DB đều chạy trên `mongodb-memory-server` trong RAM.
+
+## 1. Khởi chạy môi trường Local
+
+### Cách A — Dùng trực tiếp `backend/.env` hiện tại (không cần Docker)
+
+```bash
+npm --prefix backend run dev    # http://localhost:5000
+npm --prefix frontend run dev   # http://localhost:3000
+```
+
+### Cách B — Môi trường cô lập tùy chọn (Docker Compose: MongoDB 7 + Redis 7)
 
 ```bash
 # 1. Bật MongoDB 7 + Redis 7 cục bộ
 docker compose up -d
 
-# 2. Seed dữ liệu mẫu (admin + users + posts + comments)
+# 2. Seed dữ liệu mẫu (chỉ chạy khi MONGO_URI trỏ localhost)
 npm run db:seed
 
 # 3. Chạy Backend (port 5000) & Frontend (port 3000) ở 2 terminal

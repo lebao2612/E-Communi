@@ -37,9 +37,20 @@ coverage/
 # Misc
 *.tgz
 .cache/
+.eslintcache
+*.tsbuildinfo
+
+# Local runtime uploads
+backend/uploads/
 
 # Playwright & E2E artifacts
 playwright-report/
 test-results/
+blob-report/
+playwright/.cache/
+
+# Project-local MCP configs containing credentials
+.agents/plugins/mongo-readonly/
+.agents/plugins/*/mcp_config.json
 
 graphify-out/

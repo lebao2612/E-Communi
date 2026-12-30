@@ -123,6 +123,9 @@ try {
     if (/(^|\/)\.env(\.(?!example).*)?$/.test(file)) {
       errors.push(`Security violation: real environment file ${file} is tracked in git.`);
     }
+    if (/(^|\/)mcp_config\.json$/.test(file)) {
+      errors.push(`Security violation: local MCP config ${file} may contain credentials and must not be tracked in git.`);
+    }
   }
 } catch {
   warnings.push('Skipped git ls-files security check (git unavailable in current environment).');
