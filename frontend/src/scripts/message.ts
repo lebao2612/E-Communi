@@ -2,7 +2,7 @@ import { useRef, useEffect, useState, ChangeEvent, useMemo, useCallback, UIEvent
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { User } from '../types/user';
-import { Message, MessageAttachment } from '../types/message';
+import { Message, MessageAttachment, MessageLinkPreview } from '../types/message';
 import { useAuth } from '../hooks/useAuth';
 import { useMessageStore } from '../stores/messageStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
@@ -389,10 +389,10 @@ export const useMessageLogic = () => {
     void fetchMessages(friend._id);
   };
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async (linkPreview?: MessageLinkPreview | null) => {
     if (groupChat.selectedGroupId) {
       if (isUploadingFiles) return;
-      await groupChat.sendGroupMessage(inputText, () => setInputText(''));
+      await groupChat.sendGroupMessage(inputText, () => setInputText(''), linkPreview);
       return;
     }
 
@@ -431,6 +431,7 @@ export const useMessageLogic = () => {
       attachments: uploadedAttachments,
       messageType: uploadedAttachments.length > 0 ? 'media' : 'text',
       ...(replyingToMessage?._id ? { replyTo: replyingToMessage._id } : {}),
+      ...(linkPreview ? { linkPreview } : {}),
     };
 
     try {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Message as MessageItem, ReplyPreviewMessage } from '../../../types/message';
+import LinkPreviewCard from '../../../components/LinkPreview/LinkPreviewCard';
 import {
   decodeDisplayFilename,
   formatFileSize,
@@ -323,6 +324,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               </div>
             )}
             {message.content && <span className="msgText">{message.content}</span>}
+            {message.linkPreview?.url && <LinkPreviewCard preview={message.linkPreview} compact />}
             {(message.editedAt || isPinned) && (
               <div className="msgInlineMetaFlags">
                 {isPinned && (

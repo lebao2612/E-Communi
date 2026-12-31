@@ -1,7 +1,7 @@
 import { SocialLinkItem } from '../../../types/user';
 
 export type FollowModalTab = 'followers' | 'following';
-export type ProfileContentTab = 'posts' | 'replies' | 'media' | 'saved';
+export type ProfileContentTab = 'posts' | 'replies' | 'media' | 'saved' | 'drafts';
 
 export interface UserReplyItem {
   _id: string;

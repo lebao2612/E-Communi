@@ -13,6 +13,9 @@ const {
   buildTrendingCursorFilter,
   buildExcludedAuthorIds,
 } = require('./postHelpers');
+const { triggerOpportunisticPublish } = require('./postSchedulerService');
+
+const PUBLISHED_STATUS_FILTER = { status: { $nin: ['draft', 'scheduled'] } };
 
 const getNewsFeedForUser = async ({
   userId,
@@ -21,21 +24,31 @@ const getNewsFeedForUser = async ({
   sort = 'latest',
   limit = DEFAULT_LIMIT,
 }) => {
+  triggerOpportunisticPublish();
   const currentUser = await User.findById(userId).select(
     'following blockedUsers blockedBy mutedUsers'
   );
   const effectiveSort = feed === 'all' && sort === 'trending' ? 'trending' : 'latest';
   const excludedAuthorIds = buildExcludedAuthorIds(currentUser);
+  const followingIds = (currentUser?.following || [])
+    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+
+  if (mongoose.connection.readyState === 1 && feed === 'all') {
+    const privateOthers = await User.find({
+      isPrivateAccount: true,
+      _id: { $nin: [userObjectId, ...followingIds] },
+    })
+      .select('_id')
+      .lean();
+    privateOthers.forEach((u) => excludedAuthorIds.push(u._id));
+  }
 
   let baseQuery;
   if (!currentUser) {
     baseQuery = { privacy: 'public' };
   } else {
-    const followingIds = (currentUser.following || [])
-      .filter((id) => mongoose.Types.ObjectId.isValid(id))
-      .map((id) => new mongoose.Types.ObjectId(id));
-    const userObjectId = new mongoose.Types.ObjectId(userId);
-
     if (feed === 'following') {
       baseQuery = {
         user: { $in: [...followingIds, userObjectId] },
@@ -47,11 +60,11 @@ const getNewsFeedForUser = async ({
     }
   }
 
+  const baseConditions = [baseQuery, PUBLISHED_STATUS_FILTER];
   if (excludedAuthorIds.length > 0) {
-    baseQuery = {
-      $and: [baseQuery, { user: { $nin: excludedAuthorIds } }],
-    };
+    baseConditions.push({ user: { $nin: excludedAuthorIds } });
   }
+  baseQuery = { $and: baseConditions };
 
   if (effectiveSort === 'trending') {
     const now = new Date();
@@ -183,7 +196,7 @@ const getPostsByHashtag = async ({ tag, userId, cursor = null, limit = DEFAULT_L
     };
   }
 
-  const conditions = [{ hashtags: normalizedTag }, visibilityQuery];
+  const conditions = [{ hashtags: normalizedTag }, PUBLISHED_STATUS_FILTER, visibilityQuery];
   if (excludedAuthorIds.length > 0) {
     conditions.push({ user: { $nin: excludedAuthorIds } });
   }
@@ -229,6 +242,7 @@ const getTrendingTags = async ({ limit = 10, days = 7 } = {}) => {
 
   let rows = await aggregateByMatch({
     privacy: 'public',
+    ...PUBLISHED_STATUS_FILTER,
     hashtags: { $exists: true, $ne: [] },
     createdAt: { $gte: sinceDate },
   });
@@ -236,6 +250,7 @@ const getTrendingTags = async ({ limit = 10, days = 7 } = {}) => {
   if (!rows || rows.length === 0) {
     rows = await aggregateByMatch({
       privacy: 'public',
+      ...PUBLISHED_STATUS_FILTER,
       hashtags: { $exists: true, $ne: [] },
     });
   }

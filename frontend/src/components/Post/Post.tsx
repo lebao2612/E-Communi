@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Post as PostType, PostPoll, ReplyPolicy } from '../../types/post';
 import RichText from '../RichText/RichText';
 import ReportModal from '../ReportModal/ReportModal';
+import LinkPreviewCard from '../LinkPreview/LinkPreviewCard';
 import './Post.scss';
 import api from '../../api/axios';
 import { useAuth } from '../../hooks/useAuth';
@@ -444,6 +445,8 @@ const Post: React.FC<PostProps> = ({
             <RichText text={displayContent} />
           </p>
         )}
+
+        {post.linkPreview?.url && <LinkPreviewCard preview={post.linkPreview} />}
         <PostMediaGallery images={postImages} videos={mediaVideos} />
         <PostPollCard
           postId={post._id}

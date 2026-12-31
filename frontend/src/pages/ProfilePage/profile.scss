@@ -543,6 +543,118 @@
         }
       }
 
+      .profileDraftsList {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        .profileDraftCard {
+          background: $bg-card;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 16px;
+          padding: 16px 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+
+          .draftCardHeader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+
+            .draftStatusBadge {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              font-size: 0.78rem;
+              font-weight: 700;
+              padding: 4px 10px;
+              border-radius: 999px;
+
+              &.draft {
+                background: rgba(255, 255, 255, 0.09);
+                color: $text-gray-primary;
+              }
+
+              &.scheduled {
+                background: rgba(234, 179, 8, 0.16);
+                color: $highlight-yellow;
+                border: 1px solid rgba(234, 179, 8, 0.35);
+              }
+            }
+
+            .draftPrivacyMeta {
+              font-size: 0.76rem;
+              color: $text-gray-secondary;
+            }
+          }
+
+          .draftCardContent {
+            margin: 0;
+            font-size: 0.94rem;
+            line-height: 1.5;
+            color: $text-white;
+            white-space: pre-wrap;
+            word-break: break-word;
+          }
+
+          .draftCardFooter {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+
+            .draftExtrasMeta {
+              font-size: 0.78rem;
+              color: $text-gray-secondary;
+            }
+
+            .draftActionsRow {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+
+              .draftPublishBtn {
+                padding: 7px 14px;
+                border-radius: 999px;
+                border: none;
+                background: $highlight-yellow;
+                color: #18181b;
+                font-size: 0.8rem;
+                font-weight: 700;
+                cursor: pointer;
+
+                &:disabled {
+                  opacity: 0.5;
+                  cursor: not-allowed;
+                }
+              }
+
+              .draftDeleteBtn {
+                padding: 7px 13px;
+                border-radius: 999px;
+                border: 1px solid rgba(239, 68, 68, 0.4);
+                background: rgba(239, 68, 68, 0.15);
+                color: #fca5a5;
+                font-size: 0.8rem;
+                font-weight: 700;
+                cursor: pointer;
+
+                &:disabled {
+                  opacity: 0.5;
+                  cursor: not-allowed;
+                }
+              }
+            }
+          }
+        }
+      }
+
       .profileRepliesList {
         display: flex;
         flex-direction: column;

@@ -3,7 +3,7 @@
 > **Dự án:** E-Community (BChat) — Mạng Xã Hội & Nền Tảng Trò Chuyện Thời Gian Thực  
 > **Cơ sở lập kế hoạch:** Đánh giá trực tiếp từ schema, kiến trúc và mã nguồn sau khi hoàn thiện trọn vẹn **Giai đoạn 1–15** (xem [PROJECT-AUDIT-AND-MASTER-REPORT.md](PROJECT-AUDIT-AND-MASTER-REPORT.md) và [PHASE-15-GROUP1-2-HARDENING-REPORT.md](PHASE-15-GROUP1-2-HARDENING-REPORT.md))  
 > **Ngày lập:** 2026-12-31  
-> **Trạng thái:** 🟢 Nhóm A & Nhóm B đã hoàn thiện 100% (Phases 16–17) · Nhóm C & D giữ làm backlog dài hạn  
+> **Trạng thái:** 🟢 Nhóm A (`A1–A3`), Nhóm B (`B1–B3`), Nhóm C (`C1–C3`) & Nhóm D (`D1–D2`) đã hoàn thiện 100% (**11/12 hạng mục** — Phases 16–19); riêng `D3` giữ làm tùy chọn dài hạn theo quyết định của developer.  
 
 ---
 
@@ -13,9 +13,9 @@
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | **Nhóm A** | Nợ kiến trúc & vận hành thực tế (Multi-Device Sessions, Tìm kiếm Tiếng Việt không dấu, Dọn Cloudinary cho Story TTL 24h) | 🔴 P0 | 3 (`A1–A3`) | **`3 / 3` (100%)** | 🟢 Hoàn thành |
 | **Nhóm B** | Nâng cấp Messenger & Stories Pro (Reply Story → DM, Tìm kiếm & Kho Media/File/Link trong Chat, Sửa & Ghim tin nhắn) | 🟠 P1 | 3 (`B1–B3`) | **`3 / 3` (100%)** | 🟢 Hoàn thành |
-| **Nhóm C** | Mạng xã hội, Thông báo thông minh & Quyền riêng tư (Gom nhóm & Cài đặt Thông báo, Link Preview chống SSRF, Private Account & 2FA) | 🟡 P2 | 3 (`C1–C3`) | `0 / 3` | ⏳ Backlog |
-| **Nhóm D** | Quản trị & Mở rộng dài hạn (Admin Audit Log & Duyệt bài trực tiếp, Lưu nháp/Lên lịch đăng bài, Gọi nhóm / Light Mode / PWA) | 🔵 P3 | 3 (`D1–D3`) | `0 / 3` | ⏳ Backlog |
-| **TỔNG** | **12 Hạng Mục Nâng Cấp Tiếp Theo** | — | **12** | **`6 / 12` (50%)** | 🟡 Đang triển khai |
+| **Nhóm C** | Mạng xã hội, Thông báo thông minh & Quyền riêng tư (Gom nhóm & Cài đặt Thông báo, Link Preview chống SSRF, Private Account, 2FA & Tự xóa TK) | 🟡 P2 | 3 (`C1–C3`) | **`3 / 3` (100%)** | 🟢 Hoàn thành |
+| **Nhóm D** | Quản trị & Mở rộng dài hạn (Admin Audit Log & Duyệt bài trực tiếp `D1`, Lưu nháp/Lên lịch `D2`; riêng `D3` chủ động giữ backlog tùy chọn) | 🔵 P3 | 3 (`D1–D3`) | **`2 / 3` (`D1–D2` 100%)** | 🟢 Đạt phạm vi yêu cầu |
+| **TỔNG** | **12 Hạng Mục Nâng Cấp Tiếp Theo** | — | **12** | **`11 / 12` (92%)** | 🟢 Hoàn tất Phase 16–19 |
 
 ---
 
@@ -110,42 +110,42 @@
 
 > **Mục tiêu:** Giảm nhiễu thông báo, làm nội dung chia sẻ sinh động hơn và nâng chuẩn bảo vệ tài khoản cho người dùng cuối.
 
-#### [ ] Task C1 — Thông báo thông minh (Gom nhóm, Bộ lọc, Cài đặt theo loại & Thông báo Nhóm)
+#### [x] Task C1 — Thông báo thông minh (Gom nhóm, Bộ lọc, Cài đặt theo loại & Thông báo Nhóm) ✅
 - **Ưu tiên:** P2 | **Effort:** Trung bình | **Impact:** Cao
-- **Hiện trạng trong code:** `backend/models/Notification.js` lưu từng bản ghi độc lập nên bài viết nhiều lượt thích sẽ đẩy tràn danh sách; trang Cài đặt mới có tắt âm thanh thông báo; chưa có thông báo khi được mời vào nhóm (`group_added`) hay bị `@mention` trong nhóm (`group_mention`).
-- **Phạm vi dự kiến:**
+- **Hiện trạng trong code:** Đã hoàn thiện trong Phase 18 (`Notification.js`, `User.notificationPreferences`, `notificationService.js`, `NotificationBell.tsx`, `NotificationPrefsPanel.tsx`).
+- **Phạm vi đã hoàn thành:**
   - **Backend:**
-    - [ ] Thêm enum `group_added`, `group_mention` vào `Notification.js` và phát thông báo từ `conversationService.js` / `messageService.js`.
-    - [ ] Hỗ trợ gom nhóm (aggregation/grouping ở tầng service theo `type + post/story` trong khoảng thời gian gần nhất) để trả về dạng *"A, B và 5 người khác đã thích bài viết của bạn"*.
-    - [ ] Thêm `notificationPreferences` vào `User.js` (bật/tắt từng nhóm: `likes`, `comments`, `follows`, `mentions`, `stories`, `groups`) + API cập nhật trong `/setting`.
+    - [x] Thêm enum `group_added`, `group_mention`, `follow_request`, `follow_accepted` vào `Notification.js` và phát thông báo từ `conversationService.js`.
+    - [x] Hỗ trợ gom nhóm (aggregation/grouping ở tầng service theo `type + post/story` trong cửa sổ 24h) để trả về dạng *"A, B và N người khác đã thích bài viết của bạn"*.
+    - [x] Thêm `notificationPreferences` vào `User.js` (bật/tắt từng nhóm: `likes`, `comments`, `follows`, `mentions`, `stories`, `groups`) + API `GET/PATCH /api/users/notification-preferences`.
   - **Frontend:**
-    - [ ] Thêm tab lọc trong popover/trang Thông báo (**Tất cả / Chưa đọc / Nhắc đến**).
-    - [ ] Thêm công tắc bật/tắt từng loại thông báo trong `SettingPage`.
-- **Tiêu chí nghiệm thu (AC):** Tắt loại thông báo nào thì không tạo/không phát socket loại đó; thông báo gom nhóm click mở đúng bài viết/nhóm.
+    - [x] Thêm tab lọc trong popover Thông báo (**Tất cả / Chưa đọc / Nhắc đến**).
+    - [x] Thêm công tắc bật/tắt từng loại thông báo trong `SettingPage`.
+- **Tiêu chí nghiệm thu (AC):** Pass — xác minh qua `phase18-group-c.integration.test.js`, `notificationStore.phase18.test.ts` & Playwright E2E #6.
 
-#### [ ] Task C2 — Link Preview (OpenGraph Card) cho Bài viết & Tin nhắn
+#### [x] Task C2 — Link Preview (OpenGraph Card) cho Bài viết & Tin nhắn ✅
 - **Ưu tiên:** P2 | **Effort:** Trung bình | **Impact:** Trung bình–Cao
-- **Hiện trạng trong code:** Dán URL (YouTube, GitHub, báo chí...) vào bài viết hoặc khung chat hiện chỉ hiển thị dạng đường link text thuần.
-- **Phạm vi dự kiến:**
+- **Hiện trạng trong code:** Đã hoàn thiện trong Phase 18 (`linkPreviewService.js`, `GET /api/utils/link-preview`, `LinkPreviewCard.tsx`, `useLinkPreview.ts`).
+- **Phạm vi đã hoàn thành:**
   - **Backend:**
-    - [ ] Tạo `backend/services/linkPreviewService.js` + endpoint `GET /api/utils/link-preview?url=...` (có cache TTL trong Redis/memory để tránh gọi lại cùng URL nhiều lần).
-    - [ ] **Bắt buộc bảo mật SSRF:** chỉ cho phép `http:`/`https:`, phân giải DNS trước khi fetch và **chặn tuyệt đối** dải IP nội bộ (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, IPv6 loopback/private), giới hạn timeout `3s`, giới hạn dung lượng response HTML (`≤ 512 KB`), chỉ đọc các thẻ `og:title`, `og:description`, `og:image`, `<title>`.
-    - [ ] Lưu optional `linkPreview` trên `Post` / `Message` khi người dùng đăng kèm liên kết.
+    - [x] Tạo `backend/services/linkPreviewService.js` + endpoint `GET /api/utils/link-preview?url=...` (cache TTL 15 phút).
+    - [x] **Bảo mật SSRF:** chỉ cho phép `http:`/`https:`, phân giải DNS chặn tuyệt đối dải IP nội bộ/private/loopback/link-local/metadata `169.254.169.254`/IPv4-mapped IPv6, kiểm tra lại qua redirect, timeout `3s`, đọc tối đa `512 KB` HTML.
+    - [x] Lưu optional `linkPreview` trên `Post` & `Message`.
   - **Frontend:**
-    - [ ] Hiển thị thẻ preview gọn đẹp chuẩn Warm Dark & Gold kèm nút `×` nếu người dùng muốn ẩn preview trước khi gửi.
-- **Tiêu chí nghiệm thu (AC):** Unit test xác nhận chặn 100% URL nội bộ (`localhost`, `169.254.169.254`, `192.168.x.x`); render mượt và fallback về link thường nếu trang đích chặn bot/timeout.
+    - [x] Hiển thị thẻ preview chuẩn Warm Dark & Gold kèm nút `×` ẩn trước khi đăng bài hoặc gửi tin.
+- **Tiêu chí nghiệm thu (AC):** Pass — xác minh chặn toàn bộ vector SSRF & lưu OpenGraph metadata trên Post/Message (`phase18-group-c.integration.test.js`).
 
-#### [ ] Task C3 — Quyền riêng tư & Bảo mật nâng cao (Private Account, 2FA TOTP & Tự xóa tài khoản)
-- **Ưu tiên:** P2 | **Effort:** Cao (có thể tách thành 3 sub-task độc lập) | **Impact:** Cao
-- **Hiện trạng trong code:** Mọi tài khoản đều ở chế độ công khai (ai bấm Follow cũng thành follower ngay); chưa có xác thực 2 lớp (2FA); chưa có cơ chế để người dùng tự khóa tạm thời hoặc xóa tài khoản.
-- **Phạm vi dự kiến:**
+#### [x] Task C3 — Quyền riêng tư & Bảo mật nâng cao (Private Account, 2FA TOTP & Tự xóa tài khoản) ✅
+- **Ưu tiên:** P2 | **Effort:** Cao | **Impact:** Cao
+- **Hiện trạng trong code:** Đã hoàn thiện trọn vẹn 3 sub-task trong Phase 18 (`accountSecurityService.js`, `totpUtils.js`, `PrivacySecurityPanels.tsx`, `Login.tsx`).
+- **Phạm vi đã hoàn thành:**
   - **Sub-task C3.1 — Tài khoản riêng tư (`isPrivateAccount`) & Duyệt Follow Requests:**
-    - [ ] Thêm `isPrivateAccount` và `followRequests[]` vào `User.js`, API chấp nhận/từ chối yêu cầu theo dõi, ẩn bài viết/stories của tài khoản riêng tư với người chưa được duyệt, kèm thông báo `follow_request` / `follow_accepted`.
+    - [x] Thêm `isPrivateAccount` và `followRequests[]` vào `User.js`, API chấp nhận/từ chối yêu cầu theo dõi, ẩn bài viết/stories của tài khoản riêng tư với người chưa được duyệt, kèm thông báo `follow_request` / `follow_accepted`.
   - **Sub-task C3.2 — Xác thực 2 lớp (2FA — TOTP Authenticator):**
-    - [ ] Tích hợp chuẩn RFC 6238 (QR code quét bằng Google Authenticator / Authy), lưu secret mã hóa AES-256-GCM + bộ mã khôi phục (`backupCodes` băm bcrypt), bổ sung bước nhập mã 6 số sau đăng nhập khi user bật 2FA.
-  - **Sub-task C3.3 — Tự vô hiệu hóa / Xóa tài khoản:**
-    - [ ] Xác nhận mật khẩu hoặc OTP email → thu hồi toàn bộ phiên, dọn ảnh/video trên Cloudinary và ẩn danh/xóa dữ liệu theo chính sách rõ ràng.
-- **Tiêu chí nghiệm thu (AC):** Mỗi sub-task có bộ Jest integration test riêng; không làm gián đoạn luồng đăng nhập Google OAuth & local thông thường khi user chưa bật 2FA/Private.
+    - [x] Tích hợp chuẩn RFC 6238 (0 npm dependency), lưu secret mã hóa AES-256-GCM + 8 mã khôi phục (`backupCodes` băm bcrypt), bổ sung bước nhập mã 6 số / Backup Code sau đăng nhập khi user bật 2FA.
+  - **Sub-task C3.3 — Tự xóa tài khoản:**
+    - [x] Xác nhận `XOA TAI KHOAN` + mật khẩu → thu hồi toàn bộ phiên, ngắt Socket.IO, dọn dữ liệu DB và Cloudinary sạch sẽ.
+- **Tiêu chí nghiệm thu (AC):** Pass — 3 suite integration tests riêng trong `phase18-group-c.integration.test.js` + Playwright E2E #6.
 
 ---
 
@@ -153,25 +153,25 @@
 
 > **Mục tiêu:** Chuẩn bị công cụ vận hành khi cộng đồng đông lên và các mở rộng trải nghiệm tùy chọn theo nhu cầu sản phẩm.
 
-#### [ ] Task D1 — Admin Audit Log & Quản lý Bài viết trực tiếp
+#### [x] Task D1 — Admin Audit Log & Quản lý Bài viết trực tiếp ✅
 - **Ưu tiên:** P3 | **Effort:** Trung bình | **Impact:** Trung bình (cao khi có nhiều Admin/Moderator)
-- **Hiện trạng trong code:** `/admin` đã có KPI, biểu đồ 7 ngày, xử lý Report, tích xanh và khóa user tức thì, nhưng chưa lưu nhật ký lịch sử hành động của Admin và chưa có tab duyệt/tìm bài viết trực tiếp ngoài hàng đợi Report.
-- **Phạm vi dự kiến:**
+- **Hiện trạng trong code:** Đã hoàn thiện trong Phase 19 (`AuditLog.js`, `auditLogService.js`, `AdminPostsTab.tsx`, `AdminAuditLogTab.tsx`).
+- **Phạm vi đã hoàn thành:**
   - **Backend:**
-    - [ ] Tạo model `backend/models/AuditLog.js` (`actor`, `action`, `targetType`, `targetId`, `reason`, `metadata`, `createdAt`, index `{ createdAt: -1 }`).
-    - [ ] Tự ghi log trong mọi thao tác ghi của `adminService.js` (xóa bài, khóa/mở khóa user, cấp/gỡ tích xanh, xử lý report).
-    - [ ] Bổ sung API `GET /api/admin/audit-logs` và `GET /api/admin/posts` (tìm kiếm, lọc bài viết để kiểm duyệt chủ động).
+    - [x] Tạo model `backend/models/AuditLog.js` (`actor`, `action`, `targetType`, `targetId`, `reason`, `metadata`, `createdAt`, index `{ createdAt: -1 }`).
+    - [x] Tự ghi log trong mọi thao tác ghi của `adminService.js` (xóa bài, khóa/mở khóa user, cấp/gỡ tích xanh, xử lý report).
+    - [x] Bổ sung API `GET /api/admin/audit-logs`, `GET /api/admin/posts` và `DELETE /api/admin/posts/:id`.
   - **Frontend:**
-    - [ ] Thêm tab **Nhật ký kiểm duyệt** và tab **Quản lý bài viết** trên `AdminPage`.
-- **Tiêu chí nghiệm thu (AC):** Mọi hành động nhạy cảm của Admin đều truy vết được thời gian, người thực hiện và đối tượng bị tác động.
+    - [x] Thêm tab **Nhật ký kiểm duyệt** và tab **Bài viết** trên `AdminPage`.
+- **Tiêu chí nghiệm thu (AC):** Pass — xác minh qua `phase19-group-d.integration.test.js`, `admin-rbac.test.js` & Playwright E2E #6.
 
-#### [ ] Task D2 — Lưu nháp (`Drafts`) & Lên lịch đăng bài (`Scheduled Posts`)
+#### [x] Task D2 — Lưu nháp (`Drafts`) & Lên lịch đăng bài (`Scheduled Posts`) ✅
 - **Ưu tiên:** P3 | **Effort:** Trung bình | **Impact:** Trung bình
-- **Hiện trạng trong code:** Đóng modal tạo bài viết giữa chừng sẽ mất nội dung đang soạn; bài viết luôn đăng ngay lập tức.
-- **Phạm vi dự kiến:**
-  - **Frontend (Draft nhanh):** Lưu nháp nội dung text/poll theo từng `userId` trong `localStorage` (hoặc lưu DB `status: 'draft'` nếu muốn đồng bộ đa thiết bị) kèm nút *"Khôi phục bản nháp"* / *"Xóa nháp"*.
-  - **Backend (Scheduled — tùy chọn):** Thêm `status: 'published' | 'draft' | 'scheduled'` và `scheduledAt: Date` vào `Post.js` + cron nhỏ tự chuyển sang `published` đúng giờ hẹn.
-- **Tiêu chí nghiệm thu (AC):** Bài `draft` / `scheduled` tuyệt đối không rò rỉ ra Feed công khai, Search hay Profile của người khác trước giờ xuất bản.
+- **Hiện trạng trong code:** Đã hoàn thiện trong Phase 19 (`Post.status`/`scheduledAt`, `postSchedulerService.js`, `PostScheduleBar.tsx`, `ProfileDraftsPanel.tsx`).
+- **Phạm vi đã hoàn thành:**
+  - [x] **Frontend:** Tự lưu/khôi phục nháp cục bộ theo `userId` (`localStorage`), nút **Lưu nháp** & chọn **Hẹn giờ đăng** trong `CreatePostModal`, kèm tab **Nháp** trên trang cá nhân để **Đăng ngay** / **Xóa**.
+  - [x] **Backend:** `status: 'published' | 'draft' | 'scheduled'` + `scheduledAt` trên `Post.js`, chống rò rỉ 100% trên mọi truy vấn công khai, `POST /api/posts/:id/publish-now`, và endpoint cron `POST /api/posts/internal/publish-scheduled` bảo vệ bằng `CRON_SECRET` + quét cơ hội 60s.
+- **Tiêu chí nghiệm thu (AC):** Pass — xác minh Zero-Leak & Cron Idempotency qua `phase19-group-d.integration.test.js` & Playwright E2E #6.
 
 #### [ ] Task D3 — Mở rộng dài hạn tùy chọn (Group Call / Light Theme / PWA)
 - **Ưu tiên:** P3 | **Effort:** Cao | **Impact:** Tùy định hướng sản phẩm

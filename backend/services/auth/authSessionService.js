@@ -17,7 +17,8 @@ const {
   issueUserSession,
 } = require('./sessionHelpers');
 
-const SAFE_USER_SELECT = '-password -refreshToken -sessions';
+const SAFE_USER_SELECT =
+  '-password -refreshToken -sessions -twoFactorSecret -twoFactorTempSecret -twoFactorBackupCodes';
 
 const register = async ({ username, fullname, email, password, confirmPassword, avatar }) => {
   if (password !== confirmPassword) {
@@ -129,6 +130,19 @@ const login = async ({ identifier, username, password, sessionMeta = {} }) => {
         email: user.email,
       }
     );
+  }
+
+  if (user.twoFactorEnabled && user.twoFactorSecret) {
+    const twoFactorToken = jwt.sign(
+      { userId: String(user._id), purpose: 'LOGIN_2FA' },
+      process.env.ACCESS_TOKEN_SECRET,
+      { expiresIn: '5m' }
+    );
+    return {
+      requireTwoFactor: true,
+      twoFactorToken,
+      message: 'Vui lòng nhập mã xác thực 2 lớp (6 chữ số) từ ứng dụng Authenticator',
+    };
   }
 
   const { accessToken, refreshToken } = await issueUserSession(user, sessionMeta);

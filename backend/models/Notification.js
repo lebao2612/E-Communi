@@ -20,10 +20,14 @@ const notificationSchema = new mongoose.Schema(
         'comment',
         'reply_comment',
         'follow',
+        'follow_request',
+        'follow_accepted',
         'missed_call',
         'repost',
         'mention',
         'story_react',
+        'group_added',
+        'group_mention',
       ],
       required: true,
     },
@@ -40,6 +44,11 @@ const notificationSchema = new mongoose.Schema(
     story: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Story',
+      default: null,
+    },
+    conversation: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Conversation',
       default: null,
     },
     reactionEmoji: {

@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { createHttpError } = require('../utils/errorHelpers');
+const { sanitizeLinkPreviewInput } = require('../services/linkPreviewService');
 
 const VALID_ATTACHMENT_TYPES = new Set(['image', 'video', 'audio', 'file']);
 
@@ -149,6 +150,7 @@ const validateSendGroupMessageBody = (req, res, next) => {
           ? 'media'
           : 'text',
     replyTo: normalizedReplyTo,
+    linkPreview: sanitizeLinkPreviewInput(req.body?.linkPreview),
   };
   return next();
 };

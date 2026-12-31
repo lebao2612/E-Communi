@@ -20,6 +20,14 @@ export interface PostPoll {
   expiresAt?: string | null;
 }
 
+export interface PostLinkPreview {
+  url: string;
+  title: string;
+  description?: string;
+  image?: string;
+  siteName?: string;
+}
+
 export interface Post {
   _id: string;
   user?: User;
@@ -27,6 +35,9 @@ export interface Post {
   images?: string[];
   media?: PostMediaItem[];
   poll?: PostPoll | null;
+  linkPreview?: PostLinkPreview | null;
+  status?: 'published' | 'draft' | 'scheduled';
+  scheduledAt?: string | null;
   privacy?: string;
   replyPolicy?: ReplyPolicy;
   content?: string;

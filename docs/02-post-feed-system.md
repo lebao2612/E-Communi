@@ -98,3 +98,5 @@ graph TD
 - [ ] **Task 4**: Tích hợp thư viện lọc từ cấm văn bản (Bad-words filter / OpenAI Text Moderation API).
 - [x] **Task 5 (Task 6.2)**: Thêm tính năng Bookmark / Lưu bài viết yêu thích & 4 tab Profile chuẩn Threads.
 - [x] **Task 6 (Task 6.1 & 6.3)**: Triển khai Repost/Quote Post, `#Hashtag` + Chủ đề nổi bật & `@Mention` realtime notification.
+- [x] **Phase 18 (Task C2 — SSRF-Safe Link Preview)**: Bổ sung `GET /api/utils/link-preview?url=...` chống SSRF đa lớp (DNS + private CIDR + redirect re-check + timeout 3s + giới hạn 512 KB), lưu optional `Post.linkPreview` và hiển thị `LinkPreviewCard` chuẩn Warm Dark & Gold.
+- [x] **Phase 19 (Task D2 — Drafts & Scheduled Posts)**: Mở rộng `Post.status` (`published | draft | scheduled`) & `scheduledAt`, bảo đảm Zero-Leak tuyệt đối trên Feed/Search/Hashtag/Profile/PostDetail (`404`), bổ sung `GET /api/posts/mine/drafts`, `POST /api/posts/:id/publish-now`, `POST /api/posts/internal/publish-scheduled` (`cronAuth` + quét cơ hội 60s), cùng tự lưu nháp cục bộ trên `CreatePostModal` và tab **Nháp** trên trang cá nhân.

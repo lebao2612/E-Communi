@@ -214,4 +214,79 @@ test.describe('E-Community Smoke & Responsive Regression Harness', () => {
 
     expect(pageErrors, `Uncaught runtime errors: ${pageErrors.join('; ')}`).toEqual([]);
   });
+
+  test('Phase 18 & 19 end-to-end flows: Smart Notifications, Privacy/2FA Settings, Admin Posts/AuditLog & Drafts/Publish', async ({
+    page,
+  }) => {
+    test.skip(
+      !process.env.E2E_RUN_AUTH_FLOW,
+      'Set E2E_RUN_AUTH_FLOW=1 against a seeded or in-memory E2E backend'
+    );
+
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loginAsSeedUser(page);
+
+    // 1. Task C1: Header notification bell opens 3 filter tabs
+    await page.locator('button.notification-btn').click();
+    await expect(page.locator('.notification-dropdown')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.notif-filter-tabs')).toContainText('Tất cả');
+    await expect(page.locator('.notif-filter-tabs')).toContainText('Chưa đọc');
+    await expect(page.locator('.notif-filter-tabs')).toContainText('Nhắc đến');
+    await page.locator('.notif-filter-tabs button').nth(2).click();
+    await page.locator('button.notification-btn').click();
+
+    // 2. Task D2: Save a Draft post via CreatePostModal -> does NOT leak on Home -> Publish Now on Profile Drafts tab
+    const draftText = `E2E Draft Phase19 ${Date.now()}`;
+    await page.locator('.statusPost .inputPost').click();
+    const textarea = page.locator('.modal-content textarea.post-input');
+    await expect(textarea).toBeVisible({ timeout: 10000 });
+    await textarea.fill(draftText);
+    await page.locator('.modal-content button.post-draft-btn').click();
+    await expect(page.locator('.modal-content')).toBeHidden({ timeout: 10000 });
+    await expect(page.locator('.newfeed')).not.toContainText(draftText);
+
+    await page.goto('/alice_admin', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.profileTabsBar')).toBeVisible({ timeout: 10000 });
+    await page.locator('.profileTabsBar button', { hasText: 'Nháp' }).click();
+    await expect(page.locator('.profileDraftsList')).toContainText(draftText, { timeout: 10000 });
+    const draftCard = page.locator('.profileDraftCard').filter({ hasText: draftText }).first();
+    await draftCard.locator('button.draftPublishBtn').click();
+    await expect(draftCard).toBeHidden({ timeout: 10000 });
+    await page.locator('.profileTabsBar button', { hasText: 'Bài viết' }).click();
+    await expect(page.locator('.newfeed')).toContainText(draftText, { timeout: 10000 });
+
+    // 3. Task C1 + C3: Settings -> Notification Prefs, Private Account, 2FA TOTP Setup
+    await page.goto('/setting', { waitUntil: 'domcontentloaded' });
+    await page.getByText('Tùy chỉnh loại thông báo').click();
+    await expect(page.getByText('Lượt thích bài viết')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Tài khoản riêng tư')).toBeVisible({ timeout: 10000 });
+    await page.getByText('Xác thực 2 lớp (2FA Authenticator)').click();
+    const start2faBtn = page.getByRole('button', { name: 'Thiết lập 2FA ngay' });
+    await expect(start2faBtn).toBeVisible({ timeout: 10000 });
+    await start2faBtn.click();
+    await expect(page.locator('.twoFactorSecretBox code')).toBeVisible({ timeout: 10000 });
+    await assertNoHorizontalOverflow(page, '/setting phase18 desktop');
+
+    // 4. Task D1: Admin Posts Moderation & Audit Log tabs
+    await page.goto('/admin', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.adminTabs')).toBeVisible({ timeout: 10000 });
+    await page.locator('.adminTabBtn', { hasText: 'Bài viết' }).click();
+    await expect(page.locator('.adminPostModCard').first()).toBeVisible({ timeout: 10000 });
+    await page.locator('.adminTabBtn', { hasText: 'Nhật ký kiểm duyệt' }).click();
+    await expect(page.locator('.adminReportsSection')).toBeVisible({ timeout: 10000 });
+    await assertNoHorizontalOverflow(page, '/admin phase19 desktop');
+
+    // Mobile 390px overflow gate across newly added tabs
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    await assertNoHorizontalOverflow(page, '/admin phase19 mobile 390px');
+    await page.goto('/setting', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(300);
+    await assertNoHorizontalOverflow(page, '/setting phase18 mobile 390px');
+
+    expect(pageErrors, `Uncaught runtime errors: ${pageErrors.join('; ')}`).toEqual([]);
+  });
 });

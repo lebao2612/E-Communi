@@ -5,11 +5,17 @@ const asyncHandler = require('../utils/asyncHandler');
 exports.getNotifications = asyncHandler(async (req, res) => {
   const page = parseInt(req.query.page, 10) || 1;
   const limit = parseInt(req.query.limit, 10) || 20;
+  const filter = ['all', 'unread', 'mentions'].includes(req.query.filter)
+    ? req.query.filter
+    : 'all';
+  const grouped = req.query.grouped === 'true' || req.query.grouped === '1';
 
   const result = await notificationService.getNotificationsForUser({
     userId: req.userId,
     page,
     limit,
+    filter,
+    grouped,
   });
 
   res.status(200).json(result);
@@ -26,6 +32,7 @@ exports.markAsRead = asyncHandler(async (req, res) => {
   const result = await notificationService.markAsRead({
     userId: req.userId,
     notificationId: req.params.id,
+    ids: Array.isArray(req.body?.ids) ? req.body.ids : [],
   });
 
   res.status(200).json(result);

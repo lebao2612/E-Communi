@@ -123,6 +123,39 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
+  isPrivateAccount: {
+    type: Boolean,
+    default: false,
+  },
+
+  followRequests: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+  ],
+
+  twoFactorEnabled: {
+    type: Boolean,
+    default: false,
+  },
+
+  twoFactorSecret: {
+    type: String,
+    default: '',
+  },
+
+  twoFactorTempSecret: {
+    type: String,
+    default: '',
+  },
+
+  twoFactorBackupCodes: [
+    {
+      type: String,
+    },
+  ],
+
   pinnedPost: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Post',
@@ -180,6 +213,15 @@ const userSchema = new mongoose.Schema({
       ref: 'User',
     },
   ],
+
+  notificationPreferences: {
+    likes: { type: Boolean, default: true },
+    comments: { type: Boolean, default: true },
+    follows: { type: Boolean, default: true },
+    mentions: { type: Boolean, default: true },
+    stories: { type: Boolean, default: true },
+    groups: { type: Boolean, default: true },
+  },
 });
 
 userSchema.pre('save', function syncNormalizedFullname() {

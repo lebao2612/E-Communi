@@ -7,9 +7,11 @@ import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import { toast } from '../../stores/toastStore';
 import images from '../../assets/images';
 import { getApiErrorMessage } from '../../utils/errorUtils';
+import AdminPostsTab from './AdminPostsTab';
+import AdminAuditLogTab from './AdminAuditLogTab';
 import './Admin.scss';
 
-type AdminTab = 'overview' | 'reports' | 'users';
+type AdminTab = 'overview' | 'reports' | 'users' | 'posts' | 'audit';
 
 interface OverviewStats {
   totalUsers: number;
@@ -90,8 +92,10 @@ const Admin: React.FC = () => {
   }, [userSearch]);
 
   const isAdmin = user?.role === 'admin';
+  const isSelfManagedTab = activeTab === 'posts' || activeTab === 'audit';
   const activeTabKey = activeTab === 'reports' ? `reports:${reportStatusFilter}` : activeTab;
-  const isLoading = isManualLoading || (isAdmin && loadedTabKey !== activeTabKey);
+  const isLoading =
+    isManualLoading || (isAdmin && !isSelfManagedTab && loadedTabKey !== activeTabKey);
 
   const fetchOverview = useCallback(async () => {
     if (!isAdmin) return;
@@ -142,7 +146,7 @@ const Admin: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || isSelfManagedTab) return;
     let cancelled = false;
 
     const loadActiveTab = async () => {
@@ -189,7 +193,7 @@ const Admin: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, activeTab, reportStatusFilter, activeTabKey]);
+  }, [isAdmin, isSelfManagedTab, activeTab, reportStatusFilter, activeTabKey]);
 
   if (!isAdmin) {
     return (
@@ -284,6 +288,20 @@ const Admin: React.FC = () => {
             onClick={() => setActiveTab('users')}
           >
             <i className="fa-solid fa-users-gear" /> Người dùng &amp; Tích xanh
+          </button>
+          <button
+            type="button"
+            className={`adminTabBtn ${activeTab === 'posts' ? 'active' : ''}`}
+            onClick={() => setActiveTab('posts')}
+          >
+            <i className="fa-regular fa-newspaper" /> Bài viết
+          </button>
+          <button
+            type="button"
+            className={`adminTabBtn ${activeTab === 'audit' ? 'active' : ''}`}
+            onClick={() => setActiveTab('audit')}
+          >
+            <i className="fa-solid fa-clipboard-list" /> Nhật ký kiểm duyệt
           </button>
         </div>
 
@@ -526,6 +544,9 @@ const Admin: React.FC = () => {
             )}
           </div>
         )}
+
+        {activeTab === 'posts' && <AdminPostsTab />}
+        {activeTab === 'audit' && <AdminAuditLogTab />}
       </div>
     </div>
   );

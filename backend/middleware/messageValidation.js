@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { createHttpError } = require('../utils/errorHelpers');
+const { sanitizeLinkPreviewInput } = require('../services/linkPreviewService');
 
 const parseLimit = (value, fallback = 20) => {
   if (value === undefined) {
@@ -81,6 +82,7 @@ const validateSendMessageBody = (req, res, next) => {
     attachments: sanitizedAttachments,
     messageType: normalizedType,
     replyTo: replyTo || null,
+    linkPreview: sanitizeLinkPreviewInput(req.body.linkPreview),
   };
 
   next();

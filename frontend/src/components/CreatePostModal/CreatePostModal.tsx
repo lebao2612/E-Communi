@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import api from '../../api/axios';
 import { CreatePostModalProps } from './types';
 import EmojiPickerButton from '../EmojiPicker/EmojiPickerButton';
@@ -6,9 +6,20 @@ import { insertEmojiAtCursor } from '../EmojiPicker/emojiUtils';
 import CustomSelect, { CustomSelectOption } from '../CustomSelect/CustomSelect';
 import { MentionSuggestionsPopover } from '../MentionAutocomplete/MentionAutocomplete';
 import { useMentionAutocomplete } from '../MentionAutocomplete/useMentionAutocomplete';
+import LinkPreviewCard from '../LinkPreview/LinkPreviewCard';
+import { useLinkPreview } from '../LinkPreview/useLinkPreview';
+import PostScheduleBar from './PostScheduleBar';
+import PostPollCreator from './PostPollCreator';
 import { toast } from '../../stores/toastStore';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import './createPostModal.scss';
+
+const toLocalDatetimeInputValue = (date: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+};
 
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime', 'video/ogg']);
@@ -52,12 +63,6 @@ const REPLY_POLICY_OPTIONS: CustomSelectOption<'everyone' | 'followers' | 'nobod
   },
 ];
 
-const POLL_DURATION_OPTIONS: CustomSelectOption<number>[] = [
-  { value: 24, label: '1 ngày', shortLabel: 'Thời hạn: 1 ngày', icon: 'fa-regular fa-clock' },
-  { value: 72, label: '3 ngày', shortLabel: 'Thời hạn: 3 ngày', icon: 'fa-regular fa-clock' },
-  { value: 168, label: '7 ngày', shortLabel: 'Thời hạn: 7 ngày', icon: 'fa-regular fa-clock' },
-];
-
 const CreatePostModal: React.FC<CreatePostModalProps> = ({
   isOpen,
   onClose,
@@ -77,17 +82,60 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
 
   const [privacy, setPrivacy] = useState<'public' | 'followers'>('public');
   const [replyPolicy, setReplyPolicy] = useState<'everyone' | 'followers' | 'nobody'>('everyone');
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [minScheduleDateTime, setMinScheduleDateTime] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const localDraftKey = user?._id ? `bchat_post_draft_${user._id}` : null;
+  const [wasOpen, setWasOpen] = useState(false);
+
+  if (isOpen && !wasOpen) {
+    setWasOpen(true);
+    if (localDraftKey && !content.trim()) {
+      try {
+        const saved = localStorage.getItem(localDraftKey);
+        if (saved) {
+          setContent(saved);
+        }
+      } catch {
+        // ignore storage quota/privacy mode errors
+      }
+    }
+  } else if (!isOpen && wasOpen) {
+    setWasOpen(false);
+  }
+
+  useEffect(() => {
+    if (!localDraftKey) return;
+    const timer = window.setTimeout(() => {
+      try {
+        if (content.trim()) {
+          localStorage.setItem(localDraftKey, content);
+        } else {
+          localStorage.removeItem(localDraftKey);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [content, localDraftKey]);
 
   const mention = useMentionAutocomplete({
     value: content,
     onChange: setContent,
     inputRef: textareaRef,
   });
+
+  const {
+    preview: linkPreview,
+    dismissCurrent: dismissLinkPreview,
+    resetPreview: resetLinkPreview,
+  } = useLinkPreview(content, isOpen && images.length === 0 && !videoFile);
 
   if (!isOpen) return null;
 
@@ -162,11 +210,34 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
   const hasValidPoll = showPoll && cleanedPollOptions.length >= 2;
   const canSubmit = Boolean(content.trim() || images.length > 0 || videoFile || hasValidPoll);
 
-  const handleSubmit = async () => {
+  const handleToggleSchedule = () => {
+    if (showSchedule) {
+      setShowSchedule(false);
+      setScheduledAt('');
+      return;
+    }
+    const minDate = new Date(Date.now() + 2 * 60 * 1000);
+    const defaultDate = new Date(Date.now() + 60 * 60 * 1000);
+    setMinScheduleDateTime(toLocalDatetimeInputValue(minDate));
+    setScheduledAt(toLocalDatetimeInputValue(defaultDate));
+    setShowSchedule(true);
+  };
+
+  const handleSubmit = async (mode: 'published' | 'draft' | 'scheduled' = 'published') => {
     if (!canSubmit) return;
     if (showPoll && cleanedPollOptions.length < 2) {
       toast.warning('Cuộc bình chọn cần ít nhất 2 lựa chọn.');
       return;
+    }
+
+    let scheduledIso: string | undefined;
+    if (mode === 'scheduled') {
+      const parsed = scheduledAt ? new Date(scheduledAt) : null;
+      if (!parsed || Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        toast.warning('Vui lòng chọn thời gian hẹn giờ trong tương lai.');
+        return;
+      }
+      scheduledIso = parsed.toISOString();
     }
 
     setIsLoading(true);
@@ -202,14 +273,25 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
       }
 
       // 3. Create Post
-      setUploadStatus('Đang đăng bài...');
+      setUploadStatus(
+        mode === 'draft'
+          ? 'Đang lưu nháp...'
+          : mode === 'scheduled'
+            ? 'Đang lên lịch...'
+            : 'Đang đăng bài...'
+      );
       const payload: Record<string, unknown> = {
         content,
         images: imageUrls,
         media: mediaItems,
         privacy,
         replyPolicy,
+        status: mode,
       };
+
+      if (scheduledIso) {
+        payload.scheduledAt = scheduledIso;
+      }
 
       if (showPoll && cleanedPollOptions.length >= 2) {
         payload.poll = {
@@ -218,12 +300,24 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
         };
       }
 
+      if (linkPreview) {
+        payload.linkPreview = linkPreview;
+      }
+
       await api.post('/api/posts', payload);
 
       // 4. Cleanup and Close
+      if (localDraftKey) {
+        try {
+          localStorage.removeItem(localDraftKey);
+        } catch {
+          // ignore
+        }
+      }
       imagePreviews.forEach((url) => URL.revokeObjectURL(url));
       if (videoPreview) URL.revokeObjectURL(videoPreview);
       setContent('');
+      resetLinkPreview();
       setImages([]);
       setImagePreviews([]);
       setVideoFile(null);
@@ -231,14 +325,24 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
       setShowPoll(false);
       setPollOptions(['', '']);
       setPollDurationHours(24);
+      setShowSchedule(false);
+      setScheduledAt('');
       setPrivacy('public');
       setReplyPolicy('everyone');
-      toast.success('Đăng bài viết thành công!');
-      onPostCreated();
+      toast.success(
+        mode === 'draft'
+          ? 'Đã lưu vào Bản nháp trên trang cá nhân!'
+          : mode === 'scheduled'
+            ? 'Đã lên lịch đăng bài thành công!'
+            : 'Đăng bài viết thành công!'
+      );
+      if (mode === 'published') {
+        onPostCreated();
+      }
       onClose();
     } catch (error: unknown) {
       console.error('Error creating post:', error);
-      toast.error(getApiErrorMessage(error, 'Không thể đăng bài viết. Vui lòng thử lại.'));
+      toast.error(getApiErrorMessage(error, 'Không thể xử lý bài viết. Vui lòng thử lại.'));
     } finally {
       setIsLoading(false);
       setUploadStatus('');
@@ -312,6 +416,8 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
           />
         </div>
 
+        {linkPreview && <LinkPreviewCard preview={linkPreview} onDismiss={dismissLinkPreview} />}
+
         {imagePreviews.length > 0 && (
           <div className="image-preview-container">
             {imagePreviews.map((preview, index) => (
@@ -347,56 +453,27 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
         )}
 
         {showPoll && (
-          <div className="poll-creator-box">
-            <div className="poll-creator-header">
-              <span>
-                <i className="fa-solid fa-square-poll-horizontal"></i> Tạo cuộc bình chọn
-              </span>
-              <button type="button" className="poll-close-btn" onClick={handleTogglePoll}>
-                Gỡ bình chọn
-              </button>
-            </div>
-            <div className="poll-options-list">
-              {pollOptions.map((option, idx) => (
-                <div className="poll-option-row" key={`poll-opt-${idx}`}>
-                  <input
-                    type="text"
-                    maxLength={100}
-                    placeholder={`Lựa chọn ${idx + 1}${idx < 2 ? ' (bắt buộc)' : ' (tùy chọn)'}`}
-                    value={option}
-                    onChange={(e) => handlePollOptionChange(idx, e.target.value)}
-                  />
-                  {pollOptions.length > 2 && (
-                    <button
-                      type="button"
-                      className="poll-remove-opt"
-                      aria-label="Xóa lựa chọn"
-                      onClick={() => handleRemovePollOption(idx)}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="poll-creator-footer">
-              {pollOptions.length < 4 ? (
-                <button type="button" className="poll-add-opt-btn" onClick={handleAddPollOption}>
-                  <i className="fa-solid fa-plus"></i> Thêm lựa chọn
-                </button>
-              ) : (
-                <span className="poll-limit-note">Tối đa 4 lựa chọn</span>
-              )}
-              <CustomSelect
-                value={pollDurationHours}
-                options={POLL_DURATION_OPTIONS}
-                onChange={setPollDurationHours}
-                menuTitle="Thời hạn bình chọn"
-                placement="top-right"
-                compact
-              />
-            </div>
-          </div>
+          <PostPollCreator
+            pollOptions={pollOptions}
+            pollDurationHours={pollDurationHours}
+            onOptionChange={handlePollOptionChange}
+            onAddOption={handleAddPollOption}
+            onRemoveOption={handleRemovePollOption}
+            onDurationChange={setPollDurationHours}
+            onClose={handleTogglePoll}
+          />
+        )}
+
+        {showSchedule && (
+          <PostScheduleBar
+            scheduledAt={scheduledAt}
+            minDateTime={minScheduleDateTime}
+            onChange={setScheduledAt}
+            onClear={() => {
+              setShowSchedule(false);
+              setScheduledAt('');
+            }}
+          />
         )}
 
         <div className="modal-footer">
@@ -437,6 +514,15 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
             >
               <i className="fa-solid fa-square-poll-horizontal"></i>
             </button>
+            <button
+              type="button"
+              className={`poll-toggle-tool schedule-toggle-tool ${showSchedule ? 'active' : ''}`}
+              onClick={handleToggleSchedule}
+              title="Hẹn giờ đăng bài"
+              aria-label="Hẹn giờ đăng bài"
+            >
+              <i className="fa-regular fa-clock"></i>
+            </button>
             <EmojiPickerButton
               placement="top-left"
               ariaLabel="Chèn emoji vào bài viết"
@@ -445,14 +531,24 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({
               }
             />
           </div>
-          <button
-            type="button"
-            className="post-submit-btn"
-            onClick={handleSubmit}
-            disabled={isLoading || !canSubmit}
-          >
-            {isLoading ? uploadStatus || 'Đang đăng...' : 'Đăng bài'}
-          </button>
+          <div className="modal-footer-actions">
+            <button
+              type="button"
+              className="post-draft-btn"
+              onClick={() => void handleSubmit('draft')}
+              disabled={isLoading || !canSubmit}
+            >
+              Lưu nháp
+            </button>
+            <button
+              type="button"
+              className="post-submit-btn"
+              onClick={() => void handleSubmit(showSchedule ? 'scheduled' : 'published')}
+              disabled={isLoading || !canSubmit}
+            >
+              {isLoading ? uploadStatus || 'Đang xử lý...' : showSchedule ? 'Lên lịch' : 'Đăng bài'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

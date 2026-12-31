@@ -98,6 +98,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const conversationRoutes = require('./routes/conversationRoutes');
 const storyRoutes = require('./routes/storyRoutes');
+const utilsRoutes = require('./routes/utilsRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 app.use('/api/users', userRoutes);
@@ -112,6 +113,7 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/stories', storyRoutes);
+app.use('/api/utils', utilsRoutes);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs));
 setupSentryExpressErrorHandler(app);
 app.use(errorHandler);

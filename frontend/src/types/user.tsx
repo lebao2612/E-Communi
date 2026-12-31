@@ -24,6 +24,9 @@ export interface User {
   role?: 'user' | 'admin';
   isVerifiedBadge?: boolean;
   isSuspended?: boolean;
+  isPrivateAccount?: boolean;
+  twoFactorEnabled?: boolean;
+  followRequests?: string[];
   pinnedPost?: string | null;
   socialLinks: Array<SocialLinkItem | string>;
   followers?: string[];

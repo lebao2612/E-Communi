@@ -69,8 +69,17 @@ const getStoryFeed = async (currentUserId) => {
     )
   ).map((id) => new mongoose.Types.ObjectId(id));
 
-  const suspendedUsers = await User.find({ isSuspended: true }).select('_id').lean();
+  const [suspendedUsers, privateUnfollowedUsers] = await Promise.all([
+    User.find({ isSuspended: true }).select('_id').lean(),
+    User.find({
+      isPrivateAccount: true,
+      _id: { $nin: [currentObjectId, ...followingIds] },
+    })
+      .select('_id')
+      .lean(),
+  ]);
   suspendedUsers.forEach((u) => excludedIds.push(u._id));
+  privateUnfollowedUsers.forEach((u) => excludedIds.push(u._id));
 
   const visibilityOr = [
     { user: currentObjectId },

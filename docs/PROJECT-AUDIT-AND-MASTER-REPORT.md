@@ -1,23 +1,23 @@
 # BÁO CÁO KIỂM TOÁN TOÀN DIỆN & TỔNG QUAN DỰ ÁN (FULL PROJECT AUDIT & MASTER REPORT)
 
 > **Dự án**: E-Community (BChat) — Mạng Xã Hội & Nền Tảng Trò Chuyện Thời Gian Thực  
-> **Ngày lập báo cáo**: 2026-12-31 (Cập nhật Phase 16 & 17 — Nhóm A & Nhóm B)  
+> **Ngày lập báo cáo**: 2026-12-31 (Cập nhật Phase 18 & 19 — Nhóm C & Nhóm D1–D2)  
 > **Phạm vi kiểm toán**: Toàn bộ Repository (`backend/`, `frontend/`, `scripts/harness/`, `scripts/ci/`, `e2e/`, `.github/workflows/`, `docs/`, kiểm tra read-only chỉ mục trên MongoDB Atlas production, và kiểm định Chrome E2E trên môi trường In-Memory cô lập)  
-> **Trạng thái tổng thể**: 🟢 **PRODUCTION-READY — 100% PASS** (`npm run verify` + `npm run format:check` + `5/5` Playwright Chrome E2E + Live Production `/health/ready` xanh toàn diện)
+> **Trạng thái tổng thể**: 🟢 **PRODUCTION-READY — 100% PASS** (`npm run verify` + `npm run format:check` + `6/6` Playwright Chrome E2E + Live Production `/health/ready` xanh toàn diện)
 
 ---
 
 ## 1. Tóm Tắt Điều Hành (Executive Summary)
 
-**E-Community (BChat)** đã hoàn thiện trọn vẹn **17 giai đoạn phát triển (Phases 1–17)**, chuyển mình từ một ứng dụng mạng xã hội cơ bản sang một nền tảng Fullstack chuẩn Production với kiến trúc phân tầng chặt chẽ, phiên đăng nhập đa thiết bị, tìm kiếm Tiếng Việt không dấu, khóa phiên/tài khoản tức thì, tự động dọn tài nguyên Cloud (kể cả Story hết hạn 24h), Messenger & Stories Pro, giám sát lỗi thời gian thực và hệ thống kiểm chứng tự động (Agent Harness + CI/CD kèm Playwright E2E):
+**E-Community (BChat)** đã hoàn thiện trọn vẹn **19 giai đoạn phát triển (Phases 1–19)**, chuyển mình từ một ứng dụng mạng xã hội cơ bản sang một nền tảng Fullstack chuẩn Production với kiến trúc phân tầng chặt chẽ, phiên đăng nhập đa thiết bị, tìm kiếm Tiếng Việt không dấu, khóa phiên/tài khoản tức thì, tự động dọn tài nguyên Cloud (kể cả Story hết hạn 24h), Messenger & Stories Pro, thông báo thông minh, Link Preview chống SSRF, tài khoản riêng tư & 2FA TOTP, Admin Audit Log, bản nháp/hẹn giờ đăng bài, giám sát lỗi thời gian thực và hệ thống kiểm chứng tự động (Agent Harness + CI/CD kèm Playwright E2E):
 
 | Chỉ số hệ thống | Trạng thái xác thực |
 | :--- | :--- |
 | **Triển khai thực tế (Live Cloud)** | Frontend trên **Vercel** ↔ Backend trên **Render** (`ecommunity-backend.onrender.com`), MongoDB Atlas tách biệt (`/ecommunity` prod ↔ `/ecommunity_dev` local), Redis Socket Adapter (`mode: "redis"`), Sentry (`enabled: true` + opt-in Vite Source Maps), Cron Ping `cron-job.org` 10 phút/lần (`200 OK`) |
-| **Quy mô API Backend** | **94 Swagger paths** phủ **12 API domains**, **110 file JS backend** hợp lệ cú pháp |
-| **Cơ sở dữ liệu (MongoDB Atlas)** | **9 collections** (`users`, `posts`, `comments`, `messages`, `conversations`, `stories`, `notifications`, `reports`, `otps`) — Compound Index, Normalized Search Index & Fail-safe TTL Index (`purgeAt`) |
-| **Kiến trúc & Chất lượng mã nguồn** | **0 lỗi / 0 cảnh báo kiến trúc & lint**: 100% file nguồn `≤ 600` dòng, layering tuyệt đối (`routes → middleware → controllers → services → models`), **0 `any`** trong TypeScript, **0 ESLint errors & 0 warnings** (cả BE & FE), **0 `console.*`** runtime ở Backend (100% Pino), **0 `alert()`/`confirm()`** ở Frontend, Graphify Knowledge Graph mới nhất (**1,930 nodes · 4,407 edges · 118 communities**) |
-| **Kiểm thử tự động & Build** | **Jest**: `12/12 suites — 82/82 tests PASS` · **Vitest**: `13/13 files — 35/35 tests PASS` · **Playwright Chrome E2E**: `5/5 tests PASS` (`0px overflow` Desktop & Mobile) · **Prettier**: `100% PASS` · **Vite Production Build**: `0 lỗi, 0 cảnh báo chunk > 500 kB` |
+| **Quy mô API Backend** | **110 Swagger paths** phủ **13 API domains**, **121 file JS backend** hợp lệ cú pháp |
+| **Cơ sở dữ liệu (MongoDB Atlas)** | **10 collections** (`users`, `posts`, `comments`, `messages`, `conversations`, `stories`, `notifications`, `reports`, `otps`, `auditlogs`) — Compound Index, Normalized Search Index, Scheduled Post Index & Fail-safe TTL Index (`purgeAt`) |
+| **Kiến trúc & Chất lượng mã nguồn** | **0 lỗi / 0 cảnh báo kiến trúc & lint**: 100% file nguồn `≤ 600` dòng, layering tuyệt đối (`routes → middleware → controllers → services → models`), **0 `any`** trong TypeScript, **0 ESLint errors & 0 warnings** (cả BE & FE), **0 `console.*`** runtime ở Backend (100% Pino), **0 `alert()`/`confirm()`** ở Frontend, Graphify Knowledge Graph mới nhất (**2,106 nodes · 4,935 edges · 117 communities**) |
+| **Kiểm thử tự động & Build** | **Jest**: `14/14 suites — 90/90 tests PASS` · **Vitest**: `14/14 files — 37/37 tests PASS` · **Playwright Chrome E2E**: `6/6 tests PASS` (`0px overflow` Desktop & Mobile) · **Prettier**: `100% PASS` · **Vite Production Build**: `0 lỗi, 0 cảnh báo chunk > 500 kB` |
 
 ---
 

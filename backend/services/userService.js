@@ -8,7 +8,8 @@ const { createNotification } = require('./notificationService');
 const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
 const { normalizeSearchText } = require('../utils/textNormalize');
 
-const SAFE_USER_SELECT = '-password -refreshToken -sessions';
+const SAFE_USER_SELECT =
+  '-password -refreshToken -sessions -twoFactorSecret -twoFactorTempSecret -twoFactorBackupCodes';
 
 const getAllUsers = async ({ currentUserId = null, limit = 50, skip = 0 } = {}) => {
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
@@ -115,10 +116,44 @@ const followUser = async ({ currentUserId, targetUserId }) => {
     throw createHttpError('Bạn không thể tự theo dõi chính mình', 400);
   }
 
-  // 2. Kiểm tra tài khoản hiện tại có tồn tại không
-  const currentUserExists = await User.exists({ _id: currentUserId });
+  // 2. Kiểm tra tài khoản hiện tại và kiểm tra chế độ riêng tư của tài khoản đích (Task C3.1)
+  const [currentUserExists, targetUser] = await Promise.all([
+    User.exists({ _id: currentUserId }),
+    User.findById(targetUserId).select('isPrivateAccount followers followRequests').lean(),
+  ]);
   if (!currentUserExists) {
     throw createHttpError('Tài khoản của bạn không tồn tại', 404);
+  }
+  if (!targetUser) {
+    throw createHttpError('Người dùng không tồn tại', 404);
+  }
+
+  const alreadyFollowing = (targetUser.followers || []).some(
+    (id) => String(id) === String(currentUserId)
+  );
+  if (alreadyFollowing) {
+    throw createHttpError('Bạn đã theo dõi người dùng này rồi', 400);
+  }
+
+  if (targetUser.isPrivateAccount) {
+    const alreadyRequested = (targetUser.followRequests || []).some(
+      (id) => String(id) === String(currentUserId)
+    );
+    if (alreadyRequested) {
+      throw createHttpError('Bạn đã gửi yêu cầu theo dõi người dùng này rồi', 400);
+    }
+
+    await User.updateOne({ _id: targetUserId }, { $addToSet: { followRequests: currentUserId } });
+    createNotification({
+      recipientId: targetUserId,
+      senderId: currentUserId,
+      type: 'follow_request',
+    }).catch((err) => logger.error({ err: err.message }, 'Follow request notification error'));
+
+    return {
+      message: 'Đã gửi yêu cầu theo dõi. Chờ người dùng phê duyệt.',
+      status: 'requested',
+    };
   }
 
   // 3. Cập nhật Atomic: Dùng $addToSet đảm bảo không bao giờ bị trùng lặp ID
@@ -130,10 +165,6 @@ const followUser = async ({ currentUserId, targetUserId }) => {
 
   // Nếu không khớp document nào (matchedCount === 0), phân loại lỗi cụ thể
   if (updateTarget.matchedCount === 0) {
-    const targetExists = await User.exists({ _id: targetUserId });
-    if (!targetExists) {
-      throw createHttpError('Người dùng không tồn tại', 404);
-    }
     throw createHttpError('Bạn đã theo dõi người dùng này rồi', 400);
   }
 
@@ -169,6 +200,14 @@ const unfollowUser = async ({ currentUserId, targetUserId }) => {
   );
 
   if (updateTarget.matchedCount === 0) {
+    // Allow cancelling a pending follow request on a private account
+    const cancelReq = await User.updateOne(
+      { _id: targetUserId, followRequests: currentUserId },
+      { $pull: { followRequests: currentUserId } }
+    );
+    if (cancelReq.matchedCount > 0) {
+      return { message: 'Đã hủy yêu cầu theo dõi', status: 'cancelled' };
+    }
     const targetExists = await User.exists({ _id: targetUserId });
     if (!targetExists) {
       throw createHttpError('Người dùng không tồn tại', 404);

@@ -1,7 +1,8 @@
 import React, { RefObject } from 'react';
 import EmojiPickerButton from '../../../components/EmojiPicker/EmojiPickerButton';
 import { insertEmojiAtCursor } from '../../../components/EmojiPicker/emojiUtils';
-import { Message as MessageItem } from '../../../types/message';
+import LinkPreviewCard from '../../../components/LinkPreview/LinkPreviewCard';
+import { Message as MessageItem, MessageLinkPreview } from '../../../types/message';
 import { PendingChatFile } from '../../../scripts/message/usePendingChatFiles';
 import { summarizeMessageText } from './messageHelpers';
 
@@ -14,6 +15,7 @@ interface ChatComposerProps {
   isUploadingFiles: boolean;
   replyingToMessage: MessageItem | null;
   editingMessage?: MessageItem | null;
+  linkPreview?: MessageLinkPreview | null;
   isRecordingVoice: boolean;
   recordingSeconds: number;
   chatInputRef: RefObject<HTMLInputElement | null>;
@@ -25,6 +27,7 @@ interface ChatComposerProps {
   onCancelReply: () => void;
   onCancelEdit?: () => void;
   onSubmitEdit?: (content: string) => Promise<void>;
+  onDismissLinkPreview?: () => void;
   onStartVoice: () => Promise<void>;
   onCancelVoice: () => void;
   onSendVoice: () => Promise<void>;
@@ -39,6 +42,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   isUploadingFiles,
   replyingToMessage,
   editingMessage = null,
+  linkPreview = null,
   isRecordingVoice,
   recordingSeconds,
   chatInputRef,
@@ -50,6 +54,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   onCancelReply,
   onCancelEdit,
   onSubmitEdit,
+  onDismissLinkPreview,
   onStartVoice,
   onCancelVoice,
   onSendVoice,
@@ -116,6 +121,12 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
           >
             ×
           </button>
+        </div>
+      )}
+
+      {!editingMessage && linkPreview && (
+        <div className="composerLinkPreviewStrip">
+          <LinkPreviewCard preview={linkPreview} compact onDismiss={onDismissLinkPreview} />
         </div>
       )}
 

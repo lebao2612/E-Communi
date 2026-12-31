@@ -41,6 +41,14 @@ export interface StoryReplySnapshot {
   expiresAt?: string | null;
 }
 
+export interface MessageLinkPreview {
+  url: string;
+  title: string;
+  description?: string;
+  image?: string;
+  siteName?: string;
+}
+
 export interface Message {
   _id?: string;
   user1: string;
@@ -52,6 +60,7 @@ export interface Message {
   messageType?: 'text' | 'media' | 'system';
   replyTo?: string | ReplyPreviewMessage | null;
   storyReply?: StoryReplySnapshot | null;
+  linkPreview?: MessageLinkPreview | null;
   reactions?: MessageReaction[];
   isDeleted?: boolean;
   editedAt?: string | null;

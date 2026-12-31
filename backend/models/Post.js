@@ -62,6 +62,14 @@ const postSchema = new mongoose.Schema({
     index: true,
   },
 
+  linkPreview: {
+    url: { type: String, default: '' },
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
+    image: { type: String, default: '' },
+    siteName: { type: String, default: '' },
+  },
+
   postType: {
     type: String,
     enum: ['original', 'repost', 'quote'],
@@ -111,6 +119,18 @@ const postSchema = new mongoose.Schema({
     default: 'everyone',
   },
 
+  status: {
+    type: String,
+    enum: ['published', 'draft', 'scheduled'],
+    default: 'published',
+    index: true,
+  },
+
+  scheduledAt: {
+    type: Date,
+    default: null,
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,
@@ -142,5 +162,7 @@ postSchema.index({ createdAt: -1, _id: -1 });
 postSchema.index({ user: 1, createdAt: -1, _id: -1 });
 postSchema.index({ repostOf: 1, user: 1 });
 postSchema.index({ hashtags: 1, createdAt: -1, _id: -1 });
+postSchema.index({ status: 1, scheduledAt: 1 });
+postSchema.index({ user: 1, status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Post', postSchema);

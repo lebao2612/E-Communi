@@ -8,6 +8,7 @@ const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { markUserSuspended, markUserActive } = require('./suspensionGuard');
 const { forceDisconnectUser } = require('./realtimeService');
 const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
+const { recordAdminAction } = require('./auditLogService');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -191,6 +192,24 @@ const resolveReport = async ({ reportId, adminUserId, action = 'dismiss' }) => {
   }
 
   await report.save();
+
+  const auditAction =
+    action === 'delete_post'
+      ? 'delete_post'
+      : action === 'suspend_user'
+        ? 'suspend_user'
+        : action === 'resolve'
+          ? 'resolve_report'
+          : 'dismiss_report';
+  await recordAdminAction({
+    actorId: adminUserId,
+    action: auditAction,
+    targetType: 'report',
+    targetId: report._id,
+    reason: `Xử lý báo cáo (${action})`,
+    metadata: { reportTargetType: report.targetType, reportTargetId: String(report.targetId) },
+  });
+
   return {
     message: 'Đã xử lý báo cáo thành công',
     report,
@@ -218,7 +237,7 @@ const getAdminUsers = async ({ q = '', limit = 30 } = {}) => {
   return { users };
 };
 
-const toggleUserVerified = async ({ targetUserId }) => {
+const toggleUserVerified = async ({ targetUserId, adminUserId = null }) => {
   ensureObjectId(targetUserId, 'targetUserId');
 
   const user = await User.findById(targetUserId).select('_id username isVerifiedBadge');
@@ -228,6 +247,18 @@ const toggleUserVerified = async ({ targetUserId }) => {
 
   user.isVerifiedBadge = !user.isVerifiedBadge;
   await user.save();
+
+  if (adminUserId) {
+    await recordAdminAction({
+      actorId: adminUserId,
+      action: user.isVerifiedBadge ? 'verify_user' : 'unverify_user',
+      targetType: 'user',
+      targetId: user._id,
+      reason: user.isVerifiedBadge
+        ? `Cấp tích xanh @${user.username}`
+        : `Gỡ tích xanh @${user.username}`,
+    });
+  }
 
   return {
     message: user.isVerifiedBadge
@@ -269,6 +300,17 @@ const toggleUserSuspended = async ({ targetUserId, adminUserId }) => {
   } else {
     markUserActive(targetUserId);
   }
+
+  await recordAdminAction({
+    actorId: adminUserId,
+    action: nextSuspended ? 'suspend_user' : 'unsuspend_user',
+    targetType: 'user',
+    targetId: user._id,
+    reason: nextSuspended
+      ? `Khóa tài khoản @${user.username}`
+      : `Mở khóa tài khoản @${user.username}`,
+    metadata: { username: user.username, isSuspended: nextSuspended },
+  });
 
   return {
     message: nextSuspended

@@ -48,6 +48,7 @@ api.interceptors.response.use(
     const isRefreshRequest = originalRequest?.url?.includes('/api/users/refresh-token');
     const isAuthRoute =
       originalRequest?.url?.includes('/api/users/login') ||
+      originalRequest?.url?.includes('/api/users/login/2fa') ||
       originalRequest?.url?.includes('/api/users/register') ||
       originalRequest?.url?.includes('/api/users/google-login') ||
       originalRequest?.url?.includes('/api/users/google-complete') ||

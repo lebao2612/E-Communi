@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { createHttpError } = require('../utils/errorHelpers');
+const { sanitizeLinkPreviewInput } = require('../services/linkPreviewService');
 
 const parsePositiveInt = (value, fallback) => {
   if (value === undefined) {
@@ -101,7 +102,18 @@ const validateGetPostsByUserQuery = (req, res, next) => {
 };
 
 const validateCreatePostBody = (req, res, next) => {
-  const { content, images, media, poll, privacy, replyPolicy, repostOf, quoteText } = req.body;
+  const {
+    content,
+    images,
+    media,
+    poll,
+    privacy,
+    replyPolicy,
+    repostOf,
+    quoteText,
+    status,
+    scheduledAt,
+  } = req.body;
 
   if (content !== undefined && typeof content !== 'string') {
     return next(createHttpError('content must be a string', 400));
@@ -194,6 +206,23 @@ const validateCreatePostBody = (req, res, next) => {
     return next(createHttpError('replyPolicy must be everyone, followers, or nobody', 400));
   }
 
+  const normalizedStatus = status !== undefined ? String(status).trim() : 'published';
+  if (!['published', 'draft', 'scheduled'].includes(normalizedStatus)) {
+    return next(createHttpError('status must be published, draft, or scheduled', 400));
+  }
+
+  let normalizedScheduledAt = null;
+  if (normalizedStatus === 'scheduled') {
+    const parsedSchedule = scheduledAt ? new Date(scheduledAt) : null;
+    if (!parsedSchedule || Number.isNaN(parsedSchedule.getTime())) {
+      return next(createHttpError('Thời gian hẹn giờ không hợp lệ', 400));
+    }
+    if (parsedSchedule.getTime() <= Date.now()) {
+      return next(createHttpError('Thời gian hẹn giờ phải lớn hơn thời điểm hiện tại', 400));
+    }
+    normalizedScheduledAt = parsedSchedule.toISOString();
+  }
+
   req.validated = {
     ...(req.validated || {}),
     content,
@@ -204,6 +233,9 @@ const validateCreatePostBody = (req, res, next) => {
     replyPolicy: replyPolicy || 'everyone',
     repostOf: repostOf || null,
     quoteText: quoteText || '',
+    linkPreview: sanitizeLinkPreviewInput(req.body.linkPreview),
+    status: normalizedStatus,
+    scheduledAt: normalizedScheduledAt,
   };
 
   next();
@@ -281,12 +313,18 @@ const validatePostIdParam = (req, res, next) => {
 };
 
 const validateUpdatePostBody = (req, res, next) => {
-  const { content, privacy, replyPolicy } = req.body;
+  const { content, privacy, replyPolicy, status, scheduledAt } = req.body;
 
-  if (content === undefined && privacy === undefined && replyPolicy === undefined) {
+  if (
+    content === undefined &&
+    privacy === undefined &&
+    replyPolicy === undefined &&
+    status === undefined &&
+    scheduledAt === undefined
+  ) {
     return next(
       createHttpError(
-        'Vui lòng cung cấp nội dung, quyền riêng tư hoặc quyền bình luận cần cập nhật',
+        'Vui lòng cung cấp nội dung, quyền riêng tư, trạng thái hoặc lịch hẹn cần cập nhật',
         400
       )
     );
@@ -304,11 +342,24 @@ const validateUpdatePostBody = (req, res, next) => {
     return next(createHttpError('replyPolicy must be everyone, followers, or nobody', 400));
   }
 
+  if (status !== undefined && !['published', 'draft', 'scheduled'].includes(status)) {
+    return next(createHttpError('status must be published, draft, or scheduled', 400));
+  }
+
+  if (scheduledAt !== undefined && scheduledAt !== null) {
+    const parsedSchedule = new Date(scheduledAt);
+    if (Number.isNaN(parsedSchedule.getTime())) {
+      return next(createHttpError('Thời gian hẹn giờ không hợp lệ', 400));
+    }
+  }
+
   req.validated = {
     ...(req.validated || {}),
     content,
     privacy,
     replyPolicy,
+    status,
+    scheduledAt,
   };
 
   next();

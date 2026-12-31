@@ -12,6 +12,8 @@ import {
 } from '../../utils/notificationSound';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import ActiveSessionsPanel from './ActiveSessionsPanel';
+import NotificationPrefsPanel from './NotificationPrefsPanel';
+import PrivacySecurityPanels from './PrivacySecurityPanels';
 import './setting.scss';
 
 interface SafetyUserItem {
@@ -308,6 +310,11 @@ const Setting = () => {
 
         <div className="settingSection">
           <h3>An toàn &amp; Quyền riêng tư</h3>
+          <PrivacySecurityPanels
+            user={user}
+            onUpdateAuthUser={setAuthUser}
+            onAccountDeleted={logout}
+          />
           <div
             className={`settingItem ${showSafetyPanel ? 'expanded' : ''}`}
             onClick={() => void handleToggleSafetyPanel()}
@@ -408,6 +415,7 @@ const Setting = () => {
               <span className="toggleKnob" />
             </button>
           </div>
+          <NotificationPrefsPanel />
           <div className="settingItem">
             <div className="itemInfo">
               <span className="itemTitle">Giao diện (Chủ đề)</span>

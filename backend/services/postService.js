@@ -18,6 +18,11 @@ const {
   getSavedPosts,
   votePoll,
 } = require('./post/postInteractionService');
+const {
+  publishDueScheduledPosts,
+  getMyDraftsAndScheduled,
+  publishPostNow,
+} = require('./post/postSchedulerService');
 
 module.exports = {
   getPostsByUserId,
@@ -34,4 +39,7 @@ module.exports = {
   updatePost,
   deletePost,
   votePoll,
+  publishDueScheduledPosts,
+  getMyDraftsAndScheduled,
+  publishPostNow,
 };

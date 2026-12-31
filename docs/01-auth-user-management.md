@@ -248,6 +248,20 @@ const otpSchema = new mongoose.Schema({
 
 - **Mô hình phiên đa thiết bị (`User.sessions[]`)**: Thay vì lưu 1 chuỗi `refreshToken` duy nhất (gây đá văng thiết bị cũ khi đăng nhập máy thứ hai), mỗi lần đăng nhập (Local / Google OAuth / Verify Email) tạo 1 phiên độc lập có `sessionId` (UUID), `tokenHash` (SHA-256 của Refresh Token), `deviceName` (tự phân tích từ `User-Agent`), `ip`, `createdAt`, `lastActiveAt` và `expiresAt` (7 ngày), giới hạn tối đa `10` thiết bị hoạt động song song (tự dọn phiên hết hạn/cũ nhất).
 - **JWT & Token Rotation theo từng phiên**: `backend/utils/jwt.js` gắn `sessionId` và `jwtid` (`jti` UUID) vào cả Access Token và Refresh Token — đảm bảo mỗi lần rotate sinh ra token duy nhất kể cả trong cùng 1 giây, và Reuse Detection chỉ thu hồi đúng phiên bị lộ mà không ảnh hưởng các thiết bị lành mạnh khác.
+
+---
+
+## 8. Cập Nhật Phase 18 — Tài Khoản Riêng Tư, 2FA TOTP & Tự Xóa Tài Khoản (Task C3, 2026-12-31)
+
+- **Tài khoản riêng tư (`isPrivateAccount` + `followRequests[]`)**:
+  - `PATCH /api/users/privacy` bật/tắt chế độ riêng tư (tắt riêng tư tự động duyệt toàn bộ yêu cầu đang chờ).
+  - `GET /api/users/follow-requests`, `POST /api/users/follow-requests/:requesterId/accept|reject` quản lý yêu cầu theo dõi kèm thông báo `follow_request` / `follow_accepted`.
+  - Bài viết và Story 24h của tài khoản riêng tư bị ẩn khỏi người chưa theo dõi.
+- **Xác thực 2 lớp 2FA (TOTP RFC 6238 — 0 npm dependency)**:
+  - `backend/utils/totpUtils.js` triển khai Base32, HMAC-SHA1 TOTP và mã hóa AES-256-GCM (`TWO_FACTOR_ENCRYPTION_KEY` tùy chọn).
+  - API: `POST /api/users/2fa/setup`, `POST /api/users/2fa/verify-enable` (trả 8 mã khôi phục bcrypt), `POST /api/users/2fa/disable`, và `POST /api/users/login/2fa` (loại trừ khỏi Axios 401 refresh retry).
+- **Tự xóa tài khoản (`DELETE /api/users/me`)**:
+  - Yêu cầu chuỗi xác nhận `XOA TAI KHOAN` + mật khẩu (tài khoản local), thu hồi phiên, ngắt Socket.IO, dọn sạch dữ liệu DB và Cloudinary.
 - **Thu hồi phiên tức thì (HTTP + Socket.IO)**: `backend/services/auth/sessionRevocationCache.js` lưu cache TTL `16 phút` các `sessionId` bị thu hồi → `authMiddleware` lập tức từ chối bằng `401 SESSION_REVOKED`, đồng thời `realtimeService.forceDisconnectSession(sessionId)` ngắt phòng socket `session:<id>` và đẩy sự kiện `session_revoked` đưa thiết bị đó về `/login`.
 - **API quản lý thiết bị**:
   - `GET /api/users/sessions`: liệt kê danh sách phiên đang hoạt động (đánh dấu `isCurrent`, tuyệt đối không lộ `tokenHash`).

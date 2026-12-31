@@ -2,7 +2,7 @@ const postService = require('../services/postService');
 const asyncHandler = require('../utils/asyncHandler');
 
 exports.getPostsByUserId = asyncHandler(async (req, res) => {
-  const result = await postService.getPostsByUserId(req.validated.userId);
+  const result = await postService.getPostsByUserId(req.validated.userId, req.userId || null);
   res.status(200).json(result);
 });
 
@@ -22,6 +22,9 @@ exports.upPost = asyncHandler(async (req, res) => {
     replyPolicy: req.validated.replyPolicy,
     repostOf: req.validated.repostOf,
     quoteText: req.validated.quoteText,
+    linkPreview: req.validated.linkPreview,
+    status: req.validated.status,
+    scheduledAt: req.validated.scheduledAt,
   });
 
   res.status(201).json(result);
@@ -86,7 +89,7 @@ exports.getTrendingTags = asyncHandler(async (req, res) => {
 });
 
 exports.getSinglePost = asyncHandler(async (req, res) => {
-  const result = await postService.getSinglePostById(req.validated.postId);
+  const result = await postService.getSinglePostById(req.validated.postId, req.userId || null);
   res.status(200).json(result);
 });
 
@@ -97,6 +100,28 @@ exports.updatePost = asyncHandler(async (req, res) => {
     content: req.validated.content,
     privacy: req.validated.privacy,
     replyPolicy: req.validated.replyPolicy,
+    status: req.validated.status,
+    scheduledAt: req.validated.scheduledAt,
+  });
+  res.status(200).json(result);
+});
+
+exports.getMyDrafts = asyncHandler(async (req, res) => {
+  const result = await postService.getMyDraftsAndScheduled(req.userId);
+  res.status(200).json(result);
+});
+
+exports.publishPostNow = asyncHandler(async (req, res) => {
+  const result = await postService.publishPostNow({
+    postId: req.validated.postId,
+    userId: req.userId,
+  });
+  res.status(200).json(result);
+});
+
+exports.publishDueScheduledPosts = asyncHandler(async (req, res) => {
+  const result = await postService.publishDueScheduledPosts({
+    batchSize: req.body?.batchSize || req.query?.batchSize,
   });
   res.status(200).json(result);
 });

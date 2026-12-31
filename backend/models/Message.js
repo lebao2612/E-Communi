@@ -57,6 +57,14 @@ const messageSchema = new mongoose.Schema({
     expiresAt: { type: Date, default: null },
   },
 
+  linkPreview: {
+    url: { type: String, default: '' },
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
+    image: { type: String, default: '' },
+    siteName: { type: String, default: '' },
+  },
+
   reactions: [
     {
       userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

@@ -9,21 +9,43 @@ const logger = require('../../utils/logger');
 const { POST_POPULATE, attachCommentCounts } = require('./postHelpers');
 const { destroyCloudinaryUrls } = require('../cloudinaryCleanupService');
 
-const getPostsByUserId = async (userId) => {
+const getPostsByUserId = async (userId, viewerId = null) => {
   ensureObjectId(userId, 'userId');
 
-  const posts = await Post.find({ user: userId }).sort({ createdAt: -1 }).populate(POST_POPULATE);
+  const targetUser = await User.findById(userId).select('isPrivateAccount followers').lean();
+  if (targetUser?.isPrivateAccount) {
+    const isOwner = viewerId && String(viewerId) === String(userId);
+    const isFollower =
+      viewerId && (targetUser.followers || []).some((id) => String(id) === String(viewerId));
+    if (!isOwner && !isFollower) {
+      return {
+        message: 'Tài khoản này ở chế độ riêng tư',
+        data: [],
+        isPrivateRestricted: true,
+      };
+    }
+  }
+
+  const posts = await Post.find({
+    user: userId,
+    status: { $nin: ['draft', 'scheduled'] },
+  })
+    .sort({ createdAt: -1 })
+    .populate(POST_POPULATE);
 
   const enrichedPosts = await attachCommentCounts(posts);
 
   return {
     message: 'Posts fetched by UserId successfully',
     data: enrichedPosts,
+    isPrivateRestricted: false,
   };
 };
 
 const getAllPosts = async () => {
-  const posts = await Post.find().populate(POST_POPULATE);
+  const posts = await Post.find({ status: { $nin: ['draft', 'scheduled'] } }).populate(
+    POST_POPULATE
+  );
 
   return {
     message: 'Get all posts successfully',
@@ -41,6 +63,9 @@ const createPost = async ({
   replyPolicy = 'everyone',
   repostOf = null,
   quoteText = '',
+  linkPreview = null,
+  status = 'published',
+  scheduledAt = null,
 }) => {
   ensureObjectId(userId, 'userId');
 
@@ -105,6 +130,24 @@ const createPost = async ({
   }
 
   const hashtags = extractHashtags(normalizedContent);
+  const resolvedStatus = ['published', 'draft', 'scheduled'].includes(status)
+    ? status
+    : 'published';
+  if (repostOf && resolvedStatus !== 'published') {
+    throw createHttpError('Bài viết trích dẫn không hỗ trợ lưu nháp hoặc hẹn giờ', 400);
+  }
+
+  let resolvedScheduledAt = null;
+  if (resolvedStatus === 'scheduled') {
+    const parsedSchedule = scheduledAt ? new Date(scheduledAt) : null;
+    if (!parsedSchedule || Number.isNaN(parsedSchedule.getTime())) {
+      throw createHttpError('Vui lòng chọn thời gian hẹn giờ hợp lệ', 400);
+    }
+    if (parsedSchedule.getTime() <= Date.now()) {
+      throw createHttpError('Thời gian hẹn giờ phải lớn hơn thời điểm hiện tại', 400);
+    }
+    resolvedScheduledAt = parsedSchedule;
+  }
 
   const postPayload = {
     user: userId,
@@ -117,6 +160,9 @@ const createPost = async ({
     hashtags,
     privacy,
     replyPolicy,
+    status: resolvedStatus,
+    scheduledAt: resolvedScheduledAt,
+    ...(linkPreview ? { linkPreview } : {}),
   };
 
   if (poll) {
@@ -127,38 +173,49 @@ const createPost = async ({
   await newPost.save();
   await newPost.populate(POST_POPULATE);
 
-  if (resolvedRepostOf) {
-    const isSelfQuote = originalPostAuthor && originalPostAuthor.toString() === userId.toString();
-    if (!isSelfQuote) {
-      await Post.findByIdAndUpdate(resolvedRepostOf, {
-        $inc: { repostCount: 1 },
-      });
+  if (resolvedStatus === 'published') {
+    if (resolvedRepostOf) {
+      const isSelfQuote = originalPostAuthor && originalPostAuthor.toString() === userId.toString();
+      if (!isSelfQuote) {
+        await Post.findByIdAndUpdate(resolvedRepostOf, {
+          $inc: { repostCount: 1 },
+        });
 
-      if (originalPostAuthor) {
-        createNotification({
-          recipientId: originalPostAuthor,
-          senderId: userId,
-          type: 'repost',
-          postId: newPost._id,
-        }).catch((err) => logger.error({ err: err.message }, 'Quote repost notification error'));
+        if (originalPostAuthor) {
+          createNotification({
+            recipientId: originalPostAuthor,
+            senderId: userId,
+            type: 'repost',
+            postId: newPost._id,
+          }).catch((err) => logger.error({ err: err.message }, 'Quote repost notification error'));
+        }
       }
     }
+
+    notifyMentionedUsers({
+      content: normalizedContent,
+      senderId: userId,
+      postId: newPost._id,
+      excludeUserIds: originalPostAuthor ? [originalPostAuthor] : [],
+    }).catch((err) => logger.error({ err: err.message }, 'Post mention notification error'));
   }
 
-  notifyMentionedUsers({
-    content: normalizedContent,
-    senderId: userId,
-    postId: newPost._id,
-    excludeUserIds: originalPostAuthor ? [originalPostAuthor] : [],
-  }).catch((err) => logger.error({ err: err.message }, 'Post mention notification error'));
+  const message =
+    resolvedStatus === 'draft'
+      ? 'Đã lưu bài viết vào mục Bản nháp'
+      : resolvedStatus === 'scheduled'
+        ? 'Đã lên lịch đăng bài thành công'
+        : postType === 'quote'
+          ? 'Trích dẫn bài viết thành công'
+          : 'Post created successfully';
 
   return {
-    message: postType === 'quote' ? 'Trích dẫn bài viết thành công' : 'Post created successfully',
+    message,
     post: newPost,
   };
 };
 
-const getSinglePostById = async (postId) => {
+const getSinglePostById = async (postId, viewerId = null) => {
   ensureObjectId(postId, 'postId');
 
   const post = await Post.findById(postId)
@@ -172,6 +229,13 @@ const getSinglePostById = async (postId) => {
     throw createHttpError('Post not found', 404);
   }
 
+  if (post.status === 'draft' || post.status === 'scheduled') {
+    const authorId = post.user?._id || post.user;
+    if (!viewerId || String(authorId) !== String(viewerId)) {
+      throw createHttpError('Post not found', 404);
+    }
+  }
+
   const [enriched] = await attachCommentCounts([post]);
 
   return {
@@ -180,7 +244,15 @@ const getSinglePostById = async (postId) => {
   };
 };
 
-const updatePost = async ({ postId, userId, content, privacy, replyPolicy }) => {
+const updatePost = async ({
+  postId,
+  userId,
+  content,
+  privacy,
+  replyPolicy,
+  status,
+  scheduledAt,
+}) => {
   ensureObjectId(postId, 'postId');
   ensureObjectId(userId, 'userId');
 
@@ -215,8 +287,47 @@ const updatePost = async ({ postId, userId, content, privacy, replyPolicy }) => 
     post.replyPolicy = replyPolicy;
   }
 
+  const wasUnpublished = post.status === 'draft' || post.status === 'scheduled';
+  if (status !== undefined) {
+    if (status === 'scheduled') {
+      const parsed = scheduledAt ? new Date(scheduledAt) : post.scheduledAt;
+      if (
+        !parsed ||
+        Number.isNaN(new Date(parsed).getTime()) ||
+        new Date(parsed).getTime() <= Date.now()
+      ) {
+        throw createHttpError('Thời gian hẹn giờ phải lớn hơn thời điểm hiện tại', 400);
+      }
+      post.status = 'scheduled';
+      post.scheduledAt = new Date(parsed);
+    } else if (status === 'draft') {
+      post.status = 'draft';
+      post.scheduledAt = null;
+    } else if (status === 'published') {
+      post.status = 'published';
+      post.scheduledAt = null;
+      if (wasUnpublished) {
+        post.createdAt = new Date();
+      }
+    }
+  } else if (scheduledAt !== undefined && post.status === 'scheduled') {
+    const parsed = scheduledAt ? new Date(scheduledAt) : null;
+    if (!parsed || Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+      throw createHttpError('Thời gian hẹn giờ phải lớn hơn thời điểm hiện tại', 400);
+    }
+    post.scheduledAt = parsed;
+  }
+
   await post.save();
   await post.populate(POST_POPULATE);
+
+  if (wasUnpublished && post.status === 'published') {
+    notifyMentionedUsers({
+      content: post.content || '',
+      senderId: userId,
+      postId: post._id,
+    }).catch((err) => logger.error({ err: err.message }, 'Updated post publish mention error'));
+  }
 
   return {
     message: 'Cập nhật bài viết thành công',

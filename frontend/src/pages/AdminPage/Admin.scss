@@ -496,6 +496,132 @@
     }
   }
 
+  .adminPostModCard {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: $bg-card;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 14px 16px;
+
+    .adminPostHeaderRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .adminUserIdentity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      min-width: 0;
+
+      img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+
+      div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+
+        strong {
+          font-size: 0.92rem;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+
+        span {
+          font-size: 0.78rem;
+          color: $text-gray-muted;
+        }
+      }
+
+      .roleTag {
+        font-size: 0.68rem;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(234, 179, 8, 0.18);
+        color: $highlight-yellow;
+      }
+    }
+
+    .adminPostSnippet {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.88rem;
+      color: $text-white;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .adminPostModFooter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .adminPostStats {
+      font-size: 0.8rem;
+      color: $text-gray-secondary;
+    }
+
+    .adminPostDeleteControls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+  }
+
+  .auditReasonInput {
+    flex: 1;
+    min-width: 160px;
+    max-width: 280px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.26);
+    color: $text-white;
+    font-size: 0.8rem;
+    outline: none;
+
+    &:focus {
+      border-color: $highlight-yellow;
+    }
+  }
+
+  .auditLogRow {
+    .adminUserIdentity {
+      cursor: default;
+    }
+
+    .auditReasonLine {
+      margin-top: 3px;
+      color: #fde68a !important;
+      font-size: 0.8rem !important;
+    }
+  }
+
   .adminEmpty {
     text-align: center;
     color: $text-gray-secondary;

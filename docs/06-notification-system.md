@@ -75,7 +75,7 @@ graph TD
 
 ## 4. Kế Hoạch Cải Tiến & Roadmap (Senior Dev Recommendations)
 
-- [ ] **Task 1**: Tích hợp Firebase Cloud Messaging (FCM) & Web Push Service Worker cho thông báo ngoài trình duyệt.
-- [ ] **Task 2**: Triển khai thuật toán Notification Aggregation (Gom nhóm thông báo trùng bài viết trong khoảng thời gian N phút).
-- [ ] **Task 3**: Thêm thiết lập cài đặt bật/tắt nhận thông báo theo từng loại (Mute notifications settings) trong Setting Page.
-- [ ] **Task 4**: Thêm nút "Xóa tất cả thông báo".
+- [ ] **Task 1**: Tích hợp Firebase Cloud Messaging (FCM) & Web Push Service Worker cho thông báo ngoài trình duyệt *(chủ động để backlog dài hạn — D3)*.
+- [x] **Task 2 (Phase 18 — Task C1)**: Triển khai thuật toán Notification Aggregation (Gom nhóm thông báo trùng loại trên cùng bài viết/story trong 24h, kèm `groupCount`, `groupSenders[]`, `groupedIds[]` để đánh dấu đã đọc hàng loạt).
+- [x] **Task 3 (Phase 18 — Task C1)**: Thêm thiết lập bật/tắt 6 nhóm thông báo (`likes`, `comments`, `follows`, `mentions`, `stories`, `groups`) qua `GET/PATCH /api/users/notification-preferences` và giao diện `NotificationPrefsPanel` trong `/setting`.
+- [x] **Task 4 (Phase 18 — Task C1)**: Thêm bộ lọc **Tất cả / Chưa đọc / Nhắc đến** trong `NotificationBell` và hỗ trợ thông báo nhóm (`group_added`, `group_mention`) + yêu cầu theo dõi (`follow_request`, `follow_accepted`).

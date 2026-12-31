@@ -36,6 +36,7 @@ const sendGroupMessage = asyncHandler(async (req, res) => {
     attachments: req.validated.attachments,
     messageType: req.validated.messageType,
     replyTo: req.validated.replyTo,
+    linkPreview: req.validated.linkPreview,
   });
   res.status(201).json(result);
 });

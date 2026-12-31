@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import api from '../api/axios';
-import { AppNotification, GetNotificationsResponse } from '../types/notification';
+import {
+  AppNotification,
+  GetNotificationsResponse,
+  NotificationFilter,
+} from '../types/notification';
 
 interface NotificationState {
   notifications: AppNotification[];
@@ -8,28 +12,34 @@ interface NotificationState {
   isLoading: boolean;
   page: number;
   hasMore: boolean;
+  activeFilter: NotificationFilter;
 
-  fetchNotifications: () => Promise<void>;
+  setActiveFilter: (filter: NotificationFilter) => void;
+  fetchNotifications: (filterOverride?: NotificationFilter) => Promise<void>;
   fetchUnreadCount: () => Promise<void>;
-  markAsRead: (id: string) => Promise<void>;
+  markAsRead: (id: string, groupedIds?: string[]) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   addRealtimeNotification: (notification: AppNotification) => void;
   resetNotifications: () => void;
 }
 
-export const useNotificationStore = create<NotificationState>((set) => ({
+export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
   unreadCount: 0,
   isLoading: false,
   page: 1,
   hasMore: true,
+  activeFilter: 'all',
 
-  fetchNotifications: async () => {
-    set({ isLoading: true });
+  setActiveFilter: (filter) => set({ activeFilter: filter }),
+
+  fetchNotifications: async (filterOverride) => {
+    const filter = filterOverride ?? get().activeFilter;
+    set({ isLoading: true, activeFilter: filter });
     try {
-      const response = await api.get<GetNotificationsResponse>(
-        '/api/notifications?page=1&limit=20'
-      );
+      const response = await api.get<GetNotificationsResponse>('/api/notifications', {
+        params: { page: 1, limit: 20, grouped: 'true', filter },
+      });
       set({
         notifications: response.data.notifications,
         unreadCount: response.data.unreadCount,
@@ -52,21 +62,23 @@ export const useNotificationStore = create<NotificationState>((set) => ({
     }
   },
 
-  markAsRead: async (id: string) => {
+  markAsRead: async (id: string, groupedIds?: string[]) => {
+    const ids = groupedIds && groupedIds.length > 0 ? groupedIds : [id];
     // Optimistic UI update
     set((state) => {
       const targetNotif = state.notifications.find((n) => n._id === id);
       const isAlreadyRead = targetNotif?.read;
+      const decrement = isAlreadyRead ? 0 : Math.max(1, ids.length);
       return {
         notifications: state.notifications.map((n) => (n._id === id ? { ...n, read: true } : n)),
-        unreadCount:
-          !isAlreadyRead && state.unreadCount > 0 ? state.unreadCount - 1 : state.unreadCount,
+        unreadCount: Math.max(0, state.unreadCount - decrement),
       };
     });
 
     try {
       const response = await api.patch<{ notification: AppNotification; unreadCount: number }>(
-        `/api/notifications/${id}/read`
+        `/api/notifications/${id}/read`,
+        ids.length > 1 ? { ids } : undefined
       );
       set({ unreadCount: response.data.unreadCount });
     } catch (error) {
@@ -90,7 +102,6 @@ export const useNotificationStore = create<NotificationState>((set) => ({
 
   addRealtimeNotification: (newNotif: AppNotification) => {
     set((state) => {
-      // Avoid duplicate notifications in array
       const filtered = state.notifications.filter((n) => n._id !== newNotif._id);
       return {
         notifications: [newNotif, ...filtered],
@@ -106,6 +117,7 @@ export const useNotificationStore = create<NotificationState>((set) => ({
       isLoading: false,
       page: 1,
       hasMore: true,
+      activeFilter: 'all',
     });
   },
 }));

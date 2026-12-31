@@ -328,6 +328,37 @@
           }
         }
 
+        .notif-filter-tabs {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 6px;
+          padding: 8px 14px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+          .notif-filter-tab {
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.04);
+            color: $text-gray-secondary;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+
+            &:hover {
+              color: $text-white;
+              background: rgba(255, 255, 255, 0.08);
+            }
+
+            &.active {
+              color: $highlight-yellow;
+              background: rgba(234, 179, 8, 0.16);
+              border-color: rgba(234, 179, 8, 0.4);
+            }
+          }
+        }
+
         .notif-list {
           max-height: 420px;
           overflow-y: auto;

@@ -15,6 +15,7 @@ import GroupInfoModal from './components/GroupInfoModal';
 import ChatSearchBar from './components/ChatSearchBar';
 import SharedMediaDrawer from './components/SharedMediaDrawer';
 import PinnedMessagesBanner from './components/PinnedMessagesBanner';
+import { useLinkPreview } from '../../components/LinkPreview/useLinkPreview';
 import { toast } from '../../stores/toastStore';
 
 const Message = () => {
@@ -110,6 +111,12 @@ const Message = () => {
     setInputText,
     setReplyingToMessage,
   });
+
+  const {
+    preview: chatLinkPreview,
+    dismissCurrent: dismissChatLinkPreview,
+    resetPreview: resetChatLinkPreview,
+  } = useLinkPreview(inputText, hasActiveChat && !editingMessage && pendingFiles.length === 0);
 
   const handleJumpToMessage = (messageId: string) => {
     const container = chatContainerRef.current;
@@ -453,17 +460,22 @@ const Message = () => {
             isUploadingFiles={isUploadingFiles}
             replyingToMessage={replyingToMessage}
             editingMessage={editingMessage}
+            linkPreview={chatLinkPreview}
             isRecordingVoice={isRecordingVoice}
             recordingSeconds={recordingSeconds}
             chatInputRef={chatInputRef}
             fileInputRef={fileInputRef}
             onInputChange={handleInputTextChange}
-            onSendMessage={handleSendMessage}
+            onSendMessage={async () => {
+              await handleSendMessage(chatLinkPreview);
+              resetChatLinkPreview();
+            }}
             onFileSelect={handleFileSelect}
             onRemovePendingFile={handleRemovePendingFile}
             onCancelReply={() => setReplyingToMessage(null)}
             onCancelEdit={cancelEditingMessage}
             onSubmitEdit={submitEditedMessage}
+            onDismissLinkPreview={dismissChatLinkPreview}
             onStartVoice={startVoiceRecording}
             onCancelVoice={cancelVoiceRecording}
             onSendVoice={sendVoiceRecording}

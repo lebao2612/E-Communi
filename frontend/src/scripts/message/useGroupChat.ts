@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '../../api/axios';
 import { User } from '../../types/user';
-import { ConversationItem, Message, MessageAttachment } from '../../types/message';
+import {
+  ConversationItem,
+  Message,
+  MessageAttachment,
+  MessageLinkPreview,
+} from '../../types/message';
 import { useMessageStore } from '../../stores/messageStore';
 import { useRealtimeStore } from '../../stores/realtimeStore';
 import { toast } from '../../stores/toastStore';
@@ -275,7 +280,7 @@ export const useGroupChat = ({
   );
 
   const sendGroupMessage = useCallback(
-    async (text: string, clearText: () => void) => {
+    async (text: string, clearText: () => void, linkPreview?: MessageLinkPreview | null) => {
       if (!selectedGroupId || (!text.trim() && pendingFiles.length === 0)) return;
       setUploadError(null);
       let uploadedAttachments: MessageAttachment[] = [];
@@ -302,6 +307,7 @@ export const useGroupChat = ({
           attachments: uploadedAttachments,
           messageType: uploadedAttachments.length > 0 ? 'media' : 'text',
           ...(replyingToMessage?._id ? { replyTo: replyingToMessage._id } : {}),
+          ...(linkPreview ? { linkPreview } : {}),
         });
         appendGroupMessage(selectedGroupId, res.data.data, true);
         clearText();

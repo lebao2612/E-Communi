@@ -18,6 +18,7 @@ const {
 
 router.get('/me', authMiddleware, userController.getMe);
 router.patch('/me', authMiddleware, validateUpdateUserBody, userController.updateUser);
+router.delete('/me', authMiddleware, authLimiter, userController.deleteOwnAccount);
 router.put('/update', authMiddleware, validateUpdateUserBody, userController.updateUser);
 router.patch(
   '/change-password',
@@ -32,6 +33,9 @@ router.get('/', authMiddleware, userController.getAllUsers);
 
 // POST /api/users/login (Áp dụng authLimiter chống brute-force)
 router.post('/login', authLimiter, validateLoginBody, userController.login);
+
+// POST /api/users/login/2fa (Xác thực bước 2 TOTP / Backup code - Task C3.2)
+router.post('/login/2fa', authLimiter, userController.verifyTwoFactorLogin);
 
 // POST /api/users/register (Áp dụng authLimiter chống spam đăng ký tài khoản)
 router.post('/register', authLimiter, validateRegisterBody, userController.register);
@@ -72,6 +76,33 @@ router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 router.get('/sessions', authMiddleware, userController.getSessions);
 router.delete('/sessions/:sessionId', authMiddleware, userController.revokeSession);
 router.delete('/sessions', authMiddleware, userController.revokeOtherSessions);
+
+// Notification preferences (Task C1 - must be declared before /:username)
+router.get('/notification-preferences', authMiddleware, userController.getNotificationPreferences);
+router.patch(
+  '/notification-preferences',
+  authMiddleware,
+  userController.updateNotificationPreferences
+);
+
+// Privacy & Follow Requests (Task C3.1 - must be declared before /:username)
+router.patch('/privacy', authMiddleware, userController.updatePrivacy);
+router.get('/follow-requests', authMiddleware, userController.getFollowRequests);
+router.post(
+  '/follow-requests/:requesterId/accept',
+  authMiddleware,
+  userController.acceptFollowRequest
+);
+router.post(
+  '/follow-requests/:requesterId/reject',
+  authMiddleware,
+  userController.rejectFollowRequest
+);
+
+// Two-Factor Authentication TOTP (Task C3.2 - must be declared before /:username)
+router.post('/2fa/setup', authMiddleware, userController.setupTwoFactor);
+router.post('/2fa/verify-enable', authMiddleware, userController.verifyEnableTwoFactor);
+router.post('/2fa/disable', authMiddleware, userController.disableTwoFactor);
 
 // Mention autocomplete & Smart Mutual-Friends Suggestions (must be declared before /:username)
 router.get('/mentions/suggest', authMiddleware, userController.suggestMentions);

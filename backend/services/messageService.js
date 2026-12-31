@@ -15,6 +15,7 @@ const sendMessage = async ({
   attachments = [],
   messageType = 'text',
   replyTo = null,
+  linkPreview = null,
 }) => {
   ensureObjectId(user1, 'user1');
   ensureObjectId(user2, 'user2');
@@ -39,6 +40,7 @@ const sendMessage = async ({
     content: normalizedContent,
     attachments: normalizedAttachments,
     messageType: messageType || (normalizedAttachments.length > 0 ? 'media' : 'text'),
+    ...(linkPreview ? { linkPreview } : {}),
   };
   if (replyTo && mongoose.Types.ObjectId.isValid(replyTo)) {
     payload.replyTo = replyTo;

@@ -81,6 +81,7 @@ const search = async ({ q, type, page = 1, limit = 15, currentUserId = null }) =
 
     const postQuery = {
       privacy: 'public',
+      status: { $nin: ['draft', 'scheduled'] },
       $or: [
         { contentNormalized: normalizedRegex },
         { content: legacyAccentRegex },
@@ -130,6 +131,7 @@ const search = async ({ q, type, page = 1, limit = 15, currentUserId = null }) =
       new RegExp(escapeRegex(cleanedTag || trimmed), 'i');
     const matchStage = {
       privacy: 'public',
+      status: { $nin: ['draft', 'scheduled'] },
       hashtags: tagRegex,
     };
     if (blockedIds.length > 0) {

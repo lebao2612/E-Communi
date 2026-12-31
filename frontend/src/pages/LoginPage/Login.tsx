@@ -12,14 +12,19 @@ import { getApiErrorData, getApiErrorMessage } from '../../utils/errorUtils';
 import './login.scss';
 
 interface LoginResponse {
-  accessToken: string;
+  accessToken?: string;
   refreshToken?: string;
+  requireTwoFactor?: boolean;
+  twoFactorToken?: string;
+  message?: string;
 }
 
 const Login = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [twoFactorToken, setTwoFactorToken] = useState<string | null>(null);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -46,17 +51,43 @@ const Login = () => {
     setLoading(true);
 
     try {
+      if (twoFactorToken) {
+        if (!twoFactorCode.trim()) {
+          setError('Vui lòng nhập mã xác thực 2 lớp (6 chữ số hoặc mã khôi phục)');
+          setLoading(false);
+          return;
+        }
+        const res = await api.post<LoginResponse>('/api/users/login/2fa', {
+          twoFactorToken,
+          code: twoFactorCode.trim(),
+        });
+        if (res.data.accessToken) {
+          localStorage.removeItem('refreshToken');
+          setAccessToken(res.data.accessToken);
+          markLoggedIn();
+          navigate('/');
+        }
+        return;
+      }
+
       const res = await api.post<LoginResponse>('/api/users/login', {
         username: username.trim(),
         password,
       });
 
-      // Token refresh đã được lưu tự động trong httpOnly cookie an toàn
-      localStorage.removeItem('refreshToken');
-      setAccessToken(res.data.accessToken);
-      markLoggedIn();
+      if (res.data.requireTwoFactor && res.data.twoFactorToken) {
+        setTwoFactorToken(res.data.twoFactorToken);
+        setTwoFactorCode('');
+        return;
+      }
 
-      navigate('/');
+      // Token refresh đã được lưu tự động trong httpOnly cookie an toàn
+      if (res.data.accessToken) {
+        localStorage.removeItem('refreshToken');
+        setAccessToken(res.data.accessToken);
+        markLoggedIn();
+        navigate('/');
+      }
     } catch (err: unknown) {
       const errData = getApiErrorData(err);
       if (errData?.requireEmailVerification) {
@@ -128,77 +159,119 @@ const Login = () => {
             </div>
 
             <form onSubmit={handleLogin} className="authForm">
-              <div className="inputGroup">
-                <label htmlFor="username">Tên đăng nhập hoặc Email</label>
-                <div className="inputWrapper">
-                  <svg
-                    className="inputIcon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                  <input
-                    type="text"
-                    id="username"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Nhập tên đăng nhập hoặc email"
-                    autoComplete="username"
-                  />
+              {twoFactorToken ? (
+                <div className="inputGroup">
+                  <label htmlFor="twoFactorCode">
+                    Mã xác thực 2 lớp (Authenticator / Backup code)
+                  </label>
+                  <div className="inputWrapper">
+                    <input
+                      type="text"
+                      id="twoFactorCode"
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value)}
+                      placeholder="Nhập mã 6 số hoặc mã khôi phục XXXX-XXXX"
+                      autoFocus
+                    />
+                  </div>
+                  <div className="forgotPasswordRow">
+                    <span
+                      className="forgotPassword"
+                      onClick={() => {
+                        setTwoFactorToken(null);
+                        setTwoFactorCode('');
+                        setError(null);
+                      }}
+                    >
+                      ← Quay lại đăng nhập
+                    </span>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  <div className="inputGroup">
+                    <label htmlFor="username">Tên đăng nhập hoặc Email</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                      </svg>
+                      <input
+                        type="text"
+                        id="username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="Nhập tên đăng nhập hoặc email"
+                        autoComplete="username"
+                      />
+                    </div>
+                  </div>
 
-              <div className="inputGroup">
-                <label htmlFor="password">Mật khẩu</label>
-                <div className="inputWrapper">
-                  <svg
-                    className="inputIcon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu"
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    className="togglePasswordBtn"
-                    onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
-                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  >
-                    {showPassword ? (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                  <div className="inputGroup">
+                    <label htmlFor="password">Mật khẩu</label>
+                    <div className="inputWrapper">
+                      <svg
+                        className="inputIcon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                       </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    )}
-                  </button>
-                </div>
-                <div className="forgotPasswordRow">
-                  <span className="forgotPassword" onClick={() => navigate('/forgot-password')}>
-                    Quên mật khẩu?
-                  </span>
-                </div>
-              </div>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        id="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Nhập mật khẩu"
+                        autoComplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        className="togglePasswordBtn"
+                        onClick={() => setShowPassword(!showPassword)}
+                        tabIndex={-1}
+                        aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        {showPassword ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                            <line x1="1" y1="1" x2="23" y2="23"></line>
+                          </svg>
+                        ) : (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                          >
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    <div className="forgotPasswordRow">
+                      <span className="forgotPassword" onClick={() => navigate('/forgot-password')}>
+                        Quên mật khẩu?
+                      </span>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {error && (
                 <div className="errorMessage">

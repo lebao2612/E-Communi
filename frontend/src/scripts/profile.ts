@@ -16,6 +16,7 @@ export const useProfileLogic = () => {
 
   const [userParam, setUserParam] = useState<User>();
   const [userPosts, setUserPosts] = useState<Post[]>([]);
+  const [isPrivateRestricted, setIsPrivateRestricted] = useState<boolean>(false);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
   const [profileError, setProfileError] = useState<'not_found' | 'error' | null>(null);
   const [prevUsername, setPrevUsername] = useState(username);
@@ -26,6 +27,7 @@ export const useProfileLogic = () => {
     setProfileError(null);
     setUserParam(undefined);
     setUserPosts([]);
+    setIsPrivateRestricted(false);
   }
 
   useEffect(() => {
@@ -70,7 +72,8 @@ export const useProfileLogic = () => {
         params: { userId: userParam._id, user: userParam._id },
       })
       .then((response) => {
-        setUserPosts(response.data.data);
+        setUserPosts(response.data.data || []);
+        setIsPrivateRestricted(Boolean(response.data?.isPrivateRestricted));
       })
       .catch((error) => {
         console.log('Error: ', error);
@@ -246,6 +249,8 @@ export const useProfileLogic = () => {
     userLogin,
     userParam,
     userPosts,
+    setUserPosts,
+    isPrivateRestricted,
     isLoadingProfile,
     profileError,
     love,

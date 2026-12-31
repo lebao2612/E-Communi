@@ -4,6 +4,7 @@ const Message = require('../models/Message');
 const User = require('../models/User');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { getIO } = require('./realtimeService');
+const { notifyGroupAdded, notifyGroupMentions } = require('./notificationService');
 
 const USER_PUBLIC_SELECT = '_id username fullname avatar isVerifiedBadge';
 const REPLY_POPULATE_SELECT = '_id user1 content messageType isDeleted attachments';
@@ -228,6 +229,11 @@ const createGroupConversation = async ({ creatorId, name, participantIds, avatar
   };
 
   emitToParticipants(finalParticipantIds, 'group_created', dto);
+  void notifyGroupAdded({
+    recipientIds: finalParticipantIds,
+    senderId: creatorId,
+    conversationId: conversation._id,
+  });
 
   return {
     message: 'Tạo nhóm trò chuyện thành công',
@@ -303,6 +309,7 @@ const sendGroupMessage = async ({
   attachments = [],
   messageType = 'text',
   replyTo = null,
+  linkPreview = null,
 }) => {
   const conv = await ensureGroupMembership(conversationId, senderId);
 
@@ -314,6 +321,7 @@ const sendGroupMessage = async ({
     attachments,
     messageType: messageType || (attachments.length > 0 ? 'media' : 'text'),
     readBy: [senderId],
+    ...(linkPreview ? { linkPreview } : {}),
   };
   if (replyTo) {
     payload.replyTo = replyTo;
@@ -338,6 +346,14 @@ const sendGroupMessage = async ({
   };
 
   emitToParticipants(conv.participants, 'receiveGroupMessage', dto);
+  if (content && content.includes('@')) {
+    void notifyGroupMentions({
+      content,
+      senderId,
+      conversationId: conv._id,
+      participantIds: conv.participants,
+    });
+  }
 
   return {
     message: 'Group message sent successfully',
@@ -447,6 +463,11 @@ const addGroupMembers = async ({ conversationId, currentUserId, memberIds }) => 
 
   emitToParticipants(conv.participants, 'group_updated', payload);
   emitToParticipants(conv.participants, 'receiveGroupMessage', sysMsg.toObject());
+  void notifyGroupAdded({
+    recipientIds: addedIds,
+    senderId: currentUserId,
+    conversationId: conv._id,
+  });
 
   return {
     message: 'Thêm thành viên thành công',

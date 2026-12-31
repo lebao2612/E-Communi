@@ -27,6 +27,8 @@ const Profile = () => {
     userLogin,
     userParam,
     userPosts,
+    setUserPosts,
+    isPrivateRestricted,
     isLoadingProfile,
     profileError,
     handleButtonMessage,
@@ -151,7 +153,7 @@ const Profile = () => {
   }
 
   const effectiveTab: ProfileContentTab =
-    activeTab === 'saved' && !isOwnProfile ? 'posts' : activeTab;
+    (activeTab === 'saved' || activeTab === 'drafts') && !isOwnProfile ? 'posts' : activeTab;
 
   const isLoadingReplies =
     effectiveTab === 'replies' &&
@@ -374,6 +376,7 @@ const Profile = () => {
               activeTab={effectiveTab}
               onChangeTab={setActiveTab}
               isOwnProfile={isOwnProfile}
+              isPrivateRestricted={isPrivateRestricted}
               userParam={userParam}
               userLoginAvatar={userLogin?.avatar}
               userPosts={userPosts}
@@ -390,6 +393,7 @@ const Profile = () => {
               onUnbookmarked={(removedId) =>
                 setSavedPosts((prev) => prev.filter((item) => item._id !== removedId))
               }
+              onDraftPublished={(publishedPost) => setUserPosts((prev) => [publishedPost, ...prev])}
             />
           </div>
         </div>

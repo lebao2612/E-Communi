@@ -6,11 +6,13 @@ import Post from '../../../components/Post/Post';
 import RichText from '../../../components/RichText/RichText';
 import { formatTimeAgo } from '../../../utils/dateUtils';
 import { ProfileContentTab, UserReplyItem } from './profileMeta';
+import ProfileDraftsPanel from './ProfileDraftsPanel';
 
 interface ProfileContentTabsProps {
   activeTab: ProfileContentTab;
   onChangeTab: (tab: ProfileContentTab) => void;
   isOwnProfile: boolean;
+  isPrivateRestricted?: boolean;
   userParam: User;
   userLoginAvatar?: string;
   userPosts: PostType[];
@@ -21,12 +23,14 @@ interface ProfileContentTabsProps {
   isLoadingSaved: boolean;
   onTogglePin: (postId: string, nowPinned: boolean) => void;
   onUnbookmarked: (removedId: string) => void;
+  onDraftPublished?: (publishedPost: PostType) => void;
 }
 
 const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
   activeTab,
   onChangeTab,
   isOwnProfile,
+  isPrivateRestricted = false,
   userParam,
   userLoginAvatar,
   userPosts,
@@ -37,6 +41,7 @@ const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
   isLoadingSaved,
   onTogglePin,
   onUnbookmarked,
+  onDraftPublished,
 }) => {
   const navigate = useNavigate();
 
@@ -70,19 +75,36 @@ const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
           <span className="tabCount">{mediaPosts.length}</span>
         </button>
         {isOwnProfile && (
-          <button
-            type="button"
-            className={`profileTabBtn ${activeTab === 'saved' ? 'active' : ''}`}
-            onClick={() => onChangeTab('saved')}
-          >
-            <i className="fa-regular fa-bookmark"></i>
-            <span>Đã lưu</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className={`profileTabBtn ${activeTab === 'saved' ? 'active' : ''}`}
+              onClick={() => onChangeTab('saved')}
+            >
+              <i className="fa-regular fa-bookmark"></i>
+              <span>Đã lưu</span>
+            </button>
+            <button
+              type="button"
+              className={`profileTabBtn ${activeTab === 'drafts' ? 'active' : ''}`}
+              onClick={() => onChangeTab('drafts')}
+            >
+              <i className="fa-regular fa-file-lines"></i>
+              <span>Nháp</span>
+            </button>
+          </>
         )}
       </div>
 
       {activeTab === 'posts' &&
-        (userPosts.length === 0 ? (
+        (isPrivateRestricted ? (
+          <div className="emptyPost">
+            <i className="iconEmpty fa-solid fa-lock"></i>
+            <p className="textEmpty">
+              Tài khoản này ở chế độ riêng tư. Hãy theo dõi để xem bài viết.
+            </p>
+          </div>
+        ) : userPosts.length === 0 ? (
           <div className="emptyPost">
             <i className="iconEmpty fa-solid fa-circle-exclamation"></i>
             <p className="textEmpty">Chưa có bài viết nào</p>
@@ -224,6 +246,17 @@ const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
             />
           ))
         ))}
+
+      {activeTab === 'drafts' && isOwnProfile && (
+        <ProfileDraftsPanel
+          ownerId={userParam._id}
+          onDraftPublished={(publishedPost) => {
+            if (onDraftPublished) {
+              onDraftPublished(publishedPost);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };
