@@ -199,9 +199,9 @@
             }
 
             .quickFollowBtn {
-              background: $highlight-yellow;
-              color: #1a1a1a;
-              border: none;
+              background: rgba(234, 179, 8, 0.14);
+              color: $highlight-yellow;
+              border: 1px solid rgba(234, 179, 8, 0.45);
               border-radius: 999px;
               padding: 6px 12px;
               font-size: 0.76rem;
@@ -212,13 +212,21 @@
               transition: all 0.2s ease;
 
               &:hover:not(:disabled) {
-                opacity: 0.9;
+                background: $highlight-yellow;
+                color: #1a1a1a;
+                border-color: $highlight-yellow;
               }
 
               &.following {
                 background: rgba(255, 255, 255, 0.08);
                 color: $text-gray-primary;
                 border: 1px solid rgba(255, 255, 255, 0.14);
+
+                &:hover:not(:disabled) {
+                  background: rgba(255, 255, 255, 0.14);
+                  color: $text-white;
+                  border-color: rgba(255, 255, 255, 0.22);
+                }
               }
 
               &:disabled {

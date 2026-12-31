@@ -78,7 +78,7 @@ button {
 .defaultCoverGradient {
   background:
     radial-gradient(circle at 20% 25%, rgba(234, 179, 8, 0.24) 0%, transparent 52%),
-    radial-gradient(circle at 82% 75%, rgba(99, 102, 241, 0.22) 0%, transparent 50%),
+    radial-gradient(circle at 82% 75%, rgba(202, 138, 4, 0.18) 0%, transparent 50%),
     linear-gradient(135deg, #1d1d21 0%, #27272c 52%, #18181b 100%);
 }
 
@@ -86,4 +86,22 @@ button {
   body {
     padding-bottom: calc(70px + env(safe-area-inset-bottom));
   }
+}
+
+/* Lock Messenger strictly inside 100dvh so only inner chat/sidebar lists scroll */
+html:has(.messagePage),
+body:has(.messagePage) {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0 !important;
+  overscroll-behavior: none;
+}
+
+#root:has(.messagePage) {
+  height: 100dvh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }

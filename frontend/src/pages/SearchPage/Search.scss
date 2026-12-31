@@ -381,11 +381,11 @@
           cursor: pointer;
           font-size: 13px;
           transition: all 0.3s ease;
-          box-shadow: 0 4px 12px rgba(255, 253, 2, 0.25);
+          box-shadow: 0 4px 12px rgba(234, 179, 8, 0.26);
 
           &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 18px rgba(255, 253, 2, 0.4);
+            box-shadow: 0 6px 18px rgba(234, 179, 8, 0.4);
           }
         }
       }
@@ -401,16 +401,31 @@
 
 @include down(sm) {
   .search-page-container {
-    padding: 16px 12px;
+    padding: 16px 12px 92px;
 
     .search-header .search-input {
-      padding: 12px 16px;
+      padding: 12px 42px 12px 42px;
       font-size: 14px;
     }
 
-    .search-tabs .tab-btn {
-      font-size: 14px;
-      padding: 10px 0;
+    .search-tabs {
+      gap: 4px;
+
+      .tab-btn {
+        font-size: 13px;
+        padding: 10px 4px;
+        gap: 5px;
+        white-space: nowrap;
+
+        .tab-count {
+          padding: 1px 6px;
+        }
+
+        &.active::after {
+          left: 12%;
+          width: 76%;
+        }
+      }
     }
 
     .search-results .users-list .user-card {

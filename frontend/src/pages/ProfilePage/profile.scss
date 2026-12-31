@@ -1,10 +1,10 @@
 @import '../../styles/variables.scss';
 
 .profilePage {
-  padding: 16px;
+  padding: 12px 12px 92px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: 14px;
   color: $text-white;
   max-width: 1100px;
   margin: 0 auto;
@@ -20,41 +20,53 @@
     background: $glass-bg;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border-radius: 24px;
+    border-radius: 20px;
     border: 1px solid $glass-border;
     overflow: visible;
     box-shadow: $shadow-lg;
-    padding-bottom: 24px;
+    padding-bottom: 18px;
 
     .coverBannerWrap {
       position: relative;
       width: 100%;
-      border-radius: 24px 24px 0 0;
+      border-radius: 20px 20px 0 0;
       overflow: hidden;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 68px;
+        background: linear-gradient(to top, rgba(22, 22, 22, 0.72), transparent);
+        pointer-events: none;
+        z-index: 2;
+      }
 
       .coverUploadBtn {
         position: absolute;
-        top: 16px;
-        right: 16px;
+        top: 12px;
+        right: 12px;
         z-index: 5;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 9px 15px;
+        gap: 6px;
+        padding: 7px 12px;
         border-radius: 999px;
-        background: rgba(20, 20, 20, 0.72);
+        background: rgba(20, 20, 20, 0.76);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         border: 1px solid rgba(255, 255, 255, 0.18);
         color: $text-white;
-        font-size: 0.84rem;
+        font-size: 0.78rem;
         font-weight: 600;
         cursor: pointer;
         transition: all 0.2s ease;
 
         i {
           color: $highlight-yellow;
-          font-size: 0.9rem;
+          font-size: 0.84rem;
         }
 
         &:hover {
@@ -75,52 +87,81 @@
     }
 
     .backgroundImg {
-      height: 240px;
+      height: 156px;
       width: 100%;
       object-fit: cover;
-      border-radius: 24px 24px 0 0;
+      border-radius: 20px 20px 0 0;
+      display: block;
+
+      &.clickableProfileMedia {
+        cursor: pointer;
+        transition: filter 0.2s ease;
+
+        &:hover {
+          filter: brightness(1.06);
+        }
+      }
     }
 
     .infoGroup {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
       position: relative;
-      margin-top: -50px;
-      padding: 0 24px;
+      margin-top: 0;
+      padding: 0 18px;
       width: 100%;
       box-sizing: border-box;
 
       .avaGroup {
         display: flex;
-        align-items: flex-end;
-        gap: 16px;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
         width: 100%;
 
         .avaPr {
           position: relative;
           flex-shrink: 0;
+          margin-top: -54px;
+          z-index: 6;
 
           .avatarUser {
-            width: 110px;
-            height: 110px;
+            width: 104px;
+            height: 104px;
             border-radius: 50%;
-            border: 4px solid $bg-dark;
+            border: 4px solid $bg-card;
+            background: $bg-dark;
             object-fit: cover;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+
+            &.clickableProfileMedia {
+              cursor: pointer;
+              transition:
+                transform 0.2s ease,
+                border-color 0.2s ease,
+                filter 0.2s ease;
+
+              &:hover {
+                border-color: rgba(234, 179, 8, 0.7);
+                filter: brightness(1.08);
+                transform: scale(1.02);
+              }
+            }
           }
 
           .fa-camera {
             position: absolute;
-            right: 4px;
-            bottom: 8px;
+            right: 2px;
+            bottom: 4px;
             background: $accent-gradient;
-            padding: 9px;
+            padding: 8px;
             border-radius: 50%;
             color: #1a1a1a;
-            font-size: 13px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            font-size: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
             transition: transform 0.2s ease;
 
             &:hover {
@@ -131,30 +172,48 @@
         }
 
         .namePr {
-          margin-bottom: 8px;
+          margin-bottom: 0;
+          min-width: 0;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
 
           .name {
             margin: 0;
             font-weight: 800;
-            font-size: 24px;
+            font-size: 22px;
+            line-height: 1.25;
             color: $text-white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
           }
 
           .username {
-            margin-top: 2px;
-            font-size: 14px;
+            margin: 3px 0 0;
+            font-size: 13.5px;
             color: $text-gray-secondary;
           }
 
           .followInfo {
             display: flex;
+            align-items: center;
+            justify-content: center;
             gap: 20px;
             margin-top: 10px;
+            padding: 7px 16px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            flex-wrap: wrap;
 
             .followers,
             .following {
-              font-size: 14px;
+              font-size: 13.5px;
               color: $text-gray-secondary;
+              margin: 0;
 
               .bold {
                 font-weight: 700;
@@ -168,26 +227,31 @@
 
       .actionButtons {
         display: flex;
-        gap: 12px;
-        margin-top: 8px;
+        gap: 10px;
+        margin-top: 2px;
         width: 100%;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
 
         .messageFriend,
         .followBtn,
         .unfollowBtn {
+          flex: 1;
+          min-width: 0;
           display: flex;
           gap: 8px;
           align-items: center;
-          padding: 10px 18px;
+          padding: 11px 14px;
           border-radius: 12px;
           cursor: pointer;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
           font-weight: 600;
           font-size: 14px;
-          min-width: 130px;
           justify-content: center;
           border: none;
+
+          p {
+            margin: 0;
+          }
         }
 
         .messageFriend {
@@ -205,11 +269,11 @@
           color: #1a1a1a;
           font-weight: 700;
           background: $accent-gradient;
-          box-shadow: 0 4px 14px rgba(255, 253, 2, 0.25);
+          box-shadow: 0 4px 14px rgba(234, 179, 8, 0.28);
 
           &:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(255, 253, 2, 0.4);
+            box-shadow: 0 6px 20px rgba(234, 179, 8, 0.42);
           }
         }
 
@@ -293,33 +357,41 @@
       }
 
       .changeProfile {
+        width: 100%;
+        box-sizing: border-box;
         display: flex;
         gap: 8px;
         align-items: center;
+        justify-content: center;
         color: $text-white;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        padding: 10px 18px;
+        padding: 11px 18px;
         border-radius: 12px;
         font-size: 14px;
         font-weight: 600;
-        transition: all 0.3s ease;
+        transition: all 0.25s ease;
+
+        p {
+          margin: 0;
+        }
 
         &:hover {
           cursor: pointer;
           background: rgba(255, 255, 255, 0.15);
-          transform: translateY(-2px);
+          border-color: rgba(234, 179, 8, 0.35);
+          transform: translateY(-1px);
         }
       }
     }
   }
 
   .listPost {
-    margin-top: 10px;
+    margin-top: 14px;
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: 14px;
 
     > * {
       min-width: 0;
@@ -329,11 +401,11 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
 
       .generalInfo {
-        padding: 20px;
-        border-radius: 20px;
+        padding: 16px;
+        border-radius: 18px;
         background: $glass-bg;
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
@@ -342,14 +414,15 @@
 
         h3 {
           font-weight: 700;
-          font-size: 18px;
-          margin-top: 0;
-          margin-bottom: 14px;
+          font-size: 16px;
+          margin: 0 0 12px 0;
           color: $text-white;
         }
 
         .introGroup {
-          margin-top: 10px;
+          margin: 0;
+          padding: 0;
+          list-style: none;
           display: flex;
           flex-direction: column;
           gap: 10px;
@@ -361,14 +434,18 @@
             color: $text-gray-secondary;
 
             i {
-              color: $accent-indigo-light;
-              font-size: 15px;
+              color: $highlight-yellow;
+              font-size: 14px;
+              width: 16px;
+              text-align: center;
+              flex-shrink: 0;
             }
 
             p {
               font-size: 14px;
               margin: 0;
               color: $text-gray-primary;
+              line-height: 1.45;
             }
           }
         }
@@ -376,8 +453,10 @@
         .picGroup {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          margin-top: 16px;
-          gap: 10px;
+          margin: 0;
+          padding: 0;
+          list-style: none;
+          gap: 8px;
 
           .eachPic {
             position: relative;
@@ -411,37 +490,39 @@
       .profileTabsBar {
         display: flex;
         align-items: center;
-        gap: 6px;
-        padding: 6px;
-        margin-bottom: 16px;
+        gap: 4px;
+        padding: 5px;
+        margin-bottom: 14px;
         background: $bg-card;
         border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 14px;
-        overflow-x: auto;
+        border-radius: 16px;
+        overflow: hidden;
 
         .profileTabBtn {
           flex: 1;
-          min-width: max-content;
+          min-width: 0;
           display: inline-flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 7px;
-          padding: 9px 12px;
+          gap: 4px;
+          padding: 8px 4px;
           border: none;
-          border-radius: 10px;
+          border-radius: 11px;
           background: transparent;
           color: $text-gray-primary;
-          font-size: 0.88rem;
+          font-size: 0.74rem;
           font-weight: 600;
+          white-space: nowrap;
           cursor: pointer;
           transition: all 0.2s ease;
 
+          i {
+            font-size: 0.92rem;
+          }
+
           .tabCount {
-            font-size: 0.74rem;
-            padding: 1px 6px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
-            color: $text-gray-secondary;
+            display: none;
           }
 
           &:hover {
@@ -622,31 +703,73 @@
 
 @include up(sm) {
   .profilePage {
-    padding: 20px 24px;
+    padding: 20px 24px 32px;
+    gap: 20px;
 
     .media-container {
+      border-radius: 24px;
+      padding-bottom: 24px;
+
+      .coverBannerWrap {
+        border-radius: 24px 24px 0 0;
+
+        &::after {
+          height: 84px;
+        }
+
+        .coverUploadBtn {
+          top: 16px;
+          right: 16px;
+          padding: 9px 15px;
+          font-size: 0.84rem;
+          gap: 8px;
+        }
+      }
+
       .backgroundImg {
-        height: 280px;
+        height: 270px;
+        border-radius: 24px 24px 0 0;
       }
 
       .infoGroup {
-        margin-top: -65px;
-        padding: 0 32px;
+        margin-top: 0;
+        padding: 16px 32px 0;
         flex-direction: row;
         justify-content: space-between;
-        align-items: flex-end;
+        align-items: center;
+        text-align: left;
 
         .avaGroup {
           width: auto;
+          flex-direction: row;
+          align-items: flex-start;
+          gap: 16px;
 
-          .avaPr .avatarUser {
-            width: 130px;
-            height: 130px;
+          .avaPr {
+            margin-top: -70px;
+
+            .avatarUser {
+              width: 128px;
+              height: 128px;
+            }
           }
 
           .namePr {
+            width: auto;
+            align-items: flex-start;
+
             .name {
               font-size: 26px;
+              justify-content: flex-start;
+            }
+
+            .followInfo {
+              justify-content: flex-start;
+              padding: 0;
+              border: none;
+              background: transparent;
+              margin-top: 8px;
+              gap: 18px;
             }
           }
         }
@@ -655,41 +778,101 @@
           width: auto;
           margin-top: 0;
           flex-wrap: nowrap;
+          flex-shrink: 0;
+
+          .messageFriend,
+          .followBtn,
+          .unfollowBtn {
+            flex: 0 0 auto;
+            padding: 10px 18px;
+          }
         }
 
         .changeProfile {
+          width: auto;
           margin-top: 0;
+          flex-shrink: 0;
         }
       }
     }
 
     .listPost {
-      margin-top: 12px;
+      margin-top: 20px;
+      gap: 20px;
+
+      .friendInfo {
+        gap: 16px;
+
+        .generalInfo {
+          padding: 20px;
+          border-radius: 20px;
+
+          h3 {
+            font-size: 18px;
+            margin-bottom: 14px;
+          }
+
+          .picGroup {
+            gap: 10px;
+          }
+        }
+      }
+
+      .newfeed {
+        .profileTabsBar {
+          gap: 6px;
+          padding: 6px;
+          margin-bottom: 16px;
+          border-radius: 14px;
+
+          .profileTabBtn {
+            flex-direction: row;
+            gap: 7px;
+            padding: 9px 12px;
+            font-size: 0.88rem;
+
+            .tabCount {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 0.74rem;
+              padding: 1px 6px;
+              border-radius: 999px;
+              background: rgba(255, 255, 255, 0.08);
+              color: $text-gray-secondary;
+            }
+          }
+        }
+      }
     }
   }
 }
 
 @include up(md) {
   .profilePage {
-    padding: 24px 40px;
+    padding: 24px 40px 40px;
 
     .media-container {
       .backgroundImg {
-        height: 320px;
+        height: 300px;
       }
 
       .infoGroup {
-        margin-top: -75px;
-        padding: 0 40px;
+        margin-top: 0;
+        padding: 18px 36px 0;
 
         .avaGroup {
-          .avaPr .avatarUser {
-            width: 145px;
-            height: 145px;
+          .avaPr {
+            margin-top: -80px;
+
+            .avatarUser {
+              width: 140px;
+              height: 140px;
+            }
           }
 
           .namePr {
-            margin-left: 12px;
+            margin-left: 8px;
 
             .name {
               font-size: 28px;
@@ -911,5 +1094,94 @@
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.profileMediaLightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(10, 10, 10, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  animation: profileLightboxFadeIn 0.18s ease;
+
+  .profileMediaTopBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(20, 20, 20, 0.72);
+    flex-shrink: 0;
+
+    .profileMediaTitle {
+      color: $text-white;
+      font-size: 0.98rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profileMediaCloseBtn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(40, 40, 40, 0.9);
+      color: $text-white;
+      font-size: 1.65rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+
+      &:hover {
+        background: $highlight-yellow;
+        color: #1a1a1a;
+        border-color: $highlight-yellow;
+      }
+    }
+  }
+
+  .profileMediaStage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+
+    .profileMediaFullImg {
+      max-width: min(92vw, 1280px);
+      max-height: calc(100dvh - 116px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+
+      &.isAvatar {
+        max-width: min(88vw, 680px);
+        max-height: min(76dvh, 680px);
+      }
+    }
+  }
+}
+
+@keyframes profileLightboxFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

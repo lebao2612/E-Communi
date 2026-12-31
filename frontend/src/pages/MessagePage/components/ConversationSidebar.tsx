@@ -3,6 +3,7 @@ import images from '../../../assets/images';
 import { User } from '../../../types/user';
 import { ConversationItem, ConversationLastMessage } from '../../../types/message';
 import { formatTimeAgo } from '../../../utils/dateUtils';
+import { decodeDisplayFilename } from './messageHelpers';
 
 type InboxFilter = 'all' | 'direct' | 'group';
 
@@ -20,7 +21,7 @@ const formatPreviewSnippet = (
     if (firstAtt?.type === 'image') body = '📷 Hình ảnh';
     else if (firstAtt?.type === 'video') body = '🎬 Video';
     else if (firstAtt?.type === 'audio') body = '🎙️ Tin nhắn thoại';
-    else if (firstAtt?.type === 'file') body = `📎 ${firstAtt.name || 'Tệp đính kèm'}`;
+    else if (firstAtt?.type === 'file') body = `📎 ${decodeDisplayFilename(firstAtt.name)}`;
     else body = 'Tin nhắn mới';
   }
 
@@ -76,14 +77,23 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     );
   }, [conversations]);
 
-  const discoverUsers = useMemo(() => {
-    if (filter === 'group') return [];
-    return allUsers.filter((u) => {
-      if (activeDirectFriendIds.has(u._id)) return false;
-      if (!query) return true;
-      return u.fullname.toLowerCase().includes(query) || u.username.toLowerCase().includes(query);
-    });
-  }, [allUsers, activeDirectFriendIds, filter, query]);
+  const activeDraftFriend = useMemo(() => {
+    if (filter === 'group' || !selectedFriendId || activeDirectFriendIds.has(selectedFriendId)) {
+      return null;
+    }
+    const found = allUsers.find((u) => u._id === selectedFriendId) || null;
+    if (!found) return null;
+    if (
+      query &&
+      !found.fullname.toLowerCase().includes(query) &&
+      !found.username.toLowerCase().includes(query)
+    ) {
+      return null;
+    }
+    return found;
+  }, [allUsers, activeDirectFriendIds, filter, query, selectedFriendId]);
+
+  const isInboxEmpty = filteredConversations.length === 0 && !activeDraftFriend;
 
   return (
     <div className="messageList">
@@ -127,6 +137,33 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
       </div>
 
       <div className="listFriendMessage">
+        {activeDraftFriend && (
+          <div
+            className="friendMessage choosenFriend"
+            key={`draft-${activeDraftFriend._id}`}
+            onClick={() => onSelectFriend(activeDraftFriend)}
+          >
+            <div className="friendInfo">
+              <div className="convAvatarWrap">
+                <img
+                  src={activeDraftFriend.avatar || images.avaFriend}
+                  className="friend_ava"
+                  alt={activeDraftFriend.fullname}
+                />
+                {onlineUserIds.has(activeDraftFriend._id) && <span className="convOnlineDot" />}
+              </div>
+              <div className="friendDetails">
+                <div className="convTopRow">
+                  <p className="friendName">{activeDraftFriend.fullname}</p>
+                </div>
+                <div className="convBottomRow">
+                  <p className="convLastPreview">Cuộc trò chuyện mới</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {filteredConversations.map((conv) => {
           const isGroup = conv.type === 'group';
           const isSelected = isGroup
@@ -185,34 +222,24 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
           );
         })}
 
-        {discoverUsers.length > 0 && (
-          <>
-            <p className="sidebarSectionLabel">Khám phá trò chuyện</p>
-            {discoverUsers.map((friend) => (
-              <div
-                className={`friendMessage ${selectedFriendId === friend._id ? 'choosenFriend' : ''}`}
-                key={friend._id}
-                onClick={() => onSelectFriend(friend)}
-              >
-                <div className="friendInfo">
-                  <div className="convAvatarWrap">
-                    <img
-                      src={friend.avatar || images.avaFriend}
-                      className="friend_ava"
-                      alt={friend.fullname}
-                    />
-                    {onlineUserIds.has(friend._id) && <span className="convOnlineDot" />}
-                  </div>
-                  <div className="friendDetails">
-                    <p className="friendName">{friend.fullname}</p>
-                    <p className="onlineStatus">
-                      {onlineUserIds.has(friend._id) ? 'Đang hoạt động' : `@${friend.username}`}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </>
+        {isInboxEmpty && (
+          <div className="inboxEmptyState">
+            <i className="fa-regular fa-comment-dots" aria-hidden="true" />
+            <p className="inboxEmptyTitle">
+              {query
+                ? 'Không tìm thấy cuộc trò chuyện phù hợp'
+                : filter === 'group'
+                  ? 'Chưa có nhóm trò chuyện nào'
+                  : 'Chưa có cuộc trò chuyện nào'}
+            </p>
+            {!query && (
+              <span className="inboxEmptySub">
+                {filter === 'group'
+                  ? 'Bấm "+ Nhóm" ở góc trên để tạo nhóm mới.'
+                  : 'Vào trang cá nhân bạn bè để nhắn tin hoặc tạo nhóm mới.'}
+              </span>
+            )}
+          </div>
         )}
       </div>
     </div>

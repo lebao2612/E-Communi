@@ -4,7 +4,11 @@
   min-height: calc(100dvh - 68px);
   background: $bg-main;
   color: $text-white;
-  padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 28px);
+  padding: clamp(18px, 3vw, 32px) clamp(14px, 3vw, 28px) 36px;
+
+  @media (max-width: 768px) {
+    padding-bottom: 92px;
+  }
 
   .adminContainer {
     max-width: 1120px;

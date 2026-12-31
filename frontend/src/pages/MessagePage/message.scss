@@ -1,14 +1,16 @@
 @import '../../styles/variables.scss';
 
 .messagePage {
-  padding: 12px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 10px calc(72px + env(safe-area-inset-bottom));
   background: $bg-dark;
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  height: calc(100dvh - 60px);
-  max-height: calc(100dvh - 60px);
   overflow: hidden;
 
   .messageEmptyPane {
@@ -39,7 +41,7 @@
 
   &.hasActiveChat {
     @include down(sm) {
-      padding: 8px;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
 
       .messageList {
         display: none;
@@ -83,23 +85,33 @@
       }
     }
 
+    .messageHeader {
+      padding: 16px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+
     .inputSearch {
       display: flex;
       justify-content: center;
       align-items: center;
       position: relative;
-      padding: 12px 16px;
+      padding: 0;
 
       .searchMess {
         border: 1px solid rgba(255, 255, 255, 0.08);
         background: rgba(255, 255, 255, 0.04);
         width: 100%;
-        padding: 10px 40px;
+        padding: 10px 16px 10px 38px;
         color: $text-white;
-        border-radius: 20px;
+        border-radius: 14px;
         font-size: 14px;
         outline: none;
-        transition: all 0.3s ease;
+        box-sizing: border-box;
+        transition: all 0.25s ease;
 
         &:focus {
           background: rgba(255, 255, 255, 0.08);
@@ -114,15 +126,15 @@
 
       .fa-magnifying-glass {
         position: absolute;
-        left: 28px;
+        left: 14px;
         color: $text-gray-secondary;
-        font-size: 14px;
+        font-size: 13px;
         pointer-events: none;
       }
 
       .fa-sliders {
         position: absolute;
-        right: 28px;
+        right: 14px;
         color: $text-gray-secondary;
         cursor: pointer;
         transition: color 0.2s ease;
@@ -138,40 +150,42 @@
       height: auto;
       flex: 1;
       min-height: 0;
-      padding: 8px 12px 12px;
+      padding: 10px 14px 14px;
       display: flex;
       flex-direction: column;
       overflow-y: auto;
 
       .friendMessage {
-        padding: 10px 14px;
-        background: rgba(255, 255, 255, 0.02);
+        padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.025);
         border: 1px solid transparent;
         display: flex;
         gap: 12px;
         justify-content: space-between;
         align-items: center;
         cursor: pointer;
-        height: 60px;
+        min-height: 64px;
+        height: auto;
         border-radius: 14px;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
         &:hover {
           background: rgba(255, 255, 255, 0.06);
           border-color: rgba(255, 255, 255, 0.08);
-          transform: translateX(2px);
         }
 
         &.choosenFriend {
-          background: rgba(255, 253, 2, 0.12) !important;
-          border-color: rgba(255, 253, 2, 0.4) !important;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+          background: rgba(234, 179, 8, 0.13) !important;
+          border-color: rgba(234, 179, 8, 0.45) !important;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
         }
 
         .friendInfo {
           display: flex;
           align-items: center;
           gap: 12px;
+          flex: 1;
+          width: 100%;
           min-width: 0;
 
           .friend_ava {
@@ -289,6 +303,12 @@
           font-size: 12px;
           font-weight: 500;
           margin: 0;
+
+          &.offline,
+          &.neutral {
+            color: $text-gray-secondary;
+            font-weight: 400;
+          }
         }
 
         .typingStatus {
@@ -1232,8 +1252,8 @@
 
         &:focus {
           background: rgba(255, 255, 255, 0.08);
-          border-color: rgba(255, 253, 2, 0.5);
-          box-shadow: 0 0 0 3px rgba(255, 253, 2, 0.15);
+          border-color: rgba(234, 179, 8, 0.55);
+          box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.16);
         }
 
         &::placeholder {
@@ -1253,7 +1273,7 @@
         justify-content: center;
         cursor: pointer;
         transition: all 0.25s ease;
-        box-shadow: 0 4px 12px rgba(255, 253, 2, 0.3);
+        box-shadow: 0 4px 12px rgba(234, 179, 8, 0.3);
 
         &:hover {
           transform: scale(1.08);
@@ -1275,8 +1295,6 @@
     gap: 18px;
     grid-template-columns: 290px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    height: calc(100vh - 72px);
-    max-height: calc(100vh - 72px);
 
     .mobileChatBackBtn {
       display: none;
@@ -1355,7 +1373,7 @@
 
       .inputSearch {
         .searchMess {
-          padding: 10px 42px;
+          padding: 10px 16px 10px 38px;
         }
       }
     }
@@ -1364,11 +1382,9 @@
 
 @include up(md) {
   .messagePage {
-    padding: 24px;
+    padding: 20px 24px;
     grid-template-columns: 340px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    height: calc(100vh - 72px);
-    max-height: calc(100vh - 72px);
 
     .messageContent {
       min-height: 0;
@@ -1548,14 +1564,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: $text-white;
+    letter-spacing: -0.01em;
+  }
 }
 
 .createGroupBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
   border: 1px solid rgba(234, 179, 8, 0.45);
   background: rgba(234, 179, 8, 0.14);
@@ -1575,21 +1599,26 @@
 
 .inboxFilterTabs {
   display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 0;
 }
 
 .inboxFilterBtn {
   flex: 1;
-  padding: 5px 8px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.04);
   color: #a3a3a3;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
+
+  &:hover:not(.active) {
+    color: #f5f5f5;
+    background: rgba(255, 255, 255, 0.08);
+  }
 
   &.active {
     background: #eab308;
@@ -1692,13 +1721,59 @@
   flex-shrink: 0;
 }
 
-.sidebarSectionLabel {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #737373;
-  padding: 12px 12px 6px;
-  margin: 0;
+.inboxEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 18px;
+  color: $text-gray-secondary;
+
+  i {
+    font-size: 1.75rem;
+    color: rgba(234, 179, 8, 0.55);
+  }
+
+  .inboxEmptyTitle {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: $text-gray-primary;
+  }
+
+  .inboxEmptySub {
+    font-size: 0.78rem;
+    color: $text-gray-secondary;
+    line-height: 1.45;
+    max-width: 240px;
+  }
+}
+
+.chatEmptyState {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  color: $text-gray-secondary;
+
+  i {
+    font-size: 1.65rem;
+    color: rgba(234, 179, 8, 0.65);
+  }
+
+  p {
+    margin: 0;
+    padding: 0 !important;
+    max-width: 280px !important;
+    background: transparent !important;
+    font-size: 0.9rem;
+    color: $text-gray-secondary;
+  }
 }
 
 .groupMsgSenderName {
@@ -1884,7 +1959,9 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .groupPrimaryBtn,

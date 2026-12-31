@@ -11,13 +11,16 @@ const MobileBottomNav: React.FC = () => {
   const navigate = useNavigate();
   const unreadCountByFriendId = useMessageStore((state) => state.unreadCountByFriendId);
   const conversations = useMessageStore((state) => state.conversations);
+  const selectedFriendId = useMessageStore((state) => state.selectedFriendId);
   const selectedGroupId = useMessageStore((state) => state.selectedGroupId);
   const setCreatePostModalOpen = useUIStore((state) => state.setCreatePostModalOpen);
 
   if (!isLoggedIn || !user) return null;
 
   // Hide inside an active 1-on-1 or group chat conversation so it never covers the message input bar
-  const isInDirectChat = /^\/message\/[^/]+/.test(location.pathname);
+  const isInDirectChat =
+    /^\/message\/[^/]+/.test(location.pathname) ||
+    (location.pathname === '/message' && Boolean(selectedFriendId));
   const isInGroupChat = location.pathname === '/message' && Boolean(selectedGroupId);
   if (isInDirectChat || isInGroupChat) {
     return null;

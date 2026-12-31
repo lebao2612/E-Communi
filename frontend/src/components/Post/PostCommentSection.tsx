@@ -85,7 +85,7 @@ const PostCommentSection: React.FC<PostCommentSectionProps> = ({
             <input
               ref={commentInputRef}
               type="text"
-              placeholder="Viết bình luận... (Hỗ trợ @nhắc đến)"
+              placeholder="Viết bình luận... (@nhắc đến)"
               className="inputComment"
               value={commentInput}
               onChange={(e) => {

@@ -2,6 +2,24 @@ import { Message as MessageItem, ReplyPreviewMessage } from '../../../types/mess
 
 export const QUICK_REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
 
+export const decodeDisplayFilename = (rawName?: string | null): string => {
+  const value = (rawName || '').trim();
+  if (!value) return 'Tệp đính kèm';
+  // Repair legacy Latin-1-decoded UTF-8 filenames (e.g. "Bang Ã‘iá»ƒm.pdf" -> "Bang điểm.pdf")
+  if (/[ÃÂÄÆÅ]/.test(value)) {
+    try {
+      const bytes = Uint8Array.from(value, (ch) => ch.charCodeAt(0) & 0xff);
+      const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      if (decoded && !decoded.includes('\uFFFD')) {
+        return decoded;
+      }
+    } catch {
+      // Keep original filename
+    }
+  }
+  return value;
+};
+
 export const summarizeMessageText = (
   msg: ReplyPreviewMessage | MessageItem | null | undefined
 ): string => {
@@ -12,7 +30,7 @@ export const summarizeMessageText = (
   if (firstAtt?.type === 'image') return '📷 Hình ảnh';
   if (firstAtt?.type === 'video') return '🎬 Video';
   if (firstAtt?.type === 'audio') return '🎙️ Tin nhắn thoại';
-  if (firstAtt?.type === 'file') return `📎 ${firstAtt.name || 'Tệp đính kèm'}`;
+  if (firstAtt?.type === 'file') return `📎 ${decodeDisplayFilename(firstAtt.name)}`;
   return 'Tin nhắn';
 };
 

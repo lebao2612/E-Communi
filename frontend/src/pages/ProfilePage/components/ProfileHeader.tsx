@@ -1,4 +1,5 @@
-import React, { RefObject } from 'react';
+import React, { RefObject, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { User } from '../../../types/user';
 import VerifiedBadge from '../../../components/VerifiedBadge/VerifiedBadge';
 import { hasCustomCoverImage } from '../../../utils/coverHelper';
@@ -53,11 +54,48 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   onToggleBlock,
   onOpenReport,
 }) => {
+  const [viewerMedia, setViewerMedia] = useState<{
+    src: string;
+    title: string;
+    isAvatar?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!viewerMedia) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setViewerMedia(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [viewerMedia]);
+
+  const hasCover = hasCustomCoverImage(userParam.coverImage);
+
   return (
     <div className="media-container">
       <div className="coverBannerWrap">
-        {hasCustomCoverImage(userParam.coverImage) ? (
-          <img src={userParam.coverImage} alt="background" className="backgroundImg" />
+        {hasCover && userParam.coverImage ? (
+          <img
+            src={userParam.coverImage}
+            alt={`Ảnh bìa của ${userParam.fullname}`}
+            className="backgroundImg clickableProfileMedia"
+            title="Nhấn để xem ảnh bìa"
+            onClick={() =>
+              setViewerMedia({
+                src: userParam.coverImage as string,
+                title: `Ảnh bìa của ${userParam.fullname}`,
+              })
+            }
+          />
         ) : (
           <div className="backgroundImg defaultCoverGradient" aria-label="Ảnh bìa mặc định" />
         )}
@@ -75,6 +113,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               htmlFor="cover-upload"
               className={`coverUploadBtn ${isUploadingCover ? 'uploading' : ''}`}
               title="Thay đổi ảnh bìa"
+              onClick={(e) => e.stopPropagation()}
             >
               <i
                 className={`fa-solid ${isUploadingCover ? 'fa-spinner fa-spin' : 'fa-camera'}`}
@@ -88,7 +127,21 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <div className="infoGroup">
         <div className="avaGroup">
           <div className="avaPr">
-            <img src={userParam.avatar} alt="avatar" className="avatarUser" />
+            <img
+              src={userParam.avatar}
+              alt={`Ảnh đại diện của ${userParam.fullname}`}
+              className={`avatarUser ${userParam.avatar ? 'clickableProfileMedia' : ''}`}
+              title={userParam.avatar ? 'Nhấn để xem ảnh đại diện' : undefined}
+              onClick={() => {
+                if (userParam.avatar) {
+                  setViewerMedia({
+                    src: userParam.avatar,
+                    title: `Ảnh đại diện của ${userParam.fullname}`,
+                    isAvatar: true,
+                  });
+                }
+              }}
+            />
             {userLogin?._id === userParam._id && (
               <>
                 <input
@@ -98,8 +151,12 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
                   accept="image/*"
                   onChange={(e) => void onAvatarChange(e)}
                 />
-                <label htmlFor="avatar-upload">
-                  <i className="fa-solid fa-camera" style={{ cursor: 'pointer' }}></i>
+                <label htmlFor="avatar-upload" onClick={(e) => e.stopPropagation()}>
+                  <i
+                    className="fa-solid fa-camera"
+                    style={{ cursor: 'pointer' }}
+                    title="Thay đổi ảnh đại diện"
+                  ></i>
                 </label>
               </>
             )}
@@ -185,6 +242,39 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </div>
         )}
       </div>
+
+      {viewerMedia &&
+        createPortal(
+          <div
+            className="profileMediaLightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={viewerMedia.title}
+            onClick={() => setViewerMedia(null)}
+          >
+            <div className="profileMediaTopBar" onClick={(e) => e.stopPropagation()}>
+              <span className="profileMediaTitle">{viewerMedia.title}</span>
+              <button
+                type="button"
+                className="profileMediaCloseBtn"
+                onClick={() => setViewerMedia(null)}
+                aria-label="Đóng xem ảnh"
+                title="Đóng (Esc)"
+              >
+                ×
+              </button>
+            </div>
+            <div className="profileMediaStage" onClick={() => setViewerMedia(null)}>
+              <img
+                src={viewerMedia.src}
+                alt={viewerMedia.title}
+                className={`profileMediaFullImg ${viewerMedia.isAvatar ? 'isAvatar' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

@@ -64,11 +64,28 @@ Toàn bộ 11 màn hình và modal của dự án đã được chuẩn hóa v�
 
 | Cổng kiểm chứng | Kết quả |
 | :--- | :--- |
-| `npm run harness:syntax` | ✅ **98/98** file JS hợp lệ |
+| `npm run harness:syntax` | ✅ **102/102** file JS hợp lệ |
 | `npm run harness:arch` | ✅ **0 errors, 0 warnings** (100% file ≤ 600 dòng, layering sạch) |
 | `npm run harness:env` & `harness:swagger` | ✅ BE **31 keys**, FE **14 keys**, **82 paths / 12 API domains** |
-| `npm run lint` | ✅ BE **0 errors, 0 warnings**; FE **0 errors** |
-| `npm run test:backend` (Jest + `mongodb-memory-server`) | ✅ **9/9 suites — 70/70 tests PASS** |
+| `npm run lint` | ✅ BE **0 errors, 0 warnings**; FE **0 errors, 0 warnings** |
+| `npm run test:backend` (Jest + `mongodb-memory-server`) | ✅ **10/10 suites — 73/73 tests PASS** |
 | `npm run test:frontend` (Vitest) | ✅ **11/11 files — 30/30 tests PASS** |
 | `npm run build:frontend` (`tsc && vite build`) | ✅ **0 lỗi, 0 cảnh báo chunk > 500 kB** |
 | `npm run format:check` (Prettier) | ✅ **100% PASS** |
+
+---
+
+## 5. Đợt Rà Soát Thị Giác Pixel-by-Pixel Trên Dữ Liệu Thật (`ecommunity_dev` — 33 Ảnh Chụp)
+
+Kiểm định trực quan từng ảnh chụp độ phân giải cao trên Desktop (`1440×900`), Zoom 125% (`1152×720`), Tablet (`768×1024`) và Mobile (`390×844`) với tài khoản thật đã phát hiện và xử lý dứt điểm thêm **10 lỗi padding, căn lề, che khuất và tương phản**:
+
+1. **Sidebar Tin nhắn (`message.scss`, `Message.tsx`)**: bổ sung padding chuẩn `16px` cho `.messageHeader`, căn thẳng trục 100% giữa tiêu đề `Tin nhắn`, nút `+ Nhóm`, 3 tab lọc và ô tìm kiếm (`L=17px, R=17px`, **0 lỗi dính viền**); thêm `flex: 1; width: 100%` cho `.friendInfo` đẩy mốc thời gian (`1w`) sát lề phải; sửa màu trạng thái `"Không hoạt động"` từ xanh lá sang xám trung tính; đổi nền active từ vàng chanh neon sang Warm Gold; tự giải mã tên file đính kèm tiếng Việt bị lỗi font (`Bang điểm.pdf`).
+2. **Mobile Chat 1-1 bị `MobileBottomNav` che thanh nhập tin (`MobileBottomNav.tsx`, `message.scss`)**: ẩn `MobileBottomNav` khi có `selectedFriendId` đang mở trên `/message`, đồng thời chỉnh chiều cao danh sách hội thoại mobile trừ `64px` để không bị che đáy.
+3. **Header trang Hồ sơ (`profile.scss`)**: chỉ kéo phần avatar đè lên ảnh bìa + thêm gradient tối chân ảnh bìa, đưa tên hiển thị, `@username` và `followers/following` nằm hoàn toàn trên nền thẻ tối bên dưới — hết hoàn toàn lỗi chữ trắng đè lên ảnh bìa sáng màu trên cả Desktop lẫn Mobile.
+4. **Ô tìm kiếm & Tab Tìm kiếm Mobile (`search.scss`)**: giữ `padding-left/right: 42px` trên mobile để chữ gõ không đè lên icon kính lúp `🔍`; thêm `white-space: nowrap` để tab `"Người dùng"` không bị gãy 2 dòng.
+5. **Modal Tạo bài viết Mobile (`createPostModal.scss`)**: đổi nền footer mobile từ xanh navy lạnh `rgba(22, 29, 44)` sang Warm Charcoal `#1c1c1e`, sửa chữ nút `"Đăng bài"` từ trắng sang `#1a1a1a` chuẩn tương phản trên nền vàng Gold.
+6. **Top Bar Chi tiết bài viết Mobile (`PostDetailPage.scss`)**: căn giữa tiêu đề `"Chi tiết bài viết"` cân đối với nút `← Quay lại`.
+7. **Trang Đăng ký Desktop (`login.scss`)**: căn đều cột trái không còn khoảng trống thừa giữa phụ đề và 3 thẻ tính năng, thu gọn nhịp form để thẻ có lề thoáng trên/dưới ở `1440×900`.
+8. **Phân cấp nút Gợi ý theo dõi & Placeholder bình luận (`home.scss`, `PostCommentSection.tsx`)**: chuyển nút `"Theo dõi"` sang pill viền vàng tinh tế nhường trọng tâm cho nút `"My Profile"`; rút gọn placeholder bình luận để không bị cắt dở trên Mobile `390px`.
+9. **Khoảng thở đáy cho `MobileBottomNav` toàn app (`profile.scss`, `search.scss`, `setting.scss`, `changeprofile.scss`, `Admin.scss`, `hashtag.scss`, `PostDetailPage.scss`)**: đồng bộ `padding-bottom: 92px` trên mobile.
+10. **Ảnh cũ hỏng trên Cloudinary (`PostMediaGallery.tsx`, `Post.scss`) + Dọn sạch 17 sắc tím indigo / vàng chanh cũ (`header.scss`, `setting.scss`, `message.scss`, `profile.scss`, `search.scss`, `global.scss`)**: hiển thị khung fallback `"Ảnh không còn khả dụng"` mượt mà và đồng bộ 100% Warm Dark & Gold.

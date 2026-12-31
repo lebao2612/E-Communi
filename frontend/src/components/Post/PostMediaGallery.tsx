@@ -8,6 +8,42 @@ interface PostMediaGalleryProps {
 
 const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  const markImageFailed = (url: string) => {
+    setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
+
+  const renderSafeImage = (
+    url: string,
+    alt: string,
+    index: number,
+    extraClassName = ''
+  ) => {
+    if (failedUrls[url]) {
+      return (
+        <div
+          key={`${url}-${index}`}
+          className={`broken-post-img-fallback ${extraClassName}`}
+          aria-label="Ảnh không còn khả dụng"
+        >
+          <i className="fa-regular fa-image" aria-hidden="true" />
+          <span>Ảnh không còn khả dụng</span>
+        </div>
+      );
+    }
+    return (
+      <img
+        src={url}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className={extraClassName || undefined}
+        onClick={() => setLightboxIndex(index)}
+        onError={() => markImageFailed(url)}
+      />
+    );
+  };
 
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -29,68 +65,29 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) =
   const renderImages = () => {
     if (!images || images.length === 0) return null;
     if (images.length === 1) {
-      return (
-        <img
-          src={images[0]}
-          alt="Post"
-          loading="lazy"
-          decoding="async"
-          className="img_content clickable-post-img"
-          onClick={() => setLightboxIndex(0)}
-        />
-      );
+      return renderSafeImage(images[0], 'Post', 0, 'img_content clickable-post-img');
     }
     if (images.length === 2) {
       return (
         <div className="post-images-grid-2">
-          <img
-            src={images[0]}
-            alt="Post 1"
-            loading="lazy"
-            decoding="async"
-            onClick={() => setLightboxIndex(0)}
-          />
-          <img
-            src={images[1]}
-            alt="Post 2"
-            loading="lazy"
-            decoding="async"
-            onClick={() => setLightboxIndex(1)}
-          />
+          {renderSafeImage(images[0], 'Post 1', 0)}
+          {renderSafeImage(images[1], 'Post 2', 1)}
         </div>
       );
     }
     const remainingCount = images.length - 3;
     return (
       <div className="post-images-grid-3">
-        <img
-          src={images[0]}
-          alt="Post 1"
-          loading="lazy"
-          decoding="async"
-          onClick={() => setLightboxIndex(0)}
-        />
+        {renderSafeImage(images[0], 'Post 1', 0)}
         <div className="side-images">
-          <img
-            src={images[1]}
-            alt="Post 2"
-            loading="lazy"
-            decoding="async"
-            onClick={() => setLightboxIndex(1)}
-          />
+          {renderSafeImage(images[1], 'Post 2', 1)}
           {remainingCount > 0 ? (
             <div className="more-images-container" onClick={() => setLightboxIndex(2)}>
-              <img src={images[2]} alt="Post 3" loading="lazy" decoding="async" />
+              {renderSafeImage(images[2], 'Post 3', 2)}
               <div className="overlay">+{remainingCount}</div>
             </div>
           ) : (
-            <img
-              src={images[2]}
-              alt="Post 3"
-              loading="lazy"
-              decoding="async"
-              onClick={() => setLightboxIndex(2)}
-            />
+            renderSafeImage(images[2], 'Post 3', 2)
           )}
         </div>
       </div>

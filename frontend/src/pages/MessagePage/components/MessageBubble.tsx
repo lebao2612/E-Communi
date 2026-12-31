@@ -1,6 +1,7 @@
 import React from 'react';
 import { Message as MessageItem, ReplyPreviewMessage } from '../../../types/message';
 import {
+  decodeDisplayFilename,
   formatFileSize,
   handleDownloadAttachment,
   QUICK_REACTIONS,
@@ -180,7 +181,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
                       >
                         <i className="fa-solid fa-file-lines fileIcon"></i>
                         <div className="fileMeta">
-                          <span className="fileName">{att.name || 'Tệp đính kèm'}</span>
+                          <span className="fileName">{decodeDisplayFilename(att.name)}</span>
                           {att.size ? (
                             <span className="fileSize">{formatFileSize(att.size)}</span>
                           ) : null}
@@ -190,9 +191,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
                         type="button"
                         className="fileDownloadBtn"
                         title="Tải tệp về máy"
-                        aria-label={`Tải xuống ${att.name || 'tệp đính kèm'}`}
+                        aria-label={`Tải xuống ${decodeDisplayFilename(att.name)}`}
                         onClick={() =>
-                          void handleDownloadAttachment(att.url, att.name || 'attachment')
+                          void handleDownloadAttachment(att.url, decodeDisplayFilename(att.name))
                         }
                       >
                         <i className="fa-solid fa-download downloadIcon"></i>

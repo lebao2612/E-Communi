@@ -174,7 +174,7 @@ const Message = () => {
                         {groupTypingNames.slice(0, 2).join(', ')} đang nhập...
                       </p>
                     ) : (
-                      <p className="onlineStatus">
+                      <p className="onlineStatus neutral">
                         {(activeGroup.participants || []).length} thành viên
                       </p>
                     )}
@@ -204,7 +204,7 @@ const Message = () => {
                       ) : onlineUserIds.has(userChoosen._id) ? (
                         <p className="onlineStatus">Đang hoạt động</p>
                       ) : (
-                        <p className="onlineStatus">Không hoạt động</p>
+                        <p className="onlineStatus offline">Không hoạt động</p>
                       )}
                     </div>
                   </div>
@@ -244,6 +244,16 @@ const Message = () => {
             )}
             {!activeIsLoadingOlder && !activeHasMore && activeMessages.length > 0 && (
               <p className="chatHistoryState">Bạn đã xem đến đầu cuộc trò chuyện.</p>
+            )}
+            {!activeIsLoadingOlder && activeMessages.length === 0 && (
+              <div className="chatEmptyState">
+                <i className="fa-regular fa-paper-plane" aria-hidden="true" />
+                <p>
+                  {isGroupMode
+                    ? `Bắt đầu cuộc trò chuyện trong nhóm ${activeGroup?.name || ''}`
+                    : `Hãy gửi lời chào đầu tiên tới ${userChoosen?.fullname || 'người bạn này'}`}
+                </p>
+              </div>
             )}
             {activeMessages.map((message) => {
               if (message.messageType === 'system') {

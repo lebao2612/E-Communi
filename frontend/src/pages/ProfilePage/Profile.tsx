@@ -342,13 +342,14 @@ const Profile = () => {
                 </ul>
               </div>
 
-              <div className="generalInfo">
-                <h3>Ảnh</h3>
-                <ul className="picGroup">
-                  {userPosts.map(
-                    (postPic) =>
-                      postPic.images &&
-                      postPic.images.length > 0 && (
+              {userPosts.some((p) => p.images && p.images.length > 0) && (
+                <div className="generalInfo">
+                  <h3>Ảnh</h3>
+                  <ul className="picGroup">
+                    {userPosts
+                      .filter((postPic) => postPic.images && postPic.images.length > 0)
+                      .slice(0, 6)
+                      .map((postPic) => (
                         <li
                           className="eachPic"
                           key={postPic._id}
@@ -356,17 +357,17 @@ const Profile = () => {
                           style={{ cursor: 'pointer' }}
                         >
                           <img
-                            src={postPic.images[0]}
+                            src={postPic.images![0]}
                             className="picPost"
                             alt="picImg"
                             loading="lazy"
                             decoding="async"
                           />
                         </li>
-                      )
-                  )}
-                </ul>
-              </div>
+                      ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <ProfileContentTabs
