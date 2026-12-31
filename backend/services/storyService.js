@@ -3,6 +3,7 @@ const Story = require('../models/Story');
 const User = require('../models/User');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { createNotification } = require('./notificationService');
+const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
 const logger = require('../utils/logger');
 
 const AUTHOR_SELECT = '_id username fullname avatar isVerifiedBadge';
@@ -303,7 +304,7 @@ const deleteStory = async ({ storyId, currentUserId }) => {
   ensureObjectId(storyId, 'storyId');
   ensureObjectId(currentUserId, 'currentUserId');
 
-  const story = await Story.findById(storyId).select('user');
+  const story = await Story.findById(storyId).select('user mediaUrl');
   if (!story) {
     throw createHttpError('Không tìm thấy tin', 404);
   }
@@ -313,6 +314,9 @@ const deleteStory = async ({ storyId, currentUserId }) => {
   }
 
   await Story.deleteOne({ _id: storyId });
+  if (story.mediaUrl) {
+    void destroyCloudinaryUrls([story.mediaUrl]);
+  }
 
   return {
     message: 'Đã xóa tin thành công',

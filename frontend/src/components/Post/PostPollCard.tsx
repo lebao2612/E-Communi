@@ -1,25 +1,6 @@
 import React from 'react';
 import { PostPoll } from '../../types/post';
-import { extractEntityId, IdRef } from './postConstants';
-
-export const formatPollRemaining = (
-  expiresAt?: string | null,
-  nowMs: number = Date.now()
-): { text: string; expired: boolean } => {
-  if (!expiresAt) return { text: 'Đang mở', expired: false };
-  const diffMs = new Date(expiresAt).getTime() - nowMs;
-  if (diffMs <= 0) return { text: 'Đã kết thúc', expired: true };
-  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
-  if (diffHours >= 24) {
-    const days = Math.ceil(diffHours / 24);
-    return { text: `Còn ${days} ngày`, expired: false };
-  }
-  if (diffHours >= 1) {
-    return { text: `Còn ${diffHours} giờ`, expired: false };
-  }
-  const mins = Math.max(1, Math.ceil(diffMs / (60 * 1000)));
-  return { text: `Còn ${mins} phút`, expired: false };
-};
+import { extractEntityId, formatPollRemaining, IdRef } from './postConstants';
 
 interface PostPollCardProps {
   postId: string;

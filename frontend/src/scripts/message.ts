@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { User } from '../types/user';
 import { Message, MessageAttachment } from '../types/message';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useMessageStore } from '../stores/messageStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
 import { getApiErrorMessage } from '../components/Post/postConstants';

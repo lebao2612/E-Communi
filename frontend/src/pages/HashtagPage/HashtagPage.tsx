@@ -4,7 +4,7 @@ import api from '../../api/axios';
 import { Post as PostType } from '../../types/post';
 import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import './hashtag.scss';
 
@@ -20,44 +20,66 @@ const HashtagPage = () => {
   const [posts, setPosts] = useState<PostType[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedTag, setLoadedTag] = useState<string | null>(null);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{ tag: string; message: string } | null>(null);
 
-  const fetchPosts = useCallback(
-    async (cursor: string | null = null) => {
-      if (!normalizedTag) return;
-      if (cursor) {
-        setIsLoadingMore(true);
-      } else {
-        setIsLoading(true);
-        setError(null);
-      }
-
-      try {
-        const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
-        if (cursor) params.set('cursor', cursor);
-        const res = await api.get(
-          `/api/posts/hashtag/${encodeURIComponent(normalizedTag)}?${params.toString()}`
-        );
-        const batch: PostType[] = res.data?.data || [];
-        setPosts((prev) => (cursor ? [...prev, ...batch] : batch));
-        setNextCursor(res.data?.nextCursor ?? null);
-        setHasMore(Boolean(res.data?.hasMore));
-      } catch (err: unknown) {
-        console.error('Failed to load hashtag posts:', err);
-        setError(getApiErrorMessage(err, 'Không thể tải bài viết theo chủ đề này.'));
-      } finally {
-        setIsLoading(false);
-        setIsLoadingMore(false);
-      }
-    },
-    [normalizedTag]
-  );
+  const isLoading = Boolean(normalizedTag) && loadedTag !== normalizedTag;
+  const error = errorState?.tag === normalizedTag ? errorState.message : null;
 
   useEffect(() => {
-    void fetchPosts(null);
-  }, [fetchPosts]);
+    if (!normalizedTag) return;
+    let cancelled = false;
+
+    const params = new URLSearchParams({ limit: String(PAGE_LIMIT) });
+    api
+      .get(`/api/posts/hashtag/${encodeURIComponent(normalizedTag)}?${params.toString()}`)
+      .then((res) => {
+        if (cancelled) return;
+        setPosts(res.data?.data || []);
+        setNextCursor(res.data?.nextCursor ?? null);
+        setHasMore(Boolean(res.data?.hasMore));
+        setErrorState(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error('Failed to load hashtag posts:', err);
+        setErrorState({
+          tag: normalizedTag,
+          message: getApiErrorMessage(err, 'Không thể tải bài viết theo chủ đề này.'),
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedTag(normalizedTag);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedTag]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (!normalizedTag || !nextCursor || isLoadingMore) return;
+    setIsLoadingMore(true);
+    try {
+      const params = new URLSearchParams({ limit: String(PAGE_LIMIT), cursor: nextCursor });
+      const res = await api.get(
+        `/api/posts/hashtag/${encodeURIComponent(normalizedTag)}?${params.toString()}`
+      );
+      const batch: PostType[] = res.data?.data || [];
+      setPosts((prev) => [...prev, ...batch]);
+      setNextCursor(res.data?.nextCursor ?? null);
+      setHasMore(Boolean(res.data?.hasMore));
+    } catch (err: unknown) {
+      console.error('Failed to load hashtag posts:', err);
+      setErrorState({
+        tag: normalizedTag,
+        message: getApiErrorMessage(err, 'Không thể tải bài viết theo chủ đề này.'),
+      });
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [normalizedTag, nextCursor, isLoadingMore]);
 
   return (
     <div className="hashtagPage">
@@ -116,7 +138,7 @@ const HashtagPage = () => {
               type="button"
               className="loadMoreBtn"
               disabled={isLoadingMore}
-              onClick={() => void fetchPosts(nextCursor)}
+              onClick={() => void handleLoadMore()}
             >
               {isLoadingMore ? 'Đang tải thêm...' : 'Xem thêm bài viết'}
             </button>

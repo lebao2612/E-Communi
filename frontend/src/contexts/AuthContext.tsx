@@ -1,16 +1,7 @@
 import React, { useEffect } from 'react';
-import { User } from '../types/user';
 import { useAuthStore } from '../stores/authStore';
 import { getAccessToken } from '../api/axios';
 import { useRealtimeStore } from '../stores/realtimeStore';
-
-interface AuthContextType {
-  isLoggedIn: boolean;
-  loading: boolean;
-  user: User | null;
-  logout: () => Promise<void> | void;
-  markLoggedIn: () => void;
-}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
@@ -55,14 +46,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [initialized, isLoggedIn, user, realtimeUrl, connectRealtime, disconnectRealtime]);
 
   return <>{children}</>;
-};
-
-export const useAuth = () => {
-  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
-  const loading = useAuthStore((state) => state.loading);
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
-  const markLoggedIn = useAuthStore((state) => state.markLoggedIn);
-
-  return { isLoggedIn, loading, user, logout, markLoggedIn } as AuthContextType;
 };

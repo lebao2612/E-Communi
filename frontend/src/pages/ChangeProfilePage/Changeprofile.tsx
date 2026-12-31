@@ -24,6 +24,17 @@ const detectPlatformFromUrl = (url: string): string => {
   return 'website';
 };
 
+const normalizeUserSocialLinks = (
+  rawLinks: (string | SocialLinkItem)[] | undefined
+): SocialLinkItem[] =>
+  Array.isArray(rawLinks)
+    ? rawLinks
+        .map((item) =>
+          typeof item === 'string' ? { platform: detectPlatformFromUrl(item), url: item } : item
+        )
+        .filter((item): item is SocialLinkItem => Boolean(item && item.url))
+    : [];
+
 const ChangeProfile = () => {
   const { user } = useHomeLogic();
   const setAuthUser = useAuthStore((state) => state.setUser);
@@ -32,7 +43,10 @@ const ChangeProfile = () => {
   const [newFullName, setNewFullName] = useState(user?.fullname || '');
   const [newUserName, setNewUserName] = useState(user?.username || '');
   const [newUserBio, setNewUserBio] = useState(user?.bio || '');
-  const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>([]);
+  const [socialLinks, setSocialLinks] = useState<SocialLinkItem[]>(() =>
+    normalizeUserSocialLinks(user?.socialLinks)
+  );
+  const [syncedUser, setSyncedUser] = useState(user);
   const [newLinkUrl, setNewLinkUrl] = useState('');
 
   // Pending local previews — only uploaded & saved when clicking "Lưu thay đổi"
@@ -42,21 +56,15 @@ const ChangeProfile = () => {
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
+  if (user !== syncedUser) {
+    setSyncedUser(user);
     if (user) {
       setNewFullName(user.fullname || '');
       setNewUserName(user.username || '');
       setNewUserBio(user.bio || '');
-      const existingLinks = Array.isArray(user.socialLinks)
-        ? user.socialLinks
-            .map((item) =>
-              typeof item === 'string' ? { platform: detectPlatformFromUrl(item), url: item } : item
-            )
-            .filter((item): item is SocialLinkItem => Boolean(item && item.url))
-        : [];
-      setSocialLinks(existingLinks);
+      setSocialLinks(normalizeUserSocialLinks(user.socialLinks));
     }
-  }, [user]);
+  }
 
   useEffect(() => {
     return () => {
@@ -65,16 +73,17 @@ const ChangeProfile = () => {
     };
   }, [avatarPreviewUrl, coverPreviewUrl]);
 
+  const currentUsername = user?.username;
   const handleCancel = useCallback(() => {
     if (isSaving) return;
     if (window.history.length > 1) {
       navigate(-1);
-    } else if (user?.username) {
-      navigate(`/${user.username}`);
+    } else if (currentUsername) {
+      navigate(`/${currentUsername}`);
     } else {
       navigate('/');
     }
-  }, [isSaving, navigate, user?.username]);
+  }, [isSaving, navigate, currentUsername]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

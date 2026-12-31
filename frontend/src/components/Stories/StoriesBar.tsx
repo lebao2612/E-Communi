@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import images from '../../assets/images';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useStoryStore } from '../../stores/storyStore';
 import { toast } from '../../stores/toastStore';
 import CreateStoryModal from './CreateStoryModal';

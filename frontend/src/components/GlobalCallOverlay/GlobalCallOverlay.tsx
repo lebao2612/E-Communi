@@ -49,6 +49,15 @@ const GlobalCallOverlay = () => {
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [prevCallAccepted, setPrevCallAccepted] = useState(callAccepted);
+
+  if (callAccepted !== prevCallAccepted) {
+    setPrevCallAccepted(callAccepted);
+    if (!callAccepted) {
+      setElapsedSeconds(0);
+      setIsExpanded(false);
+    }
+  }
 
   const isVideoCall = Boolean(
     activeCallType === 'video' ||
@@ -64,11 +73,7 @@ const GlobalCallOverlay = () => {
 
   // Call duration timer
   useEffect(() => {
-    if (!callAccepted) {
-      setElapsedSeconds(0);
-      setIsExpanded(false);
-      return;
-    }
+    if (!callAccepted) return;
     const timer = setInterval(() => {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);

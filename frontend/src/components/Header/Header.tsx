@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './header.scss';
 import images from '../../assets/images/index';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import useDebounce from '../../hooks/useDebounce';
 import { useSearchStore } from '../../stores/searchStore';
 import { useMessageStore } from '../../stores/messageStore';

@@ -58,3 +58,35 @@ export const getApiErrorMessage = (err: unknown, fallback: string): string => {
   }
   return fallback;
 };
+
+export const formatPollRemaining = (
+  expiresAt?: string | null,
+  nowMs: number = Date.now()
+): { text: string; expired: boolean } => {
+  if (!expiresAt) return { text: 'Đang mở', expired: false };
+  const diffMs = new Date(expiresAt).getTime() - nowMs;
+  if (diffMs <= 0) return { text: 'Đã kết thúc', expired: true };
+  const diffHours = Math.floor(diffMs / (60 * 60 * 1000));
+  if (diffHours >= 24) {
+    const days = Math.ceil(diffHours / 24);
+    return { text: `Còn ${days} ngày`, expired: false };
+  }
+  if (diffHours >= 1) {
+    return { text: `Còn ${diffHours} giờ`, expired: false };
+  }
+  const mins = Math.max(1, Math.ceil(diffMs / (60 * 1000)));
+  return { text: `Còn ${mins} phút`, expired: false };
+};
+
+export const copyTextToClipboard = async (text: string): Promise<void> => {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+};

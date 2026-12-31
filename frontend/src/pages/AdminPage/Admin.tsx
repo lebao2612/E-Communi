@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import NotFoundState from '../../components/NotFoundState/NotFoundState';
 import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import { toast } from '../../stores/toastStore';
@@ -81,13 +81,21 @@ const Admin: React.FC = () => {
   const [reportStatusFilter, setReportStatusFilter] = useState<string>('pending');
   const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
   const [userSearch, setUserSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isManualLoading, setIsManualLoading] = useState(false);
+  const [loadedTabKey, setLoadedTabKey] = useState<string | null>(null);
+  const userSearchRef = useRef(userSearch);
+
+  useEffect(() => {
+    userSearchRef.current = userSearch;
+  }, [userSearch]);
 
   const isAdmin = user?.role === 'admin';
+  const activeTabKey = activeTab === 'reports' ? `reports:${reportStatusFilter}` : activeTab;
+  const isLoading = isManualLoading || (isAdmin && loadedTabKey !== activeTabKey);
 
   const fetchOverview = useCallback(async () => {
     if (!isAdmin) return;
-    setIsLoading(true);
+    setIsManualLoading(true);
     try {
       const res = await api.get('/api/admin/stats');
       setOverview(res.data?.overview || null);
@@ -95,14 +103,14 @@ const Admin: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getApiErrorMessage(err, 'Không thể tải thống kê quản trị.'));
     } finally {
-      setIsLoading(false);
+      setIsManualLoading(false);
     }
   }, [isAdmin]);
 
   const fetchReports = useCallback(
     async (statusFilter: string) => {
       if (!isAdmin) return;
-      setIsLoading(true);
+      setIsManualLoading(true);
       try {
         const res = await api.get('/api/admin/reports', {
           params: { status: statusFilter, limit: 50 },
@@ -111,7 +119,7 @@ const Admin: React.FC = () => {
       } catch (err: unknown) {
         toast.error(getApiErrorMessage(err, 'Không thể tải danh sách báo cáo.'));
       } finally {
-        setIsLoading(false);
+        setIsManualLoading(false);
       }
     },
     [isAdmin]
@@ -120,14 +128,14 @@ const Admin: React.FC = () => {
   const fetchUsers = useCallback(
     async (q: string) => {
       if (!isAdmin) return;
-      setIsLoading(true);
+      setIsManualLoading(true);
       try {
         const res = await api.get('/api/admin/users', { params: { q, limit: 50 } });
         setAdminUsers(res.data?.users || []);
       } catch (err: unknown) {
         toast.error(getApiErrorMessage(err, 'Không thể tải danh sách người dùng.'));
       } finally {
-        setIsLoading(false);
+        setIsManualLoading(false);
       }
     },
     [isAdmin]
@@ -135,10 +143,53 @@ const Admin: React.FC = () => {
 
   useEffect(() => {
     if (!isAdmin) return;
-    if (activeTab === 'overview') void fetchOverview();
-    if (activeTab === 'reports') void fetchReports(reportStatusFilter);
-    if (activeTab === 'users') void fetchUsers(userSearch);
-  }, [isAdmin, activeTab, reportStatusFilter, fetchOverview, fetchReports, fetchUsers]);
+    let cancelled = false;
+
+    const loadActiveTab = async () => {
+      try {
+        if (activeTab === 'overview') {
+          const res = await api.get('/api/admin/stats');
+          if (!cancelled) {
+            setOverview(res.data?.overview || null);
+            setDailyActivity(res.data?.dailyActivity || []);
+          }
+        } else if (activeTab === 'reports') {
+          const res = await api.get('/api/admin/reports', {
+            params: { status: reportStatusFilter, limit: 50 },
+          });
+          if (!cancelled) {
+            setReports(res.data?.reports || []);
+          }
+        } else if (activeTab === 'users') {
+          const res = await api.get('/api/admin/users', {
+            params: { q: userSearchRef.current, limit: 50 },
+          });
+          if (!cancelled) {
+            setAdminUsers(res.data?.users || []);
+          }
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          const fallback =
+            activeTab === 'overview'
+              ? 'Không thể tải thống kê quản trị.'
+              : activeTab === 'reports'
+                ? 'Không thể tải danh sách báo cáo.'
+                : 'Không thể tải danh sách người dùng.';
+          toast.error(getApiErrorMessage(err, fallback));
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadedTabKey(activeTabKey);
+        }
+      }
+    };
+
+    void loadActiveTab();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, activeTab, reportStatusFilter, activeTabKey]);
 
   if (!isAdmin) {
     return (

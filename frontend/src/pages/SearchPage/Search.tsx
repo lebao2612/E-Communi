@@ -4,7 +4,7 @@ import Post from '../../components/Post/Post';
 import PostSkeleton from '../../components/PostSkeleton/PostSkeleton';
 import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import useDebounce from '../../hooks/useDebounce';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useSearchStore } from '../../stores/searchStore';
 import images from '../../assets/images';
 import './Search.scss';

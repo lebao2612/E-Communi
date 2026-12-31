@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const frontendUrl = process.env.E2E_FRONTEND_URL || 'http://localhost:3000';
+const browserChannel = process.env.PLAYWRIGHT_CHANNEL || undefined;
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,7 +19,10 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(browserChannel ? { channel: browserChannel } : {}),
+      },
     },
   ],
 });

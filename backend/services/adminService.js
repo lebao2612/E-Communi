@@ -5,6 +5,9 @@ const Message = require('../models/Message');
 const Notification = require('../models/Notification');
 const Report = require('../models/Report');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
+const { markUserSuspended, markUserActive } = require('./suspensionGuard');
+const { forceDisconnectUser } = require('./realtimeService');
+const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
 
 const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -146,9 +149,16 @@ const resolveReport = async ({ reportId, adminUserId, action = 'dismiss' }) => {
     if (report.targetType !== 'post') {
       throw createHttpError('Báo cáo này không phải bài viết', 400);
     }
-    await Post.findByIdAndDelete(report.targetId);
+    const deletedPost = await Post.findByIdAndDelete(report.targetId);
     await Comment.deleteMany({ postId: report.targetId });
     await Notification.deleteMany({ post: report.targetId });
+    if (deletedPost) {
+      const orphanUrls = [
+        ...(deletedPost.images || []),
+        ...(deletedPost.media || []).map((m) => m.url),
+      ];
+      void destroyCloudinaryUrls(orphanUrls);
+    }
     report.status = 'resolved';
   } else if (action === 'suspend_user') {
     let targetUserId = report.targetType === 'user' ? report.targetId : null;
@@ -167,6 +177,8 @@ const resolveReport = async ({ reportId, adminUserId, action = 'dismiss' }) => {
       throw createHttpError('Không thể khóa tài khoản quản trị viên khác', 403);
     }
     await User.findByIdAndUpdate(targetUserId, { isSuspended: true, refreshToken: null });
+    markUserSuspended(targetUserId);
+    forceDisconnectUser(targetUserId);
     report.status = 'resolved';
   } else if (action === 'resolve') {
     report.status = 'resolved';
@@ -245,6 +257,13 @@ const toggleUserSuspended = async ({ targetUserId, adminUserId }) => {
     user.refreshToken = null;
   }
   await user.save();
+
+  if (nextSuspended) {
+    markUserSuspended(targetUserId);
+    forceDisconnectUser(targetUserId);
+  } else {
+    markUserActive(targetUserId);
+  }
 
   return {
     message: nextSuspended

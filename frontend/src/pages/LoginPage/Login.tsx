@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import images from '../../assets/images/index';
 import { setAccessToken } from '../../api/axios';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import GoogleLoginButton, {
   GoogleDefaultInfo,
 } from '../../components/GoogleAuth/GoogleLoginButton';

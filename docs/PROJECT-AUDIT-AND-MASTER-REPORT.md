@@ -1,23 +1,23 @@
 # BÁO CÁO KIỂM TOÁN TOÀN DIỆN & TỔNG QUAN DỰ ÁN (FULL PROJECT AUDIT & MASTER REPORT)
 
 > **Dự án**: E-Community (BChat) — Mạng Xã Hội & Nền Tảng Trò Chuyện Thời Gian Thực  
-> **Ngày lập báo cáo**: 2026-12-31  
-> **Phạm vi kiểm toán**: Toàn bộ Repository (`backend/`, `frontend/`, `scripts/harness/`, `e2e/`, `.github/workflows/`, `docs/`, và kiểm tra read-only chỉ mục trên MongoDB Atlas production)  
-> **Trạng thái tổng thể**: 🟢 **PRODUCTION-READY — 100% PASS** (`npm run verify` + `npm run format:check` + Live Production `/health/ready` xanh toàn diện)
+> **Ngày lập báo cáo**: 2026-12-31 (Cập nhật Phase 15)  
+> **Phạm vi kiểm toán**: Toàn bộ Repository (`backend/`, `frontend/`, `scripts/harness/`, `scripts/ci/`, `e2e/`, `.github/workflows/`, `docs/`, kiểm tra read-only chỉ mục trên MongoDB Atlas production, và kiểm định Chrome E2E trên môi trường In-Memory cô lập)  
+> **Trạng thái tổng thể**: 🟢 **PRODUCTION-READY — 100% PASS** (`npm run verify` + `npm run format:check` + `4/4` Playwright CI E2E + `15/15` Chrome Full-Flow QA + Live Production `/health/ready` xanh toàn diện)
 
 ---
 
 ## 1. Tóm Tắt Điều Hành (Executive Summary)
 
-**E-Community (BChat)** đã hoàn thiện trọn vẹn **13 giai đoạn phát triển (Phases 1–13)**, chuyển mình từ một ứng dụng mạng xã hội cơ bản sang một nền tảng Fullstack chuẩn Production với kiến trúc phân tầng chặt chẽ, giám sát lỗi thời gian thực và hệ thống kiểm chứng tự động (Agent Harness + CI/CD):
+**E-Community (BChat)** đã hoàn thiện trọn vẹn **15 giai đoạn phát triển (Phases 1–15)**, chuyển mình từ một ứng dụng mạng xã hội cơ bản sang một nền tảng Fullstack chuẩn Production với kiến trúc phân tầng chặt chẽ, bảo mật khóa phiên tức thì, tự động dọn tài nguyên Cloud, giám sát lỗi thời gian thực và hệ thống kiểm chứng tự động (Agent Harness + CI/CD kèm Playwright E2E):
 
 | Chỉ số hệ thống | Trạng thái xác thực |
 | :--- | :--- |
-| **Triển khai thực tế (Live Cloud)** | Frontend trên **Vercel** ↔ Backend trên **Render** (`ecommunity-backend.onrender.com`), MongoDB Atlas (`connected: true`), Redis Socket Adapter (`mode: "redis"`), Sentry (`enabled: true`), Cron Ping `cron-job.org` 10 phút/lần (`200 OK`) |
-| **Quy mô API Backend** | **82 Swagger paths** phủ **12 API domains**, **98 file JS backend** hợp lệ cú pháp |
+| **Triển khai thực tế (Live Cloud)** | Frontend trên **Vercel** ↔ Backend trên **Render** (`ecommunity-backend.onrender.com`), MongoDB Atlas tách biệt (`/ecommunity` prod ↔ `/ecommunity_dev` local), Redis Socket Adapter (`mode: "redis"`), Sentry (`enabled: true` + opt-in Vite Source Maps), Cron Ping `cron-job.org` 10 phút/lần (`200 OK`) |
+| **Quy mô API Backend** | **82 Swagger paths** phủ **12 API domains**, **101 file JS backend** hợp lệ cú pháp |
 | **Cơ sở dữ liệu (MongoDB Atlas)** | **9 collections** (`users`, `posts`, `comments`, `messages`, `conversations`, `stories`, `notifications`, `reports`, `otps`) — toàn bộ Compound Index & TTL Index đã kích hoạt trên Atlas thật |
-| **Kiến trúc & Chất lượng mã nguồn** | **0 lỗi / 0 cảnh báo kiến trúc**: 100% file nguồn `≤ 600` dòng, layering tuyệt đối (`routes → middleware → controllers → services → models`), **0 `any`** trong TypeScript, **0 `console.*`** runtime ở Backend (100% Pino), **0 `alert()`/`confirm()`** ở Frontend |
-| **Kiểm thử tự động & Build** | **Jest**: `9/9 suites — 70/70 tests PASS` (gồm Integration tests chạy trên MongoDB thật qua `mongodb-memory-server`) · **Vitest**: `11/11 files — 30/30 tests PASS` · **Prettier**: `100% PASS` · **Vite Production Build**: `0 lỗi`, đã tách vendor chunks (0 cảnh báo chunk > 500 kB) |
+| **Kiến trúc & Chất lượng mã nguồn** | **0 lỗi / 0 cảnh báo kiến trúc & lint**: 100% file nguồn `≤ 600` dòng, layering tuyệt đối (`routes → middleware → controllers → services → models`), **0 `any`** trong TypeScript, **0 ESLint errors & 0 warnings** (cả BE & FE), **0 `console.*`** runtime ở Backend (100% Pino), **0 `alert()`/`confirm()`** ở Frontend, Graphify Knowledge Graph mới nhất (**1,742 nodes · 3,914 edges · 113 communities**) |
+| **Kiểm thử tự động & Build** | **Jest**: `10/10 suites — 73/73 tests PASS` · **Vitest**: `11/11 files — 30/30 tests PASS` · **Playwright CI E2E**: `4/4 tests PASS` · **Chrome Full-Flow QA**: `15/15 PASS & 36/36 viewports 0px overflow` · **Prettier**: `100% PASS` · **Vite Production Build**: `0 lỗi, 0 cảnh báo chunk > 500 kB` |
 
 ---
 
@@ -134,27 +134,33 @@ Kiểm tra trực tiếp không ghi/xóa qua MCP `mongo-readonly` trên cluster 
 
 ---
 
-## 6. Những Điểm Còn Có Thể Nâng Cấp Trong Tương Lai (Optional — Không Phải Lỗi)
+## 6. Nâng Cấp Hoàn Thiện Ở Giai Đoạn 14 & 15 + Hướng Mở Rộng Tương Lai
 
-Hệ thống hiện tại đã **đủ hoàn chỉnh để vận hành thực tế và trình diễn Portfolio/CV**. Khi lượng người dùng thực tế tăng lên, bạn có thể cân nhắc các bước mở rộng sau theo thứ tự ưu tiên:
+Toàn bộ các mục đề xuất ưu tiên sau đợt kiểm toán Phase 13 đã được **hoàn thành 100%** ở Phase 14 & Phase 15:
 
-1. **Tách riêng 2 Database `ecommunity_dev` và `ecommunity_prod` trên cùng cụm Atlas M0 (miễn phí)**: hiện `backend/.env` local đang dùng chung DB với Render. Khi có người dùng thật bên ngoài, chỉ cần đổi tên DB cuối chuỗi `MONGO_URI` ở local sang `/ecommunity_dev` để tránh tuyệt đối rủi ro thao tác nhầm dữ liệu thật.
-2. **Dọn 33 cảnh báo ESLint `react-hooks/set-state-in-effect` cũ ở Frontend**: toàn bộ là *warning* (0 error) từ rule mới của React 19 Compiler trên các trang cũ (`Profile.tsx`, `Admin.tsx`, `Setting.tsx`...), không gây lỗi chạy nhưng có thể refactor dần sang pattern fetch clean hơn.
-3. **Upload Source Maps lên Sentry (CI/CD)**: để stack trace trên Sentry Frontend hiển thị nguyên dòng TypeScript gốc thay vì file JS đã minify của Vite (dùng `@sentry/vite-plugin` kèm `SENTRY_AUTH_TOKEN` trên Vercel).
-4. **Cập nhật Knowledge Graph (`graphify-out/`)**: chạy lại công cụ Graphify để phản ánh thêm các module Phase 12–13 mới tạo.
-5. **Mở rộng quy mô (nếu cần sau này)**: chuyển React Web sang App di động / PWA Push Notifications, hoặc mã hóa tin nhắn nâng cao (E2EE).
+1. ~~**Tách riêng Database `ecommunity_dev` và `ecommunity` (prod)**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 1)**: `backend/.env` local trỏ `/ecommunity_dev`, `seed.js` chặn cứng mọi thao tác ghi nhầm vào `/ecommunity`.
+2. ~~**Khóa tài khoản tức thì (Instant Suspension) + Dọn ảnh mồ côi Cloudinary**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 1)**: `suspensionGuard.js` + `forceDisconnectUser()` đuổi user bị khóa ra `/login` ngay lập tức; `cloudinaryCleanupService.js` dọn media khi xóa bài, xóa tin, đổi avatar/cover và Admin xóa bài.
+3. ~~**Upload Source Maps lên Sentry (Vercel)**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 1)**: tích hợp opt-in `@sentry/vite-plugin` (`sourcemap: 'hidden'` + tự xóa `dist/**/*.map` sau upload).
+4. ~~**Dọn sạch 33 cảnh báo ESLint Frontend**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 2)**: đạt **0 errors, 0 warnings** trên cả Backend & Frontend.
+5. ~~**Playwright E2E & Responsive Overflow Gate trong CI + Lazy Loading & Optimistic UI**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 2)**: thêm job `e2e-smoke` vào `.github/workflows/ci.yml` với runner in-memory `scripts/ci/start-e2e-memory-stack.mjs`, `loading="lazy" decoding="async"` và Optimistic UI + Rollback cho Like/Bookmark/Repost/Follow.
+6. ~~**Cập nhật Knowledge Graph (`graphify-out/`)**~~ → ✅ **ĐÃ HOÀN THÀNH (Phase 15 — Nhóm 2)**: làm mới đạt **1,742 nodes · 3,914 edges · 113 communities**.
+7. **Mở rộng quy mô tùy chọn trong tương lai (Nhóm 3+ khi có lượng người dùng lớn)**:
+   - Bổ sung 2FA (TOTP), quản lý phiên đăng nhập theo thiết bị (Active Sessions) & lịch sử Audit Log cho Admin.
+   - Đóng gói Mobile App / PWA Web Push Notification hoặc mã hóa tin nhắn nâng cao (E2EE).
 
 ---
 
-## 7. Kết Quả Cổng Kiểm Chứng Sau Sửa Lỗi (`npm run verify` + `npm run format:check`)
+## 7. Kết Quả Cổng Kiểm Chứng Tổng Thể Mới Nhất (Phase 15 Checkpoint 2)
 
 | Hạng mục | Lệnh | Kết quả |
 | :--- | :--- | :--- |
-| Backend Syntax | `npm run harness:syntax` | ✅ **98/98** file JS hợp lệ |
+| Backend Syntax | `npm run harness:syntax` | ✅ **101/101** file JS hợp lệ |
 | Architecture & File Budgets | `npm run harness:arch` | ✅ **0 errors, 0 warnings** (100% file ≤ 600 dòng) |
 | Env & Swagger Sync | `npm run harness:env` / `harness:swagger` | ✅ BE **31 keys**, FE **14 keys**, **82 paths / 12 API domains** |
 | Prettier Formatting | `npm run format:check` | ✅ **100% PASS** |
-| ESLint (BE + FE) | `npm run lint` | ✅ BE **0 errors, 0 warnings**; FE **0 errors** |
-| Backend Jest | `npm run test:backend` | ✅ **9/9 suites — 70/70 tests PASS** |
+| ESLint (BE + FE) | `npm run lint` | ✅ BE **0 errors, 0 warnings**; FE **0 errors, 0 warnings** |
+| Backend Jest | `npm run test:backend` | ✅ **10/10 suites — 73/73 tests PASS** |
 | Frontend Vitest | `npm run test:frontend` | ✅ **11/11 files — 30/30 tests PASS** |
 | Frontend Production Build | `npm run build:frontend` | ✅ `tsc && vite build` **0 lỗi, 0 cảnh báo chunk > 500 kB** |
+| Playwright CI E2E & Overflow Gate | `E2E_RUN_AUTH_FLOW=1 npm run test:e2e` | ✅ **4/4 tests PASS** (`16.0s` trên in-memory stack) |
+| Live Chrome Full-Flow QA | Chrome headless trên 6 viewport/zoom | ✅ **15/15 flows PASS · 36/36 `0px overflow` · 0 pageErrors** |

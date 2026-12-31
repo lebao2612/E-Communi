@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { captureFrontendException } from '../monitoring/sentry';
+import { toast } from '../stores/toastStore';
 
 const api = axios.create({
   baseURL: process.env.REACT_APP_API_URL,
@@ -55,6 +56,19 @@ api.interceptors.response.use(
       originalRequest?.url?.includes('/api/users/reset-password') ||
       originalRequest?.url?.includes('/api/users/verify-email') ||
       originalRequest?.url?.includes('/api/users/resend-verification-otp');
+    const isAccountSuspended =
+      status === 403 && err.response?.data?.code === 'ACCOUNT_SUSPENDED';
+
+    if (isAccountSuspended) {
+      toast.error(
+        err.response?.data?.error || 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+      );
+      localStorage.removeItem('refreshToken');
+      accessToken = null;
+      window.dispatchEvent(new Event('auth:logout'));
+      return Promise.reject(err);
+    }
+
     const isAuthFailure =
       (status === 401 || (status === 403 && errorMessage === 'Invalid token')) && !isAuthRoute;
 

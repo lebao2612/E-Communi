@@ -1,7 +1,6 @@
 import React, { RefObject } from 'react';
-import EmojiPickerButton, {
-  insertEmojiAtCursor,
-} from '../../../components/EmojiPicker/EmojiPickerButton';
+import EmojiPickerButton from '../../../components/EmojiPicker/EmojiPickerButton';
+import { insertEmojiAtCursor } from '../../../components/EmojiPicker/emojiUtils';
 import { Message as MessageItem } from '../../../types/message';
 import { PendingChatFile } from '../../../scripts/message/usePendingChatFiles';
 import { summarizeMessageText } from './messageHelpers';

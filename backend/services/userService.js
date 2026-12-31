@@ -5,6 +5,7 @@ const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { createNotification } = require('./notificationService');
+const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
 
 const SAFE_USER_SELECT = '-password -refreshToken';
 
@@ -61,11 +62,37 @@ const updateUser = async ({ userId, updates }) => {
     }
   });
 
+  let previousMedia = null;
+  if (actualUpdates.avatar !== undefined || actualUpdates.coverImage !== undefined) {
+    previousMedia = await User.findById(userId).select('avatar coverImage').lean();
+  }
+
   const user = await User.findByIdAndUpdate(userId, actualUpdates, { new: true }).select(
     SAFE_USER_SELECT
   );
   if (!user) {
     throw createHttpError('User not found', 404);
+  }
+
+  if (previousMedia) {
+    const replacedUrls = [];
+    if (
+      actualUpdates.avatar !== undefined &&
+      previousMedia.avatar &&
+      previousMedia.avatar !== actualUpdates.avatar
+    ) {
+      replacedUrls.push(previousMedia.avatar);
+    }
+    if (
+      actualUpdates.coverImage !== undefined &&
+      previousMedia.coverImage &&
+      previousMedia.coverImage !== actualUpdates.coverImage
+    ) {
+      replacedUrls.push(previousMedia.coverImage);
+    }
+    if (replacedUrls.length > 0) {
+      void destroyCloudinaryUrls(replacedUrls);
+    }
   }
 
   return user;

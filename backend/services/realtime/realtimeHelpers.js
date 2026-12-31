@@ -65,6 +65,19 @@ const extractSocketToken = (socket) => {
   return null;
 };
 
+const attachUpgradeMultiplexer = ({ server, peerUpgradeListeners, ioUpgradeListeners }) => {
+  server.on('upgrade', (req, socket, head) => {
+    const reqUrl = req.url || '';
+    if (reqUrl.startsWith('/peerjs')) {
+      peerUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
+    } else if (reqUrl.startsWith('/socket.io')) {
+      ioUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
+    } else {
+      socket.destroy();
+    }
+  });
+};
+
 module.exports = {
   VALID_CALL_TYPES,
   CALL_TIMEOUT_MS,
@@ -73,4 +86,5 @@ module.exports = {
   isValidObjectId,
   emitPayloadError,
   extractSocketToken,
+  attachUpgradeMultiplexer,
 };

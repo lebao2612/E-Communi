@@ -2,11 +2,10 @@ import React, { useRef } from 'react';
 import { Post as PostType, ReplyPolicy } from '../../types/post';
 import { User } from '../../types/user';
 import { Comment } from '../../types/comment';
-import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
-import {
-  useMentionAutocomplete,
-  MentionSuggestionsPopover,
-} from '../MentionAutocomplete/MentionAutocomplete';
+import EmojiPickerButton from '../EmojiPicker/EmojiPickerButton';
+import { insertEmojiAtCursor } from '../EmojiPicker/emojiUtils';
+import { MentionSuggestionsPopover } from '../MentionAutocomplete/MentionAutocomplete';
+import { useMentionAutocomplete } from '../MentionAutocomplete/useMentionAutocomplete';
 import CommentThread from './CommentThread';
 
 interface PostCommentSectionProps {

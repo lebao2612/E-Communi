@@ -9,7 +9,7 @@ import {
   toggleCommentLikeOptimistic,
   updateCommentLikesInTree,
   updateCommentTree,
-} from './CommentThread';
+} from './commentTreeUtils';
 
 interface UsePostCommentsOptions {
   postId: string;
@@ -28,13 +28,15 @@ export const usePostComments = ({
   const [commentsCount, setCommentsCount] = useState<number>(initialCount);
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [commentInput, setCommentInput] = useState('');
-  const [isLoadingComments, setIsLoadingComments] = useState(false);
+  const [isManualLoading, setIsManualLoading] = useState(false);
+  const [loadedPostId, setLoadedPostId] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<Comment | null>(null);
+
+  const isLoadingComments = isManualLoading || (defaultShowComments && loadedPostId !== postId);
 
   useEffect(() => {
     if (!defaultShowComments) return;
     let cancelled = false;
-    setIsLoadingComments(true);
     api
       .get('/api/comments/post/' + postId)
       .then((res) => {
@@ -45,7 +47,7 @@ export const usePostComments = ({
       })
       .catch((err) => console.error('Failed to fetch comments', err))
       .finally(() => {
-        if (!cancelled) setIsLoadingComments(false);
+        if (!cancelled) setLoadedPostId(postId);
       });
     return () => {
       cancelled = true;
@@ -54,7 +56,7 @@ export const usePostComments = ({
 
   const handleToggleComments = async () => {
     if (!showComments) {
-      setIsLoadingComments(true);
+      setIsManualLoading(true);
       try {
         const res = await api.get('/api/comments/post/' + postId);
         const fetchedTree: Comment[] = res.data.data || [];
@@ -63,7 +65,7 @@ export const usePostComments = ({
       } catch (err) {
         console.error('Failed to fetch comments', err);
       } finally {
-        setIsLoadingComments(false);
+        setIsManualLoading(false);
       }
     }
     setShowComments(!showComments);

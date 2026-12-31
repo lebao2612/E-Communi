@@ -5,12 +5,18 @@ import RichText from '../RichText/RichText';
 import ReportModal from '../ReportModal/ReportModal';
 import './Post.scss';
 import api from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useAuthStore } from '../../stores/authStore';
 import { useFeedStore } from '../../stores/feedStore';
 import { toast } from '../../stores/toastStore';
-import { extractEntityId, getApiErrorMessage, IdRef } from './postConstants';
+import {
+  copyTextToClipboard,
+  extractEntityId,
+  getApiErrorMessage,
+  IdRef,
+} from './postConstants';
 import { usePostComments } from './usePostComments';
+import { usePostSafetyActions } from './usePostSafetyActions';
 import PostMediaGallery from './PostMediaGallery';
 import PostPollCard from './PostPollCard';
 import EmbeddedOriginalPost from './EmbeddedOriginalPost';
@@ -78,8 +84,19 @@ const Post: React.FC<PostProps> = ({
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeletingPost, setIsDeletingPost] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
-  const [isSafetyBusy, setIsSafetyBusy] = useState(false);
   const ownerMenuRef = useRef<HTMLDivElement>(null);
+
+  const { isSafetyBusy, handlePinPost, handleMuteAuthor, handleBlockAuthor } = usePostSafetyActions(
+    {
+      post,
+      user,
+      setAuthUser,
+      removePostFromFeed,
+      onTogglePin,
+      onCloseMenu: () => setShowOwnerMenu(false),
+      onMarkDeletedLocally: () => setIsDeletedLocally(true),
+    }
+  );
 
   const [showRepostMenu, setShowRepostMenu] = useState(false);
   const [isReposted, setIsReposted] = useState<boolean>(
@@ -149,26 +166,51 @@ const Post: React.FC<PostProps> = ({
         ? [post.image]
         : [];
 
-  useEffect(() => {
-    setPollState(post.poll || null);
-  }, [post.poll]);
+  const propContent = post.quoteText || post.content || '';
+  const propPrivacy = post.privacy || 'public';
+  const propReplyPolicy: ReplyPolicy = post.replyPolicy || 'everyone';
+  const propBookmarked = Boolean(
+    (user?.savedPosts || []).some((id) => extractEntityId(id as IdRef) === post._id)
+  );
+  const propReposted = Boolean(user?._id && (repostTarget.repostedBy || []).includes(user._id));
+  const propRepostCount = repostTarget.repostCount || 0;
 
-  useEffect(() => {
-    setDisplayContent(post.quoteText || post.content || '');
-    setDisplayPrivacy(post.privacy || 'public');
-    setDisplayReplyPolicy(post.replyPolicy || 'everyone');
-  }, [post.content, post.quoteText, post.privacy, post.replyPolicy]);
+  const [prevSync, setPrevSync] = useState({
+    poll: post.poll,
+    content: propContent,
+    privacy: propPrivacy,
+    replyPolicy: propReplyPolicy,
+    bookmarked: propBookmarked,
+    reposted: propReposted,
+    repostCount: propRepostCount,
+  });
 
-  useEffect(() => {
-    setIsBookmarked(
-      Boolean((user?.savedPosts || []).some((id) => extractEntityId(id as IdRef) === post._id))
-    );
-  }, [user?.savedPosts, post._id]);
-
-  useEffect(() => {
-    setIsReposted(Boolean(user?._id && (repostTarget.repostedBy || []).includes(user._id)));
-    setRepostCount(repostTarget.repostCount || 0);
-  }, [repostTarget.repostedBy, repostTarget.repostCount, user?._id]);
+  if (
+    prevSync.poll !== post.poll ||
+    prevSync.content !== propContent ||
+    prevSync.privacy !== propPrivacy ||
+    prevSync.replyPolicy !== propReplyPolicy ||
+    prevSync.bookmarked !== propBookmarked ||
+    prevSync.reposted !== propReposted ||
+    prevSync.repostCount !== propRepostCount
+  ) {
+    setPrevSync({
+      poll: post.poll,
+      content: propContent,
+      privacy: propPrivacy,
+      replyPolicy: propReplyPolicy,
+      bookmarked: propBookmarked,
+      reposted: propReposted,
+      repostCount: propRepostCount,
+    });
+    if (prevSync.poll !== post.poll) setPollState(post.poll || null);
+    if (prevSync.content !== propContent) setDisplayContent(propContent);
+    if (prevSync.privacy !== propPrivacy) setDisplayPrivacy(propPrivacy);
+    if (prevSync.replyPolicy !== propReplyPolicy) setDisplayReplyPolicy(propReplyPolicy);
+    if (prevSync.bookmarked !== propBookmarked) setIsBookmarked(propBookmarked);
+    if (prevSync.reposted !== propReposted) setIsReposted(propReposted);
+    if (prevSync.repostCount !== propRepostCount) setRepostCount(propRepostCount);
+  }
 
   useEffect(() => {
     if (!showOwnerMenu && !showRepostMenu) return;
@@ -205,6 +247,7 @@ const Post: React.FC<PostProps> = ({
       console.error('Failed to toggle repost:', err);
       setIsReposted(prevReposted);
       setRepostCount(prevCount);
+      toast.error(getApiErrorMessage(err, 'Không thể đăng lại bài viết. Vui lòng thử lại.'));
     } finally {
       setIsRepostBusy(false);
     }
@@ -257,67 +300,9 @@ const Post: React.FC<PostProps> = ({
     } catch (err) {
       console.error('Failed to toggle bookmark:', err);
       setIsBookmarked(prevBookmarked);
+      toast.error(getApiErrorMessage(err, 'Không thể cập nhật bài viết đã lưu.'));
     } finally {
       setIsBookmarkBusy(false);
-    }
-  };
-
-  const handlePinPost = async () => {
-    setShowOwnerMenu(false);
-    try {
-      const res = await api.put(`/api/users/pin-post/${post._id}`);
-      const nowPinned = Boolean(
-        res.data?.pinnedPost && String(res.data.pinnedPost) === String(post._id)
-      );
-      if (user) setAuthUser({ ...user, pinnedPost: res.data?.pinnedPost || null });
-      onTogglePin?.(post._id, nowPinned);
-      toast.success(res.data?.message || (nowPinned ? 'Đã ghim bài viết!' : 'Đã bỏ ghim bài viết'));
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể ghim bài viết.'));
-    }
-  };
-
-  const handleMuteAuthor = async () => {
-    if (!post.user?._id || !user || isSafetyBusy) return;
-    setShowOwnerMenu(false);
-    setIsSafetyBusy(true);
-    try {
-      const res = await api.post(`/api/users/mute/${post.user._id}`);
-      if (Array.isArray(res.data?.mutedUsers)) {
-        setAuthUser({ ...user, mutedUsers: res.data.mutedUsers });
-      }
-      removePostFromFeed(post._id);
-      setIsDeletedLocally(true);
-      toast.info(`Đã tắt tiếng @${post.user.username}. Bạn có thể mở lại trong Cài đặt.`);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể tắt tiếng người dùng này.'));
-    } finally {
-      setIsSafetyBusy(false);
-    }
-  };
-
-  const handleBlockAuthor = async () => {
-    if (!post.user?._id || !user || isSafetyBusy) return;
-    setShowOwnerMenu(false);
-    setIsSafetyBusy(true);
-    try {
-      const res = await api.post(`/api/users/block/${post.user._id}`);
-      if (Array.isArray(res.data?.blockedUsers)) {
-        setAuthUser({
-          ...user,
-          blockedUsers: res.data.blockedUsers,
-          following: (user.following || []).filter(
-            (item) => extractEntityId(item as IdRef) !== post.user?._id
-          ),
-        });
-      }
-      removePostFromFeed(post._id);
-      setIsDeletedLocally(true);
-      toast.warning(`Đã chặn @${post.user.username}.`);
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Không thể chặn người dùng này.'));
-    } finally {
-      setIsSafetyBusy(false);
     }
   };
 
@@ -364,6 +349,7 @@ const Post: React.FC<PostProps> = ({
       setIsDeletedLocally(true);
     } catch (err) {
       console.error('Failed to delete post:', err);
+      toast.error(getApiErrorMessage(err, 'Không thể xóa bài viết. Vui lòng thử lại.'));
     } finally {
       setIsDeletingPost(false);
     }
@@ -372,29 +358,20 @@ const Post: React.FC<PostProps> = ({
   const handleLikeClick = async () => {
     const nextLiked = !isLiked;
     setIsLiked(nextLiked);
-    setLikesCount((prev) => (nextLiked ? prev + 1 : prev - 1));
+    setLikesCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
     try {
       await api.put('/api/posts/' + post._id + '/like');
     } catch (err) {
       console.error('Failed to toggle like', err);
       setIsLiked(!nextLiked);
-      setLikesCount((prev) => (nextLiked ? prev - 1 : prev + 1));
+      setLikesCount((prev) => (nextLiked ? Math.max(0, prev - 1) : prev + 1));
+      toast.error(getApiErrorMessage(err, 'Không thể cập nhật lượt thích. Vui lòng thử lại.'));
     }
   };
 
   const handleCopyPostLink = async () => {
-    const postUrl = `${window.location.origin}/post/${post._id}`;
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(postUrl);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = postUrl;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
+      await copyTextToClipboard(`${window.location.origin}/post/${post._id}`);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2200);
     } catch (err) {

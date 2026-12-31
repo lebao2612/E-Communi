@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import PostPollCard, { formatPollRemaining } from '../PostPollCard';
+import PostPollCard from '../PostPollCard';
+import { formatPollRemaining } from '../postConstants';
 
 describe('PostPollCard', () => {
   it('renders open poll options and triggers onVote when clicked', () => {

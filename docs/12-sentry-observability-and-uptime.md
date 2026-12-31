@@ -64,7 +64,7 @@ Gói **Sentry Free (Developer)** cung cấp **5,000 error events / tháng** và 
 - `frontend/src/components/ErrorBoundary/ErrorBoundary.tsx` & `.scss`: tự đẩy crash React lên Sentry và hiển thị `Mã sự cố: <sentryEventId>` ngay trên thẻ báo lỗi.
 - `frontend/src/stores/authStore.ts`: tự động đồng bộ `setSentryUser(user)` khi đăng nhập/refresh và `setSentryUser(null)` khi đăng xuất.
 - `frontend/src/api/axios.ts`: tự bắt API 5xx kèm `requestId` (`x-request-id`) và `serverSentryEventId`.
-- `frontend/vite.config.ts` & `frontend/.env.example`: map đầy đủ biến môi trường `VITE_SENTRY_*` và `REACT_APP_SENTRY_*`.
+- `frontend/vite.config.ts` & `frontend/.env.example`: map đầy đủ biến môi trường `VITE_SENTRY_*`, `REACT_APP_SENTRY_*`, và tích hợp opt-in `@sentry/vite-plugin` (`SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) với `sourcemap: 'hidden'` + `filesToDeleteAfterUpload: ['dist/**/*.map']`.
 
 ---
 
@@ -83,7 +83,12 @@ Gói **Sentry Free (Developer)** cung cấp **5,000 error events / tháng** và 
    - `VITE_SENTRY_DSN` = `<DSN của bchat-frontend>` (hoặc `REACT_APP_SENTRY_DSN`)
    - `VITE_SENTRY_ENVIRONMENT` = `production`
    - `VITE_SENTRY_TRACES_SAMPLE_RATE` = `0.1`
-   - Redeploy Vercel để bundle mới nhận DSN.
+   - **(Tùy chọn — Bật Stack Trace TypeScript gốc qua Source Maps)**: vào **Sentry → Settings → Auth Tokens → Create New Token** (quyền `project:releases`, `org:read`), sau đó thêm 3 biến sau trên Vercel (chỉ dùng lúc build, KHÔNG lộ ra trình duyệt):
+     - `SENTRY_AUTH_TOKEN` = `<Auth Token vừa tạo>`
+     - `SENTRY_ORG` = `<slug organization trên URL Sentry>`
+     - `SENTRY_PROJECT` = `<slug project frontend, ví dụ javascript-react>`
+   - Khi có đủ 3 biến trên, `vite build` tự động sinh `hidden` source maps, đẩy lên Sentry và **xóa sạch toàn bộ `dist/**/*.map`** trước khi Vercel publish nên người dùng bên ngoài không thể tải source code gốc.
+   - Redeploy Vercel để bundle mới nhận DSN / Source Maps.
 
 ---
 

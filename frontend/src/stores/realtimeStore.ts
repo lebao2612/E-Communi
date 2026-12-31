@@ -7,6 +7,7 @@ import { useNotificationStore } from './notificationStore';
 import { AppNotification } from '../types/notification';
 import { ConversationItem, Message, MessageReaction } from '../types/message';
 import { useAuthStore } from './authStore';
+import { toast } from './toastStore';
 import api from '../api/axios';
 
 interface RealtimeState {
@@ -69,6 +70,11 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
 
     socket.on('payload_error', (payload) => {
       console.error('Socket payload error:', payload);
+    });
+
+    socket.on('account_suspended', (payload: { reason?: string }) => {
+      toast.error(payload?.reason || 'Tài khoản của bạn đã bị khóa bởi quản trị viên.');
+      void useAuthStore.getState().logout();
     });
 
     // Realtime notification listener

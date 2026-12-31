@@ -7,6 +7,7 @@ const { createNotification } = require('../notificationService');
 const { extractHashtags, notifyMentionedUsers } = require('../../utils/textParser');
 const logger = require('../../utils/logger');
 const { POST_POPULATE, attachCommentCounts } = require('./postHelpers');
+const { destroyCloudinaryUrls } = require('../cloudinaryCleanupService');
 
 const getPostsByUserId = async (userId) => {
   ensureObjectId(userId, 'userId');
@@ -264,6 +265,12 @@ const deletePost = async ({ postId, userId }) => {
   }
 
   await Promise.all(cleanupTasks);
+
+  const orphanMediaUrls = [
+    ...(Array.isArray(post.images) ? post.images : []),
+    ...(Array.isArray(post.media) ? post.media.map((m) => m?.url) : []),
+  ];
+  void destroyCloudinaryUrls(orphanMediaUrls);
 
   return {
     message: 'Xóa bài viết thành công',

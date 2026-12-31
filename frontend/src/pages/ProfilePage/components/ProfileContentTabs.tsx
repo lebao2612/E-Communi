@@ -134,6 +134,8 @@ const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
                   <img
                     src={reply.user?.avatar || userParam.avatar}
                     alt={reply.user?.fullname || userParam.fullname}
+                    loading="lazy"
+                    decoding="async"
                     className="replyCardAva"
                   />
                   <div className="replyCardMeta">
@@ -181,7 +183,7 @@ const ProfileContentTabs: React.FC<ProfileContentTabsProps> = ({
                   onClick={() => navigate(`/post/${post._id}`)}
                 >
                   {firstImg ? (
-                    <img src={firstImg} alt="media" />
+                    <img src={firstImg} alt="media" loading="lazy" decoding="async" />
                   ) : firstVideo ? (
                     <video src={firstVideo.url} preload="metadata" muted />
                   ) : null}

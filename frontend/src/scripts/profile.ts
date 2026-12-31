@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { User } from '../types/user';
 import { Post } from '../types/post';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useAuthStore } from '../stores/authStore';
 import { toast } from '../stores/toastStore';
-import { getApiErrorMessage } from '../utils/errorUtils';
+import { extractEntityId, getApiErrorMessage, IdRef } from '../utils/errorUtils';
 
 export const useProfileLogic = () => {
   const { username } = useParams();
@@ -18,15 +18,19 @@ export const useProfileLogic = () => {
   const [userPosts, setUserPosts] = useState<Post[]>([]);
   const [isLoadingProfile, setIsLoadingProfile] = useState<boolean>(true);
   const [profileError, setProfileError] = useState<'not_found' | 'error' | null>(null);
+  const [prevUsername, setPrevUsername] = useState(username);
+
+  if (username !== prevUsername) {
+    setPrevUsername(username);
+    setIsLoadingProfile(Boolean(username));
+    setProfileError(null);
+    setUserParam(undefined);
+    setUserPosts([]);
+  }
 
   useEffect(() => {
     if (!username) return;
     let cancelled = false;
-
-    setIsLoadingProfile(true);
-    setProfileError(null);
-    setUserParam(undefined);
-    setUserPosts([]);
 
     api
       .get(`/api/users/${username}`)
@@ -191,23 +195,49 @@ export const useProfileLogic = () => {
 
   const handleFollow = async () => {
     if (!userParam?._id || !userLogin?._id) return;
+    const prevFollowers = followers;
+    const prevFollowing = userLogin.following || [];
+    const targetId = userParam._id;
+
+    setFollowers((prev) =>
+      prev.some((u) => u._id === userLogin._id) ? prev : [...prev, userLogin]
+    );
+    setAuthUser({
+      ...userLogin,
+      following: prevFollowing.some((item) => extractEntityId(item as IdRef) === targetId)
+        ? prevFollowing
+        : [...prevFollowing, targetId],
+    });
+
     try {
-      await api.post(`/api/users/follow/${userParam._id}`);
-      // Update local state
-      setFollowers((prev) => [...prev, userLogin]);
+      await api.post(`/api/users/follow/${targetId}`);
     } catch (error) {
       console.error('Follow failed:', error);
+      setFollowers(prevFollowers);
+      setAuthUser({ ...userLogin, following: prevFollowing });
+      toast.error(getApiErrorMessage(error, 'Không thể theo dõi người dùng này.'));
     }
   };
 
   const handleUnfollow = async () => {
     if (!userParam?._id || !userLogin?._id) return;
+    const prevFollowers = followers;
+    const prevFollowing = userLogin.following || [];
+    const targetId = userParam._id;
+
+    setFollowers((prev) => prev.filter((u) => u._id !== userLogin._id));
+    setAuthUser({
+      ...userLogin,
+      following: prevFollowing.filter((item) => extractEntityId(item as IdRef) !== targetId),
+    });
+
     try {
-      await api.post(`/api/users/unfollow/${userParam._id}`);
-      // Update local state
-      setFollowers((prev) => prev.filter((u) => u._id !== userLogin._id));
+      await api.post(`/api/users/unfollow/${targetId}`);
     } catch (error) {
       console.error('Unfollow failed:', error);
+      setFollowers(prevFollowers);
+      setAuthUser({ ...userLogin, following: prevFollowing });
+      toast.error(getApiErrorMessage(error, 'Không thể bỏ theo dõi người dùng này.'));
     }
   };
 

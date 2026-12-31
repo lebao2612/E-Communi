@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useCallback, useMemo } from 'react';
 import Peer, { MediaConnection } from 'peerjs';
 import { User } from '../types/user';
-import { useAuth } from './AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { CallData, useWebRTCStore } from '../stores/webrtcStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
 import { useToastStore } from '../stores/toastStore';
@@ -13,33 +13,9 @@ import {
   parsePeerEndpoint,
 } from './webrtc/webrtcHelpers';
 import { usePeerSession } from './webrtc/usePeerSession';
+import { WebRTCContext, WebRTCContextValue } from './webrtc/webrtcContextInstance';
 
-export interface WebRTCContextValue {
-  localStream: MediaStream | null;
-  remoteStream: MediaStream | null;
-  receivingCall: boolean;
-  isCalling: boolean;
-  callerEnv: CallData | null;
-  callAccepted: boolean;
-  activeCallType: 'audio' | 'video' | null;
-  partnerName: string | null;
-  partnerAvatar: string | null;
-  callStatusMessage: string | null;
-  isMuted: boolean;
-  isCameraOff: boolean;
-  isScreenSharing: boolean;
-  isPartnerScreenSharing: boolean;
-  isPeerReady: boolean;
-  callUser: (receiver: User, type: 'audio' | 'video') => Promise<void>;
-  answerCall: () => Promise<void>;
-  rejectCall: () => void;
-  leaveCall: () => void;
-  toggleAudio: () => void;
-  toggleVideo: () => void;
-  toggleScreenShare: () => void;
-}
-
-const WebRTCContext = createContext<WebRTCContextValue | null>(null);
+export type { WebRTCContextValue };
 
 export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user: currentUser, isLoggedIn } = useAuth();
@@ -539,12 +515,4 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   return <WebRTCContext.Provider value={value}>{children}</WebRTCContext.Provider>;
-};
-
-export const useWebRTCContext = (): WebRTCContextValue => {
-  const context = useContext(WebRTCContext);
-  if (!context) {
-    throw new Error('useWebRTC must be used within WebRTCProvider');
-  }
-  return context;
 };

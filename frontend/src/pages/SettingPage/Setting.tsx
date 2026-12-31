@@ -1,5 +1,5 @@
-import { useState, useEffect, FormEvent } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useState, FormEvent } from 'react';
+import { useAuth } from '../../hooks/useAuth';
 import { useAuthStore } from '../../stores/authStore';
 import { toast } from '../../stores/toastStore';
 import { useNavigate } from 'react-router-dom';
@@ -43,29 +43,23 @@ const Setting = () => {
     }
   };
 
-  useEffect(() => {
-    if (!showSafetyPanel) return;
-    let cancelled = false;
+  const handleToggleSafetyPanel = async () => {
+    const nextOpen = !showSafetyPanel;
+    setShowSafetyPanel(nextOpen);
+    if (!nextOpen) return;
+
     setIsLoadingSafety(true);
-    api
-      .get('/api/users/safety/lists')
-      .then((res) => {
-        if (!cancelled) {
-          setBlockedList(res.data?.blockedUsers || []);
-          setMutedList(res.data?.mutedUsers || []);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load safety lists:', err);
-        toast.error('Không thể tải danh sách chặn/tắt tiếng.');
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingSafety(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [showSafetyPanel]);
+    try {
+      const res = await api.get('/api/users/safety/lists');
+      setBlockedList(res.data?.blockedUsers || []);
+      setMutedList(res.data?.mutedUsers || []);
+    } catch (err) {
+      console.error('Failed to load safety lists:', err);
+      toast.error('Không thể tải danh sách chặn/tắt tiếng.');
+    } finally {
+      setIsLoadingSafety(false);
+    }
+  };
 
   const handleUnblockUser = async (targetId: string) => {
     try {
@@ -313,7 +307,7 @@ const Setting = () => {
           <h3>An toàn &amp; Quyền riêng tư</h3>
           <div
             className={`settingItem ${showSafetyPanel ? 'expanded' : ''}`}
-            onClick={() => setShowSafetyPanel((prev) => !prev)}
+            onClick={() => void handleToggleSafetyPanel()}
           >
             <div className="itemInfo">
               <span className="itemTitle">Danh sách đã chặn &amp; đã tắt tiếng</span>

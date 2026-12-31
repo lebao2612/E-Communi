@@ -33,6 +33,8 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) =
         <img
           src={images[0]}
           alt="Post"
+          loading="lazy"
+          decoding="async"
           className="img_content clickable-post-img"
           onClick={() => setLightboxIndex(0)}
         />
@@ -41,24 +43,54 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) =
     if (images.length === 2) {
       return (
         <div className="post-images-grid-2">
-          <img src={images[0]} alt="Post 1" onClick={() => setLightboxIndex(0)} />
-          <img src={images[1]} alt="Post 2" onClick={() => setLightboxIndex(1)} />
+          <img
+            src={images[0]}
+            alt="Post 1"
+            loading="lazy"
+            decoding="async"
+            onClick={() => setLightboxIndex(0)}
+          />
+          <img
+            src={images[1]}
+            alt="Post 2"
+            loading="lazy"
+            decoding="async"
+            onClick={() => setLightboxIndex(1)}
+          />
         </div>
       );
     }
     const remainingCount = images.length - 3;
     return (
       <div className="post-images-grid-3">
-        <img src={images[0]} alt="Post 1" onClick={() => setLightboxIndex(0)} />
+        <img
+          src={images[0]}
+          alt="Post 1"
+          loading="lazy"
+          decoding="async"
+          onClick={() => setLightboxIndex(0)}
+        />
         <div className="side-images">
-          <img src={images[1]} alt="Post 2" onClick={() => setLightboxIndex(1)} />
+          <img
+            src={images[1]}
+            alt="Post 2"
+            loading="lazy"
+            decoding="async"
+            onClick={() => setLightboxIndex(1)}
+          />
           {remainingCount > 0 ? (
             <div className="more-images-container" onClick={() => setLightboxIndex(2)}>
-              <img src={images[2]} alt="Post 3" />
+              <img src={images[2]} alt="Post 3" loading="lazy" decoding="async" />
               <div className="overlay">+{remainingCount}</div>
             </div>
           ) : (
-            <img src={images[2]} alt="Post 3" onClick={() => setLightboxIndex(2)} />
+            <img
+              src={images[2]}
+              alt="Post 3"
+              loading="lazy"
+              decoding="async"
+              onClick={() => setLightboxIndex(2)}
+            />
           )}
         </div>
       </div>
@@ -140,6 +172,8 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) =
                   key={`${imgUrl}-${idx}`}
                   src={imgUrl}
                   alt={`Thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   className={idx === lightboxIndex ? 'thumb active' : 'thumb'}
                   onClick={() => setLightboxIndex(idx)}
                 />

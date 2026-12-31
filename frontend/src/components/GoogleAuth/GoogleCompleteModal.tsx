@@ -1,6 +1,6 @@
 import React, { useState, FormEvent } from 'react';
 import api, { setAccessToken } from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import './GoogleCompleteModal.scss';

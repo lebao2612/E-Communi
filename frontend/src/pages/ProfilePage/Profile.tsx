@@ -47,10 +47,11 @@ const Profile = () => {
   const [followModalTab, setFollowModalTab] = useState<FollowModalTab | null>(null);
   const [modalFollowBusy, setModalFollowBusy] = useState<Record<string, boolean>>({});
   const [activeTab, setActiveTab] = useState<ProfileContentTab>('posts');
+  const [prevProfileId, setPrevProfileId] = useState(userParam?._id);
   const [userReplies, setUserReplies] = useState<UserReplyItem[]>([]);
-  const [isLoadingReplies, setIsLoadingReplies] = useState(false);
+  const [loadedRepliesFor, setLoadedRepliesFor] = useState<string | null>(null);
   const [savedPosts, setSavedPosts] = useState<PostType[]>([]);
-  const [isLoadingSaved, setIsLoadingSaved] = useState(false);
+  const [loadedSavedFor, setLoadedSavedFor] = useState<string | null>(null);
   const [showSafetyMenu, setShowSafetyMenu] = useState(false);
   const [isSafetyBusy, setIsSafetyBusy] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -140,40 +141,48 @@ const Profile = () => {
     [userPosts]
   );
 
-  useEffect(() => {
+  if (userParam?._id !== prevProfileId) {
+    setPrevProfileId(userParam?._id);
     setActiveTab('posts');
     setUserReplies([]);
     setSavedPosts([]);
-  }, [userParam?._id]);
+    setLoadedRepliesFor(null);
+    setLoadedSavedFor(null);
+  }
+
+  const effectiveTab: ProfileContentTab =
+    activeTab === 'saved' && !isOwnProfile ? 'posts' : activeTab;
+
+  const isLoadingReplies =
+    effectiveTab === 'replies' &&
+    Boolean(userParam?.username) &&
+    loadedRepliesFor !== userParam?.username;
+
+  const isLoadingSaved =
+    effectiveTab === 'saved' && isOwnProfile && loadedSavedFor !== (userParam?._id || null);
 
   useEffect(() => {
-    if (activeTab === 'saved' && !isOwnProfile) {
-      setActiveTab('posts');
-    }
-  }, [activeTab, isOwnProfile]);
-
-  useEffect(() => {
-    if (activeTab !== 'replies' || !userParam?.username) return;
+    if (effectiveTab !== 'replies' || !userParam?.username) return;
     let cancelled = false;
-    setIsLoadingReplies(true);
+    const targetUsername = userParam.username;
     api
-      .get(`/api/users/${encodeURIComponent(userParam.username)}/replies`)
+      .get(`/api/users/${encodeURIComponent(targetUsername)}/replies`)
       .then((res) => {
         if (!cancelled) setUserReplies(res.data?.data || []);
       })
       .catch((err) => console.error('Failed to load user replies:', err))
       .finally(() => {
-        if (!cancelled) setIsLoadingReplies(false);
+        if (!cancelled) setLoadedRepliesFor(targetUsername);
       });
     return () => {
       cancelled = true;
     };
-  }, [activeTab, userParam?.username]);
+  }, [effectiveTab, userParam?.username]);
 
   useEffect(() => {
-    if (activeTab !== 'saved' || !isOwnProfile) return;
+    if (effectiveTab !== 'saved' || !isOwnProfile || !userParam?._id) return;
     let cancelled = false;
-    setIsLoadingSaved(true);
+    const ownerId = userParam._id;
     api
       .get('/api/posts/saved')
       .then((res) => {
@@ -181,12 +190,12 @@ const Profile = () => {
       })
       .catch((err) => console.error('Failed to load saved posts:', err))
       .finally(() => {
-        if (!cancelled) setIsLoadingSaved(false);
+        if (!cancelled) setLoadedSavedFor(ownerId);
       });
     return () => {
       cancelled = true;
     };
-  }, [activeTab, isOwnProfile]);
+  }, [effectiveTab, isOwnProfile, userParam?._id]);
 
   const myFollowingIds = useMemo(() => {
     const list = userLogin?.following || [];
@@ -346,7 +355,13 @@ const Profile = () => {
                           onClick={() => navigate(`/post/${postPic._id}`)}
                           style={{ cursor: 'pointer' }}
                         >
-                          <img src={postPic.images[0]} className="picPost" alt="picImg" />
+                          <img
+                            src={postPic.images[0]}
+                            className="picPost"
+                            alt="picImg"
+                            loading="lazy"
+                            decoding="async"
+                          />
                         </li>
                       )
                   )}
@@ -355,7 +370,7 @@ const Profile = () => {
             </div>
 
             <ProfileContentTabs
-              activeTab={activeTab}
+              activeTab={effectiveTab}
               onChangeTab={setActiveTab}
               isOwnProfile={isOwnProfile}
               userParam={userParam}

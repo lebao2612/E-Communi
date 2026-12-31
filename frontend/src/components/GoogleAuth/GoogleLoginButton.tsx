@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import api, { setAccessToken } from '../../api/axios';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import './GoogleLoginButton.scss';
@@ -98,6 +98,11 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
     }
   };
 
+  const handleCredentialRef = useRef(handleCredentialResponse);
+  useEffect(() => {
+    handleCredentialRef.current = handleCredentialResponse;
+  });
+
   useEffect(() => {
     if (!clientId) return;
 
@@ -106,7 +111,7 @@ const GoogleLoginButton: React.FC<GoogleLoginButtonProps> = ({
         try {
           window.google.accounts.id.initialize({
             client_id: clientId,
-            callback: handleCredentialResponse,
+            callback: (res) => void handleCredentialRef.current(res),
             auto_select: false,
             cancel_on_tap_outside: true,
           });

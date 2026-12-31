@@ -8,6 +8,7 @@ const User = require('../models/User');
 const Conversation = require('../models/Conversation');
 const { attachRedisAdapter } = require('../config/redisAdapter');
 const logger = require('../utils/logger');
+const { isUserSuspended } = require('./suspensionGuard');
 const {
   VALID_CALL_TYPES,
   CALL_TIMEOUT_MS,
@@ -16,6 +17,7 @@ const {
   isValidObjectId,
   emitPayloadError,
   extractSocketToken,
+  attachUpgradeMultiplexer,
 } = require('./realtime/realtimeHelpers');
 
 let ioInstance = null;
@@ -50,16 +52,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     .filter((fn) => !existingUpgradeListeners.has(fn));
   ioUpgradeListeners.forEach((fn) => server.removeListener('upgrade', fn));
 
-  server.on('upgrade', (req, socket, head) => {
-    const reqUrl = req.url || '';
-    if (reqUrl.startsWith('/peerjs')) {
-      peerUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
-    } else if (reqUrl.startsWith('/socket.io')) {
-      ioUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
-    } else {
-      socket.destroy();
-    }
-  });
+  attachUpgradeMultiplexer({ server, peerUpgradeListeners, ioUpgradeListeners });
 
   const adapterResult = await attachRedisAdapter(io);
   realtimeAdapterMode = adapterResult.mode;
@@ -164,13 +157,18 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
       return next(new Error('Authentication error: token missing'));
     }
 
-    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, payload) => {
+    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, async (err, payload) => {
       if (err || !payload?.userId) {
         return next(new Error('Authentication error: invalid token'));
       }
 
+      const suspended = await isUserSuspended(payload.userId);
+      if (suspended) {
+        return next(new Error('Authentication error: account suspended'));
+      }
+
       socket.userId = String(payload.userId);
-      next();
+      return next();
     });
   });
 
@@ -562,6 +560,21 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
 const getIO = () => ioInstance;
 const getRealtimeAdapterMode = () => realtimeAdapterMode;
 
+const forceDisconnectUser = (
+  userId,
+  reason = 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+) => {
+  if (!ioInstance || !userId) return;
+  const room = String(userId);
+  try {
+    ioInstance.to(room).emit('account_suspended', { reason });
+    ioInstance.in(room).disconnectSockets(true);
+    logger.info({ userId: room }, 'Force-disconnected suspended user sockets');
+  } catch (err) {
+    logger.warn({ userId: room, err: err.message }, 'Failed to force-disconnect user sockets');
+  }
+};
+
 const closeRealtimeServices = async () => {
   await closeAdapterFn();
   closeAdapterFn = async () => {};
@@ -572,6 +585,7 @@ module.exports = {
   initRealtimeServices,
   getIO,
   getRealtimeAdapterMode,
+  forceDisconnectUser,
   closeRealtimeServices,
   formatCallDuration,
   buildCallHistoryLabel,

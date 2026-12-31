@@ -21,17 +21,34 @@ const Message = require('../models/Message');
 const args = new Set(process.argv.slice(2));
 const shouldReset = args.has('--reset');
 const forceRemote = args.has('--force');
+const allowProd = args.has('--allow-prod');
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ecommunity';
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/ecommunity_dev';
 const DEFAULT_PASSWORD = process.env.SEED_DEFAULT_PASSWORD || 'BChat@123456';
 
-const isLocalUri = (uri) =>
-  /^mongodb:\/\/(localhost|127\.0\.0\.1|mongodb)(:|\/)/i.test(uri) ||
-  uri.includes('ecommunity_test');
+const extractDbName = (uri) => {
+  const match = String(uri || '').match(/\/([^/?]+)(?:\?|$)/);
+  return match ? match[1].toLowerCase() : '';
+};
+
+const isSafeDevUri = (uri) => {
+  const dbName = extractDbName(uri);
+  if (/^mongodb:\/\/(localhost|127\.0\.0\.1|mongodb)(:|\/)/i.test(uri)) {
+    return true;
+  }
+  return dbName.endsWith('_dev') || dbName.endsWith('_test');
+};
 
 const run = async () => {
-  if (!isLocalUri(MONGO_URI) && !forceRemote) {
-    console.error('❌ Refusing to seed a non-local MONGO_URI without --force.');
+  const dbName = extractDbName(MONGO_URI);
+  if (dbName === 'ecommunity' && !allowProd) {
+    console.error('❌ Refusing to seed/reset production database "ecommunity".');
+    console.error('   Switch MONGO_URI to /ecommunity_dev for local development.');
+    process.exit(1);
+  }
+
+  if (!isSafeDevUri(MONGO_URI) && !forceRemote) {
+    console.error('❌ Refusing to seed a non-local/non-dev MONGO_URI without --force.');
     console.error(`   Detected URI: ${MONGO_URI.replace(/\/\/[^@]+@/, '//***@')}`);
     process.exit(1);
   }

@@ -1,12 +1,11 @@
 import React, { useState, useRef } from 'react';
 import api from '../../api/axios';
 import { CreatePostModalProps } from './types';
-import EmojiPickerButton, { insertEmojiAtCursor } from '../EmojiPicker/EmojiPickerButton';
+import EmojiPickerButton from '../EmojiPicker/EmojiPickerButton';
+import { insertEmojiAtCursor } from '../EmojiPicker/emojiUtils';
 import CustomSelect, { CustomSelectOption } from '../CustomSelect/CustomSelect';
-import {
-  useMentionAutocomplete,
-  MentionSuggestionsPopover,
-} from '../MentionAutocomplete/MentionAutocomplete';
+import { MentionSuggestionsPopover } from '../MentionAutocomplete/MentionAutocomplete';
+import { useMentionAutocomplete } from '../MentionAutocomplete/useMentionAutocomplete';
 import { toast } from '../../stores/toastStore';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 import './createPostModal.scss';

@@ -12,7 +12,8 @@ import StoriesBar from '../../components/Stories/StoriesBar';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useMessageStore } from '../../stores/messageStore';
-import { extractEntityId, IdRef } from '../../utils/errorUtils';
+import { toast } from '../../stores/toastStore';
+import { extractEntityId, getApiErrorMessage, IdRef } from '../../utils/errorUtils';
 import { hasCustomCoverImage } from '../../utils/coverHelper';
 
 const Home = () => {
@@ -141,22 +142,24 @@ const Home = () => {
   const handleQuickToggleFollow = async (targetUserId: string) => {
     if (!user || followBusyIds[targetUserId]) return;
     const currentlyFollowing = followingIdSet.has(targetUserId);
+    const prevFollowing = user.following || [];
+    const optimisticFollowing = currentlyFollowing
+      ? prevFollowing.filter((item) => extractEntityId(item as IdRef) !== targetUserId)
+      : [...prevFollowing, targetUserId];
+
     setFollowBusyIds((prev) => ({ ...prev, [targetUserId]: true }));
+    setAuthUser({ ...user, following: optimisticFollowing });
 
     try {
       if (currentlyFollowing) {
         await api.post(`/api/users/unfollow/${targetUserId}`);
-        const nextFollowing = (user.following || []).filter(
-          (item) => extractEntityId(item as IdRef) !== targetUserId
-        );
-        setAuthUser({ ...user, following: nextFollowing });
       } else {
         await api.post(`/api/users/follow/${targetUserId}`);
-        const nextFollowing = [...(user.following || []), targetUserId];
-        setAuthUser({ ...user, following: nextFollowing });
       }
     } catch (err) {
       console.error('Quick follow toggle failed:', err);
+      setAuthUser({ ...user, following: prevFollowing });
+      toast.error(getApiErrorMessage(err, 'Không thể cập nhật trạng thái theo dõi.'));
     } finally {
       setFollowBusyIds((prev) => ({ ...prev, [targetUserId]: false }));
     }
@@ -216,6 +219,8 @@ const Home = () => {
                             <img
                               src={candidate.avatar || images.avaFriend}
                               alt={candidate.fullname}
+                              loading="lazy"
+                              decoding="async"
                               className="suggestedAva"
                             />
                             <div className="suggestedMeta">
@@ -427,6 +432,8 @@ const Home = () => {
                         <img
                           src={friend.avatar || images.friend1}
                           alt={friend.fullname}
+                          loading="lazy"
+                          decoding="async"
                           className="ava_eachFriend"
                         />
                         <span

@@ -20,6 +20,7 @@
     "test:frontend": "npm --prefix frontend run test",
     "test:e2e": "playwright test",
     "test:e2e:list": "playwright test --list",
+    "e2e:backend": "node scripts/ci/start-e2e-memory-stack.mjs",
     "test": "npm run test:backend && npm run test:frontend",
     "typecheck:frontend": "npm --prefix frontend run typecheck",
     "build:frontend": "npm --prefix frontend run build",

@@ -36,7 +36,7 @@ export const usePeerSession = ({
   attachMediaConnectionListeners,
   addToast,
 }: UsePeerSessionOptions) => {
-  const [isPeerReady, setIsPeerReady] = useState(false);
+  const [readyUserId, setReadyUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isLoggedIn || !currentUserId) {
@@ -44,7 +44,6 @@ export const usePeerSession = ({
         peerRef.current.destroy();
         peerRef.current = null;
       }
-      setIsPeerReady(false);
       return;
     }
 
@@ -75,12 +74,12 @@ export const usePeerSession = ({
       newPeer.on('open', () => {
         if (!mounted) return;
         retryCount = 0;
-        setIsPeerReady(true);
+        setReadyUserId(currentUserId);
       });
 
       newPeer.on('disconnected', () => {
         if (!mounted) return;
-        setIsPeerReady(false);
+        setReadyUserId(null);
         if (!newPeer.destroyed) {
           setTimeout(() => {
             if (
@@ -101,7 +100,7 @@ export const usePeerSession = ({
 
       newPeer.on('close', () => {
         if (mounted && peerRef.current === newPeer) {
-          setIsPeerReady(false);
+          setReadyUserId(null);
         }
       });
 
@@ -111,7 +110,7 @@ export const usePeerSession = ({
 
         if (errType === 'unavailable-id' && mounted && retryCount < 3) {
           retryCount += 1;
-          setIsPeerReady(false);
+          setReadyUserId(null);
           retryTimer = setTimeout(() => {
             createPeerInstance(iceServers);
           }, 1200 * retryCount);
@@ -146,7 +145,6 @@ export const usePeerSession = ({
     return () => {
       mounted = false;
       if (retryTimer) clearTimeout(retryTimer);
-      setIsPeerReady(false);
       if (peerRef.current) {
         peerRef.current.destroy();
         peerRef.current = null;
@@ -169,5 +167,5 @@ export const usePeerSession = ({
     addToast,
   ]);
 
-  return isPeerReady;
+  return Boolean(isLoggedIn && currentUserId && readyUserId === currentUserId);
 };
