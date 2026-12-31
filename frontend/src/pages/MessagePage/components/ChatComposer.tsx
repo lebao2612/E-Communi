@@ -13,6 +13,7 @@ interface ChatComposerProps {
   pendingFiles: PendingChatFile[];
   isUploadingFiles: boolean;
   replyingToMessage: MessageItem | null;
+  editingMessage?: MessageItem | null;
   isRecordingVoice: boolean;
   recordingSeconds: number;
   chatInputRef: RefObject<HTMLInputElement | null>;
@@ -22,6 +23,8 @@ interface ChatComposerProps {
   onFileSelect: (files: FileList | null) => void;
   onRemovePendingFile: (index: number) => void;
   onCancelReply: () => void;
+  onCancelEdit?: () => void;
+  onSubmitEdit?: (content: string) => Promise<void>;
   onStartVoice: () => Promise<void>;
   onCancelVoice: () => void;
   onSendVoice: () => Promise<void>;
@@ -35,6 +38,7 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   pendingFiles,
   isUploadingFiles,
   replyingToMessage,
+  editingMessage = null,
   isRecordingVoice,
   recordingSeconds,
   chatInputRef,
@@ -44,10 +48,19 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
   onFileSelect,
   onRemovePendingFile,
   onCancelReply,
+  onCancelEdit,
+  onSubmitEdit,
   onStartVoice,
   onCancelVoice,
   onSendVoice,
 }) => {
+  const handlePrimarySubmit = () => {
+    if (editingMessage && onSubmitEdit) {
+      void onSubmitEdit(inputText);
+      return;
+    }
+    void onSendMessage();
+  };
   return (
     <>
       {uploadError && (
@@ -87,7 +100,26 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
         </div>
       )}
 
-      {replyingToMessage && (
+      {editingMessage && (
+        <div className="replyComposerBar editingComposerBar">
+          <div className="replyComposerContent">
+            <span className="replyComposerTitle">
+              <i className="fa-solid fa-pen" aria-hidden="true" /> Đang chỉnh sửa tin nhắn
+            </span>
+            <span className="replyComposerSnippet">{summarizeMessageText(editingMessage)}</span>
+          </div>
+          <button
+            type="button"
+            className="replyComposerClose"
+            aria-label="Hủy chỉnh sửa"
+            onClick={onCancelEdit}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {!editingMessage && replyingToMessage && (
         <div className="replyComposerBar">
           <div className="replyComposerContent">
             <span className="replyComposerTitle">
@@ -174,18 +206,32 @@ const ChatComposer: React.FC<ChatComposerProps> = ({
             <input
               ref={chatInputRef}
               type="text"
-              placeholder={isUploadingFiles ? 'Đang tải tệp lên...' : 'Aa'}
+              placeholder={
+                editingMessage
+                  ? 'Nhập nội dung mới rồi nhấn Enter...'
+                  : isUploadingFiles
+                    ? 'Đang tải tệp lên...'
+                    : 'Aa'
+              }
               className="inputText"
               value={inputText}
               disabled={isUploadingFiles}
               onChange={(e) => onInputChange(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') void onSendMessage();
+                if (e.key === 'Enter') handlePrimarySubmit();
+                if (e.key === 'Escape' && editingMessage && onCancelEdit) onCancelEdit();
               }}
             />
             <i
-              className={`fa-solid ${isUploadingFiles ? 'fa-spinner fa-spin' : 'fa-paper-plane'} sendMessage`}
-              onClick={() => void onSendMessage()}
+              className={`fa-solid ${
+                isUploadingFiles
+                  ? 'fa-spinner fa-spin'
+                  : editingMessage
+                    ? 'fa-check'
+                    : 'fa-paper-plane'
+              } sendMessage`}
+              title={editingMessage ? 'Lưu chỉnh sửa' : 'Gửi tin nhắn'}
+              onClick={handlePrimarySubmit}
             />
           </>
         )}

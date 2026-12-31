@@ -47,6 +47,16 @@ const messageSchema = new mongoose.Schema({
     default: null,
   },
 
+  storyReply: {
+    storyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Story', default: null },
+    mediaUrl: { type: String, default: '' },
+    mediaType: { type: String, enum: ['image', 'video', 'text', ''], default: '' },
+    caption: { type: String, default: '' },
+    backgroundColor: { type: String, default: '' },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    expiresAt: { type: Date, default: null },
+  },
+
   reactions: [
     {
       userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -57,6 +67,22 @@ const messageSchema = new mongoose.Schema({
   isDeleted: {
     type: Boolean,
     default: false,
+  },
+
+  editedAt: {
+    type: Date,
+    default: null,
+  },
+
+  pinnedAt: {
+    type: Date,
+    default: null,
+  },
+
+  pinnedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
   },
 
   isRead: {

@@ -9,12 +9,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useAuthStore } from '../../stores/authStore';
 import { useFeedStore } from '../../stores/feedStore';
 import { toast } from '../../stores/toastStore';
-import {
-  copyTextToClipboard,
-  extractEntityId,
-  getApiErrorMessage,
-  IdRef,
-} from './postConstants';
+import { copyTextToClipboard, extractEntityId, getApiErrorMessage, IdRef } from './postConstants';
 import { usePostComments } from './usePostComments';
 import { usePostSafetyActions } from './usePostSafetyActions';
 import PostMediaGallery from './PostMediaGallery';

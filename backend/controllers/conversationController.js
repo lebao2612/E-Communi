@@ -1,4 +1,6 @@
 const conversationService = require('../services/conversationService');
+const chatArchiveService = require('../services/chatArchiveService');
+const messageMutationService = require('../services/messageMutationService');
 const asyncHandler = require('../utils/asyncHandler');
 
 const getConversations = asyncHandler(async (req, res) => {
@@ -74,6 +76,55 @@ const removeOrLeaveMember = asyncHandler(async (req, res) => {
   res.status(200).json(result);
 });
 
+const searchGroupMessages = asyncHandler(async (req, res) => {
+  const result = await chatArchiveService.searchGroupMessages({
+    conversationId: req.validated.conversationId,
+    currentUserId: req.userId,
+    q: req.query.q,
+    limit: req.query.limit,
+  });
+  res.status(200).json(result);
+});
+
+const getGroupSharedMedia = asyncHandler(async (req, res) => {
+  const result = await chatArchiveService.getGroupSharedMedia({
+    conversationId: req.validated.conversationId,
+    currentUserId: req.userId,
+    tab: req.query.tab,
+    limit: req.query.limit,
+    before: req.query.before || null,
+  });
+  res.status(200).json(result);
+});
+
+const getPinnedGroupMessages = asyncHandler(async (req, res) => {
+  const result = await messageMutationService.getPinnedGroupMessages({
+    conversationId: req.validated.conversationId,
+    currentUserId: req.userId,
+  });
+  res.status(200).json(result);
+});
+
+const pinGroupMessage = asyncHandler(async (req, res) => {
+  const result = await messageMutationService.togglePinGroupMessage({
+    conversationId: req.validated.conversationId,
+    messageId: req.params.messageId,
+    currentUserId: req.userId,
+    pin: true,
+  });
+  res.status(200).json(result);
+});
+
+const unpinGroupMessage = asyncHandler(async (req, res) => {
+  const result = await messageMutationService.togglePinGroupMessage({
+    conversationId: req.validated.conversationId,
+    messageId: req.params.messageId,
+    currentUserId: req.userId,
+    pin: false,
+  });
+  res.status(200).json(result);
+});
+
 module.exports = {
   getConversations,
   createGroup,
@@ -83,4 +134,9 @@ module.exports = {
   updateGroup,
   addGroupMembers,
   removeOrLeaveMember,
+  searchGroupMessages,
+  getGroupSharedMedia,
+  getPinnedGroupMessages,
+  pinGroupMessage,
+  unpinGroupMessage,
 };

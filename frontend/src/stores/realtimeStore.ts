@@ -77,6 +77,11 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
       void useAuthStore.getState().logout();
     });
 
+    socket.on('session_revoked', (payload: { reason?: string }) => {
+      toast.error(payload?.reason || 'Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.');
+      void useAuthStore.getState().logout();
+    });
+
     // Realtime notification listener
     socket.on('new_notification', (notification: AppNotification) => {
       console.log('🔔 New notification received:', notification);
@@ -219,6 +224,56 @@ export const useRealtimeStore = create<RealtimeState>((set) => ({
         const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
         if (!friendId) return;
         useMessageStore.getState().markMessageUnsent(friendId, data.messageId);
+      }
+    );
+
+    // Realtime Message Edited (Task B3 - 1-1 & Group)
+    socket.on(
+      'message_edited',
+      (data: {
+        messageId?: string;
+        conversationId?: string | null;
+        user1?: string;
+        user2?: string | null;
+        content?: string;
+        editedAt?: string;
+      }) => {
+        const currentUserId = useAuthStore.getState().user?._id;
+        if (!currentUserId || !data?.messageId || typeof data.content !== 'string') return;
+        const editedAt = data.editedAt || new Date().toISOString();
+        if (data.conversationId) {
+          useMessageStore
+            .getState()
+            .updateGroupMessageContent(data.conversationId, data.messageId, data.content, editedAt);
+          return;
+        }
+        const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+        if (!friendId) return;
+        useMessageStore
+          .getState()
+          .updateMessageContent(friendId, data.messageId, data.content, editedAt);
+      }
+    );
+
+    // Realtime Pinned Messages Updated (Task B3 - Group & Direct)
+    socket.on(
+      'conversation_pinned_updated',
+      (data: { conversationId?: string; pinnedMessages?: Message[] }) => {
+        if (!data?.conversationId || !Array.isArray(data.pinnedMessages)) return;
+        useMessageStore
+          .getState()
+          .setPinnedMessages(`group:${data.conversationId}`, data.pinnedMessages);
+      }
+    );
+
+    socket.on(
+      'direct_pinned_updated',
+      (data: { user1?: string; user2?: string; pinnedMessages?: Message[] }) => {
+        const currentUserId = useAuthStore.getState().user?._id;
+        if (!currentUserId || !Array.isArray(data?.pinnedMessages)) return;
+        const friendId = data.user1 === currentUserId ? data.user2 : data.user1;
+        if (!friendId) return;
+        useMessageStore.getState().setPinnedMessages(`direct:${friendId}`, data.pinnedMessages);
       }
     );
 

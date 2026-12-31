@@ -176,7 +176,11 @@ const resolveReport = async ({ reportId, adminUserId, action = 'dismiss' }) => {
     if (targetUser?.role === 'admin') {
       throw createHttpError('Không thể khóa tài khoản quản trị viên khác', 403);
     }
-    await User.findByIdAndUpdate(targetUserId, { isSuspended: true, refreshToken: null });
+    await User.findByIdAndUpdate(targetUserId, {
+      isSuspended: true,
+      refreshToken: null,
+      sessions: [],
+    });
     markUserSuspended(targetUserId);
     forceDisconnectUser(targetUserId);
     report.status = 'resolved';
@@ -255,6 +259,7 @@ const toggleUserSuspended = async ({ targetUserId, adminUserId }) => {
   user.isSuspended = nextSuspended;
   if (nextSuspended) {
     user.refreshToken = null;
+    user.sessions = [];
   }
   await user.save();
 

@@ -23,6 +23,7 @@ interface MessageStoreState {
   hasMoreByGroupId: Record<string, boolean>;
   loadingOlderByGroupId: Record<string, boolean>;
   groupTypingByConvId: Record<string, Record<string, string>>;
+  pinnedByScope: Record<string, Message[]>;
   inputText: string;
   friendSearch: string;
   setAllUsers: (users: User[]) => void;
@@ -86,6 +87,19 @@ interface MessageStoreState {
     reactions: MessageReaction[]
   ) => void;
   markGroupMessageUnsent: (groupId: string, messageId: string) => void;
+  updateMessageContent: (
+    friendId: string,
+    messageId: string,
+    content: string,
+    editedAt: string
+  ) => void;
+  updateGroupMessageContent: (
+    groupId: string,
+    messageId: string,
+    content: string,
+    editedAt: string
+  ) => void;
+  setPinnedMessages: (scopeKey: string, items: Message[]) => void;
 }
 
 export const useMessageStore = create<MessageStoreState>((set) => ({
@@ -104,6 +118,7 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
   hasMoreByGroupId: {},
   loadingOlderByGroupId: {},
   groupTypingByConvId: {},
+  pinnedByScope: {},
   inputText: '',
   friendSearch: '',
 
@@ -329,6 +344,7 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
       hasMoreByGroupId: {},
       loadingOlderByGroupId: {},
       groupTypingByConvId: {},
+      pinnedByScope: {},
       inputText: '',
       friendSearch: '',
     }),
@@ -368,16 +384,36 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
   markMessageUnsent: (friendId, messageId) =>
     set((state) => {
       const existing = state.messagesByFriendId[friendId];
-      if (!existing) return state;
+      const scopeKey = `direct:${friendId}`;
+      const existingPinned = state.pinnedByScope[scopeKey];
       return {
-        messagesByFriendId: {
-          ...state.messagesByFriendId,
-          [friendId]: existing.map((m) =>
-            m._id === messageId
-              ? { ...m, isDeleted: true, content: '', attachments: [], reactions: [] }
-              : m
-          ),
-        },
+        ...(existing
+          ? {
+              messagesByFriendId: {
+                ...state.messagesByFriendId,
+                [friendId]: existing.map((m) =>
+                  m._id === messageId
+                    ? {
+                        ...m,
+                        isDeleted: true,
+                        content: '',
+                        attachments: [],
+                        reactions: [],
+                        pinnedAt: null,
+                      }
+                    : m
+                ),
+              },
+            }
+          : {}),
+        ...(existingPinned
+          ? {
+              pinnedByScope: {
+                ...state.pinnedByScope,
+                [scopeKey]: existingPinned.filter((m) => m._id !== messageId),
+              },
+            }
+          : {}),
       };
     }),
 
@@ -396,16 +432,112 @@ export const useMessageStore = create<MessageStoreState>((set) => ({
   markGroupMessageUnsent: (groupId, messageId) =>
     set((state) => {
       const existing = state.messagesByGroupId[groupId];
-      if (!existing) return state;
+      const scopeKey = `group:${groupId}`;
+      const existingPinned = state.pinnedByScope[scopeKey];
       return {
-        messagesByGroupId: {
-          ...state.messagesByGroupId,
-          [groupId]: existing.map((m) =>
-            m._id === messageId
-              ? { ...m, isDeleted: true, content: '', attachments: [], reactions: [] }
-              : m
-          ),
-        },
+        ...(existing
+          ? {
+              messagesByGroupId: {
+                ...state.messagesByGroupId,
+                [groupId]: existing.map((m) =>
+                  m._id === messageId
+                    ? {
+                        ...m,
+                        isDeleted: true,
+                        content: '',
+                        attachments: [],
+                        reactions: [],
+                        pinnedAt: null,
+                      }
+                    : m
+                ),
+              },
+            }
+          : {}),
+        ...(existingPinned
+          ? {
+              pinnedByScope: {
+                ...state.pinnedByScope,
+                [scopeKey]: existingPinned.filter((m) => m._id !== messageId),
+              },
+            }
+          : {}),
       };
     }),
+
+  updateMessageContent: (friendId, messageId, content, editedAt) =>
+    set((state) => {
+      const existing = state.messagesByFriendId[friendId];
+      const scopeKey = `direct:${friendId}`;
+      const pinned = state.pinnedByScope[scopeKey];
+      return {
+        ...(existing
+          ? {
+              messagesByFriendId: {
+                ...state.messagesByFriendId,
+                [friendId]: existing.map((m) =>
+                  m._id === messageId ? { ...m, content, editedAt } : m
+                ),
+              },
+            }
+          : {}),
+        ...(pinned
+          ? {
+              pinnedByScope: {
+                ...state.pinnedByScope,
+                [scopeKey]: pinned.map((m) =>
+                  m._id === messageId ? { ...m, content, editedAt } : m
+                ),
+              },
+            }
+          : {}),
+        conversations: state.conversations.map((c) =>
+          c._id === scopeKey && c.lastMessage?._id === messageId
+            ? { ...c, lastMessage: { ...c.lastMessage, content } }
+            : c
+        ),
+      };
+    }),
+
+  updateGroupMessageContent: (groupId, messageId, content, editedAt) =>
+    set((state) => {
+      const existing = state.messagesByGroupId[groupId];
+      const scopeKey = `group:${groupId}`;
+      const pinned = state.pinnedByScope[scopeKey];
+      return {
+        ...(existing
+          ? {
+              messagesByGroupId: {
+                ...state.messagesByGroupId,
+                [groupId]: existing.map((m) =>
+                  m._id === messageId ? { ...m, content, editedAt } : m
+                ),
+              },
+            }
+          : {}),
+        ...(pinned
+          ? {
+              pinnedByScope: {
+                ...state.pinnedByScope,
+                [scopeKey]: pinned.map((m) =>
+                  m._id === messageId ? { ...m, content, editedAt } : m
+                ),
+              },
+            }
+          : {}),
+        conversations: state.conversations.map((c) =>
+          c._id === groupId && c.lastMessage?._id === messageId
+            ? { ...c, lastMessage: { ...c.lastMessage, content } }
+            : c
+        ),
+      };
+    }),
+
+  setPinnedMessages: (scopeKey, items) =>
+    set((state) => ({
+      pinnedByScope: {
+        ...state.pinnedByScope,
+        [scopeKey]: items,
+      },
+    })),
 }));

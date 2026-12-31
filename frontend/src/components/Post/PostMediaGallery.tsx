@@ -14,12 +14,7 @@ const PostMediaGallery: React.FC<PostMediaGalleryProps> = ({ images, videos }) =
     setFailedUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
   };
 
-  const renderSafeImage = (
-    url: string,
-    alt: string,
-    index: number,
-    extraClassName = ''
-  ) => {
+  const renderSafeImage = (url: string, alt: string, index: number, extraClassName = '') => {
     if (failedUrls[url]) {
       return (
         <div

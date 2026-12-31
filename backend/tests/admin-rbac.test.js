@@ -96,14 +96,12 @@ describe('Admin Moderation Dashboard RBAC (Task 11.2)', () => {
     const otherAdminId = new mongoose.Types.ObjectId();
     mockAdminRole('admin', false);
     jest.spyOn(User, 'findById').mockReturnValueOnce({
-      select: jest
-        .fn()
-        .mockResolvedValue({
-          _id: otherAdminId,
-          username: 'boss',
-          role: 'admin',
-          isSuspended: false,
-        }),
+      select: jest.fn().mockResolvedValue({
+        _id: otherAdminId,
+        username: 'boss',
+        role: 'admin',
+        isSuspended: false,
+      }),
     });
 
     const otherAdminRes = await request(app)

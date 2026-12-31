@@ -77,3 +77,11 @@ graph TD
 - [ ] **Task 3**: Tích hợp bóc tách `#hashtag` trong bài viết và làm trang Hashtag Feed.
 - [ ] **Task 4**: Lưu Lịch sử tìm kiếm gần đây (Search History) trong LocalStorage / Redis.
 - [ ] **Task 5**: Đánh giá tích hợp Meilisearch nếu dữ liệu bài viết vượt quá 100,000 bản ghi.
+
+---
+
+## Cập Nhật Phase 16 — Tìm Kiếm Tiếng Việt Không Dấu & Xếp Hạng Thông Minh (Task A2, 2026-12-31)
+
+- **Chuẩn hóa Tiếng Việt (`backend/utils/textNormalize.js`)**: loại bỏ dấu thanh + xử lý chuẩn `đ`/`Đ` → `d`/`D`, sinh biểu thức regex không dấu an toàn chống ReDoS (`buildAccentInsensitiveRegex`) và hàm chấm điểm độ khớp (`scoreTextRelevance`: exact > prefix > word boundary > substring).
+- **Trường chỉ mục chuẩn hóa tự động**: `User.fullnameNormalized` và `Post.contentNormalized` có index riêng, tự đồng bộ qua Mongoose `pre('save')` hook và `userService.updateUser`, đồng thời vẫn khớp được bản ghi cũ chưa backfill thông qua fallback regex không dấu.
+- **Xếp hạng kết quả & Highlight UI**: `searchService.js` xếp hạng thông minh cho cả Người dùng, Bài viết và Hashtag; Frontend bổ sung `frontend/src/utils/highlightSearchText.tsx` tự động tô sáng vàng (`<mark className="search-highlight">`) chính xác cụm từ có dấu khi người dùng tìm bằng từ khóa không dấu.

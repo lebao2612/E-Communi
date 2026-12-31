@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const { createHttpError } = require('../utils/errorHelpers');
 const { isUserSuspended } = require('../services/suspensionGuard');
+const { isSessionRevoked } = require('../services/auth/sessionRevocationCache');
 
 module.exports = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -18,6 +19,15 @@ module.exports = (req, res, next) => {
       return next(createHttpError('Invalid token', 403));
     }
 
+    if (payload.sessionId && isSessionRevoked(payload.sessionId)) {
+      const revokedError = createHttpError(
+        'Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác. Vui lòng đăng nhập lại.',
+        401
+      );
+      revokedError.details = { code: 'SESSION_REVOKED' };
+      return next(revokedError);
+    }
+
     const suspended = await isUserSuspended(payload.userId);
     if (suspended) {
       const suspendedError = createHttpError(
@@ -29,6 +39,7 @@ module.exports = (req, res, next) => {
     }
 
     req.userId = payload.userId;
+    req.sessionId = payload.sessionId || null;
     return next();
   });
 };

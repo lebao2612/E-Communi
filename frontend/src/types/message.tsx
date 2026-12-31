@@ -31,6 +31,16 @@ export interface ReplyPreviewMessage {
   attachments?: MessageAttachment[];
 }
 
+export interface StoryReplySnapshot {
+  storyId?: string | null;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video' | 'text' | '';
+  caption?: string;
+  backgroundColor?: string;
+  ownerId?: string | null;
+  expiresAt?: string | null;
+}
+
 export interface Message {
   _id?: string;
   user1: string;
@@ -41,8 +51,12 @@ export interface Message {
   attachments?: MessageAttachment[];
   messageType?: 'text' | 'media' | 'system';
   replyTo?: string | ReplyPreviewMessage | null;
+  storyReply?: StoryReplySnapshot | null;
   reactions?: MessageReaction[];
   isDeleted?: boolean;
+  editedAt?: string | null;
+  pinnedAt?: string | null;
+  pinnedBy?: string | null;
   sentAt?: string;
   isRead?: boolean;
   readAt?: string | null;

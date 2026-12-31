@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Message as MessageItem, ReplyPreviewMessage } from '../../../types/message';
 import {
   decodeDisplayFilename,
@@ -11,6 +12,8 @@ import {
 interface MessageBubbleProps {
   message: MessageItem;
   isMine: boolean;
+  nowMs: number;
+  isPinned?: boolean;
   currentUserId?: string;
   partnerFullname?: string;
   senderLabel?: string;
@@ -18,13 +21,19 @@ interface MessageBubbleProps {
   onSetOpenReactMsgId: (id: string | null) => void;
   onReact: (messageId: string, emoji: string) => Promise<void>;
   onReply: (message: MessageItem) => void;
+  onStartEdit?: (message: MessageItem) => void;
+  onTogglePin?: (message: MessageItem) => Promise<void>;
   onUnsend: (messageId: string) => Promise<void>;
   onOpenImageLightbox: (url: string) => void;
 }
 
+const EDIT_WINDOW_MS = 15 * 60 * 1000;
+
 const MessageBubble: React.FC<MessageBubbleProps> = ({
   message,
   isMine,
+  nowMs,
+  isPinned = false,
   currentUserId,
   partnerFullname,
   senderLabel,
@@ -32,15 +41,30 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   onSetOpenReactMsgId,
   onReact,
   onReply,
+  onStartEdit,
+  onTogglePin,
   onUnsend,
   onOpenImageLightbox,
 }) => {
+  const navigate = useNavigate();
   const attachments = message.attachments || [];
   const reactions = message.reactions || [];
   const replyObj =
     message.replyTo && typeof message.replyTo === 'object'
       ? (message.replyTo as ReplyPreviewMessage)
       : null;
+  const storyReply = message.storyReply?.storyId ? message.storyReply : null;
+  const isStoryReplyExpired = Boolean(
+    storyReply && (!storyReply.expiresAt || new Date(storyReply.expiresAt).getTime() <= nowMs)
+  );
+  const canEditMessage = Boolean(
+    isMine &&
+    message._id &&
+    !message.isDeleted &&
+    message.messageType === 'text' &&
+    message.sentAt &&
+    nowMs - new Date(message.sentAt).getTime() <= EDIT_WINDOW_MS
+  );
 
   const groupedReactions = reactions.reduce<
     Array<{ emoji: string; count: number; reactedByMe: boolean }>
@@ -105,6 +129,34 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           >
             <i className="fa-solid fa-reply" />
           </button>
+          {onTogglePin && (
+            <button
+              type="button"
+              className={`msgActionIconBtn ${isPinned ? 'activePin' : ''}`}
+              title={isPinned ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn'}
+              aria-label={isPinned ? 'Bỏ ghim tin nhắn' : 'Ghim tin nhắn'}
+              onClick={() => {
+                void onTogglePin(message);
+                onSetOpenReactMsgId(null);
+              }}
+            >
+              <i className="fa-solid fa-thumbtack" />
+            </button>
+          )}
+          {canEditMessage && onStartEdit && (
+            <button
+              type="button"
+              className="msgActionIconBtn"
+              title="Chỉnh sửa tin nhắn (trong 15 phút)"
+              aria-label="Chỉnh sửa tin nhắn"
+              onClick={() => {
+                onStartEdit(message);
+                onSetOpenReactMsgId(null);
+              }}
+            >
+              <i className="fa-solid fa-pen" />
+            </button>
+          )}
           {isMine && (
             <button
               type="button"
@@ -132,6 +184,73 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
           </div>
         ) : (
           <div className={`msgBubble ${isMine ? 'meBubble' : 'youBubble'}`}>
+            {storyReply && (
+              <div
+                className={`msgStoryReplyCard ${isStoryReplyExpired ? 'expired' : 'clickable'}`}
+                onClick={() => {
+                  if (!isStoryReplyExpired && storyReply.storyId) {
+                    navigate(`/?openStory=${encodeURIComponent(storyReply.storyId)}`);
+                  }
+                }}
+                role={!isStoryReplyExpired ? 'button' : undefined}
+                tabIndex={!isStoryReplyExpired ? 0 : undefined}
+                onKeyDown={(e) => {
+                  if (
+                    !isStoryReplyExpired &&
+                    storyReply.storyId &&
+                    (e.key === 'Enter' || e.key === ' ')
+                  ) {
+                    e.preventDefault();
+                    navigate(`/?openStory=${encodeURIComponent(storyReply.storyId)}`);
+                  }
+                }}
+              >
+                <div className="storyReplyHeader">
+                  <i className="fa-regular fa-circle-play" aria-hidden="true" />
+                  <span>{isMine ? 'Bạn đã trả lời tin' : 'Đã trả lời tin của bạn'}</span>
+                </div>
+                <div className="storyReplyPreviewBody">
+                  {!isStoryReplyExpired &&
+                  storyReply.mediaType === 'image' &&
+                  storyReply.mediaUrl ? (
+                    <img
+                      src={storyReply.mediaUrl}
+                      alt="Tin 24h"
+                      className="storyReplyThumb"
+                      loading="lazy"
+                    />
+                  ) : !isStoryReplyExpired && storyReply.mediaType === 'video' ? (
+                    <div className="storyReplyThumb videoThumb">
+                      <i className="fa-solid fa-play" aria-hidden="true" />
+                    </div>
+                  ) : (
+                    <div
+                      className="storyReplyThumb textThumb"
+                      style={
+                        !isStoryReplyExpired && storyReply.backgroundColor
+                          ? { background: storyReply.backgroundColor }
+                          : undefined
+                      }
+                    >
+                      <i
+                        className={`fa-solid ${isStoryReplyExpired ? 'fa-clock' : 'fa-quote-left'}`}
+                        aria-hidden="true"
+                      />
+                    </div>
+                  )}
+                  <div className="storyReplyMeta">
+                    {isStoryReplyExpired ? (
+                      <span className="storyReplyExpiredBadge">Tin đã hết hạn</span>
+                    ) : (
+                      <span className="storyReplySnippet">
+                        {storyReply.caption ||
+                          (storyReply.mediaType === 'video' ? 'Tin video 24h' : 'Tin hình ảnh 24h')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
             {replyObj && (
               <div className="msgReplyQuote">
                 <span className="replyQuoteAuthor">
@@ -204,6 +323,16 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
               </div>
             )}
             {message.content && <span className="msgText">{message.content}</span>}
+            {(message.editedAt || isPinned) && (
+              <div className="msgInlineMetaFlags">
+                {isPinned && (
+                  <span className="msgPinBadge" title="Tin nhắn đã được ghim">
+                    <i className="fa-solid fa-thumbtack" aria-hidden="true" /> Đã ghim
+                  </span>
+                )}
+                {message.editedAt && <span className="msgEditedBadge">Đã chỉnh sửa</span>}
+              </div>
+            )}
           </div>
         )}
 

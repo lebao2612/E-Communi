@@ -74,8 +74,22 @@ const validateReactStoryBody = (req, res, next) => {
   return next();
 };
 
+const validateReplyStoryBody = (req, res, next) => {
+  const { content } = req.body || {};
+  const cleanContent = typeof content === 'string' ? content.trim() : '';
+  if (!cleanContent) {
+    return next(createHttpError('Vui lòng nhập nội dung phản hồi tin', 400));
+  }
+  if (cleanContent.length > 1000) {
+    return next(createHttpError('Nội dung phản hồi tối đa 1000 ký tự', 400));
+  }
+  req.validated = { ...(req.validated || {}), content: cleanContent };
+  return next();
+};
+
 module.exports = {
   validateStoryIdParam,
   validateCreateStoryBody,
   validateReactStoryBody,
+  validateReplyStoryBody,
 };

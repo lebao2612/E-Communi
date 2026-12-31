@@ -56,12 +56,15 @@ api.interceptors.response.use(
       originalRequest?.url?.includes('/api/users/reset-password') ||
       originalRequest?.url?.includes('/api/users/verify-email') ||
       originalRequest?.url?.includes('/api/users/resend-verification-otp');
-    const isAccountSuspended =
-      status === 403 && err.response?.data?.code === 'ACCOUNT_SUSPENDED';
+    const isAccountSuspended = status === 403 && err.response?.data?.code === 'ACCOUNT_SUSPENDED';
+    const isSessionRevoked = status === 401 && err.response?.data?.code === 'SESSION_REVOKED';
 
-    if (isAccountSuspended) {
+    if (isAccountSuspended || isSessionRevoked) {
       toast.error(
-        err.response?.data?.error || 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
+        err.response?.data?.error ||
+          (isSessionRevoked
+            ? 'Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.'
+            : 'Tài khoản của bạn đã bị khóa bởi quản trị viên.')
       );
       localStorage.removeItem('refreshToken');
       accessToken = null;

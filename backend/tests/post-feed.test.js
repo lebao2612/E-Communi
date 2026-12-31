@@ -277,16 +277,14 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
     jest.spyOn(User, 'findById').mockReturnValue({
       select: jest.fn().mockResolvedValue({ _id: userId, following: [] }),
     });
-    const populateMock = jest
-      .fn()
-      .mockResolvedValue([
-        {
-          _id: id1,
-          content: 'Hello #ReactJS',
-          hashtags: ['reactjs'],
-          createdAt: new Date('2026-12-17T12:00:00.000Z'),
-        },
-      ]);
+    const populateMock = jest.fn().mockResolvedValue([
+      {
+        _id: id1,
+        content: 'Hello #ReactJS',
+        hashtags: ['reactjs'],
+        createdAt: new Date('2026-12-17T12:00:00.000Z'),
+      },
+    ]);
     const limitMock = jest.fn().mockReturnValue({ populate: populateMock });
     const sortMock = jest.fn().mockReturnValue({ limit: limitMock });
     jest.spyOn(Post, 'find').mockReturnValue({ sort: sortMock });
@@ -573,15 +571,13 @@ describe('Post Feed & Composite Cursor Pagination API', () => {
           sort: jest.fn().mockReturnValue({
             skip: jest.fn().mockReturnValue({
               limit: jest.fn().mockReturnValue({
-                lean: jest
-                  .fn()
-                  .mockResolvedValue([
-                    {
-                      _id: new mongoose.Types.ObjectId(),
-                      content: 'Hello #lebao',
-                      privacy: 'public',
-                    },
-                  ]),
+                lean: jest.fn().mockResolvedValue([
+                  {
+                    _id: new mongoose.Types.ObjectId(),
+                    content: 'Hello #lebao',
+                    privacy: 'public',
+                  },
+                ]),
               }),
             }),
           }),

@@ -111,3 +111,19 @@ graph TD
 * **Schema & Indexes**:
   * `backend/models/Conversation.js` (`{ participants: 1, lastMessageAt: -1 }`, `{ type: 1, lastMessageAt: -1 }`).
   * `backend/models/Message.js` mở rộng `conversationId` + `readBy[]` + compound index `{ conversationId: 1, _id: -1 }`.
+
+---
+
+## 6. Cập Nhật Phase 17 — Messenger Pro (Tasks B1, B2 & B3, 2026-12-31)
+
+- **Story Reply → Direct Message (`Task B1`)**:
+  - `Message.js` bổ sung trường nhúng `storyReply` (`storyId`, `mediaUrl`, `mediaType`, `caption`, `backgroundColor`, `ownerId`, `expiresAt`) lưu snapshot ngữ cảnh Story bền vững kể cả sau 24h.
+  - `POST /api/stories/:id/reply` kiểm tra block 2 chiều & quyền riêng tư Story, tạo DM 1-1 và phát `receiveMessage` realtime; `MessageBubble.tsx` hiển thị thẻ trích dẫn Story (bấm mở `/?openStory=<id>` khi còn hạn hoặc hiển thị *"Tin đã hết hạn"*).
+- **Tìm kiếm tin nhắn trong hội thoại & Kho lưu trữ Ảnh/File/Link (`Task B2`)**:
+  - Tạo service `backend/services/chatArchiveService.js` hỗ trợ tìm kiếm Tiếng Việt không dấu (`buildAccentInsensitiveRegex`) trên cả nội dung tin nhắn lẫn tên tệp đính kèm, và lọc kho lưu trữ theo 3 tab `media` (ảnh/video), `files` (tài liệu/audio), `links` (URL rút trích tự động, phân trang cursor).
+  - API mới: `GET /api/messages/search`, `GET /api/messages/shared-media`, `GET /api/conversations/:conversationId/messages/search`, `GET /api/conversations/:conversationId/shared-media` (kiểm tra chặt quyền thành viên nhóm).
+  - Frontend: `ChatSearchBar.tsx` (tìm nhanh + nhảy & highlight tin nhắn trong khung chat) và `SharedMediaDrawer.tsx` (Drawer 3 tab Ảnh/Video · Tệp · Liên kết).
+- **Chỉnh sửa tin nhắn (cửa sổ 15 phút) & Ghim tin nhắn (`Task B3`)**:
+  - `Message.js` thêm `editedAt`, `pinnedAt`, `pinnedBy`; `Conversation.js` thêm `pinnedMessages[]` (tối đa 5 tin ghim).
+  - Tạo service `backend/services/messageMutationService.js` + API `PATCH /api/messages/:id`, `GET /api/messages/pinned/:friendId`, `POST/DELETE /api/messages/:id/pin`, `GET /api/conversations/:conversationId/pinned`, `POST/DELETE /api/conversations/:conversationId/pin/:messageId`.
+  - Đồng bộ realtime qua Socket.IO (`message_edited`, `conversation_pinned_updated`, `direct_pinned_updated`); thu hồi tin nhắn tự động gỡ ghim sạch sẽ; UI hỗ trợ `PinnedMessagesBanner.tsx`, nhãn `Đã chỉnh sửa` và chế độ sửa ngay trên `ChatComposer.tsx`.

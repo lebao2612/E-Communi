@@ -79,12 +79,7 @@ const EmbeddedOriginalPost: React.FC<EmbeddedOriginalPostProps> = ({ originalPos
         <div className={`embeddedImagesPreview ${origImages.length > 1 ? 'multi' : 'single'}`}>
           {origImages.slice(0, 2).map((img, i) => (
             <div className="embeddedThumbWrap" key={`${img}-${i}`}>
-              <img
-                src={img}
-                alt={`Original media ${i + 1}`}
-                loading="lazy"
-                decoding="async"
-              />
+              <img src={img} alt={`Original media ${i + 1}`} loading="lazy" decoding="async" />
               {i === 1 && origImages.length > 2 && (
                 <span className="embeddedMoreBadge">+{origImages.length - 2}</span>
               )}

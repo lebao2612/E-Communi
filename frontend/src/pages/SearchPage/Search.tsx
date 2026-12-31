@@ -6,6 +6,7 @@ import VerifiedBadge from '../../components/VerifiedBadge/VerifiedBadge';
 import useDebounce from '../../hooks/useDebounce';
 import { useAuth } from '../../hooks/useAuth';
 import { useSearchStore } from '../../stores/searchStore';
+import { highlightSearchText } from '../../utils/highlightSearchText';
 import images from '../../assets/images';
 import './Search.scss';
 
@@ -162,11 +163,17 @@ const Search = () => {
                           className="user-name"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {user.fullname}
+                          {highlightSearchText(user.fullname, debouncedSearchTerm)}
                           <VerifiedBadge verified={user.isVerifiedBadge} size="sm" />
                         </Link>
-                        <p className="user-username">@{user.username}</p>
-                        {user.bio && <p className="user-bio">{user.bio}</p>}
+                        <p className="user-username">
+                          @{highlightSearchText(user.username, debouncedSearchTerm)}
+                        </p>
+                        {user.bio && (
+                          <p className="user-bio">
+                            {highlightSearchText(user.bio, debouncedSearchTerm)}
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -218,7 +225,7 @@ const Search = () => {
                         <i className="fa-solid fa-hashtag" aria-hidden="true" />
                       </div>
                       <div className="hashtag-meta">
-                        <strong>#{item.tag}</strong>
+                        <strong>#{highlightSearchText(item.tag, debouncedSearchTerm)}</strong>
                         <span>{item.count} bài viết công khai</span>
                       </div>
                       <i className="fa-solid fa-chevron-right hashtag-arrow" aria-hidden="true" />

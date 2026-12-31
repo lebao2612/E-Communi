@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeSearchText } = require('../utils/textNormalize');
 
 const postSchema = new mongoose.Schema({
   user: {
@@ -53,6 +54,12 @@ const postSchema = new mongoose.Schema({
   content: {
     type: String,
     default: '',
+  },
+
+  contentNormalized: {
+    type: String,
+    default: '',
+    index: true,
   },
 
   postType: {
@@ -122,6 +129,12 @@ const postSchema = new mongoose.Schema({
       ref: 'Comment',
     },
   ],
+});
+
+postSchema.pre('save', function syncNormalizedContent() {
+  if (this.isModified('content') || this.isModified('quoteText') || !this.contentNormalized) {
+    this.contentNormalized = normalizeSearchText(`${this.content || ''} ${this.quoteText || ''}`);
+  }
 });
 
 postSchema.index({ content: 'text' });

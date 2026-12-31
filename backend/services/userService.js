@@ -6,8 +6,9 @@ const Comment = require('../models/Comment');
 const { createHttpError, ensureObjectId } = require('../utils/errorHelpers');
 const { createNotification } = require('./notificationService');
 const { destroyCloudinaryUrls } = require('./cloudinaryCleanupService');
+const { normalizeSearchText } = require('../utils/textNormalize');
 
-const SAFE_USER_SELECT = '-password -refreshToken';
+const SAFE_USER_SELECT = '-password -refreshToken -sessions';
 
 const getAllUsers = async ({ currentUserId = null, limit = 50, skip = 0 } = {}) => {
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
@@ -61,6 +62,10 @@ const updateUser = async ({ userId, updates }) => {
       actualUpdates[key] = updates[key];
     }
   });
+
+  if (actualUpdates.fullname !== undefined) {
+    actualUpdates.fullnameNormalized = normalizeSearchText(actualUpdates.fullname);
+  }
 
   let previousMedia = null;
   if (actualUpdates.avatar !== undefined || actualUpdates.coverImage !== undefined) {

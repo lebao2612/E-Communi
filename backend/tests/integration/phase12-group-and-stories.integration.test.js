@@ -106,10 +106,13 @@ describe('Phase 12 Integration Suite: Unified Inbox, Group Chat & Stories 24h', 
 
     const storyIndexes = await Story.collection.indexes();
     const ttlIndex = storyIndexes.find(
-      (i) => JSON.stringify(i.key) === JSON.stringify({ expiresAt: 1 })
+      (i) => JSON.stringify(i.key) === JSON.stringify({ purgeAt: 1 })
     );
     expect(ttlIndex).toBeTruthy();
     expect(ttlIndex.expireAfterSeconds).toBe(0);
+    expect(storyIndexes.map((i) => JSON.stringify(i.key))).toContain(
+      JSON.stringify({ expiresAt: 1, mediaCleanedAt: 1 })
+    );
   });
 
   test('Unified Conversations inbox & full Group Chat lifecycle with RBAC', async () => {

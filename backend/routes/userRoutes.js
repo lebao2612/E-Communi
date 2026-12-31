@@ -68,6 +68,11 @@ router.post('/unfollow/:id', authMiddleware, validateUserIdParam, userController
 router.get('/followers/:id', validateUserIdParam, userController.getFollowers);
 router.get('/following/:id', validateUserIdParam, userController.getFollowing);
 
+// Multi-device session management (Task A1 - must be declared before /:username)
+router.get('/sessions', authMiddleware, userController.getSessions);
+router.delete('/sessions/:sessionId', authMiddleware, userController.revokeSession);
+router.delete('/sessions', authMiddleware, userController.revokeOtherSessions);
+
 // Mention autocomplete & Smart Mutual-Friends Suggestions (must be declared before /:username)
 router.get('/mentions/suggest', authMiddleware, userController.suggestMentions);
 router.get('/suggestions', authMiddleware, userController.getSuggestedUsers);

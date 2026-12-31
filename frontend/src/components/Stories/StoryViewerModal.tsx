@@ -6,6 +6,7 @@ import VerifiedBadge from '../VerifiedBadge/VerifiedBadge';
 import { StoryGroup, StoryViewerItem } from '../../types/story';
 import { formatTimeAgo } from '../../utils/dateUtils';
 import { toast } from '../../stores/toastStore';
+import { useMessageStore } from '../../stores/messageStore';
 import { getApiErrorMessage } from '../../utils/errorUtils';
 
 const STORY_REACTIONS = ['❤️', '🔥', '😂', '😮', '👏', '😍'];
@@ -41,12 +42,16 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [viewers, setViewers] = useState<StoryViewerItem[]>([]);
   const [loadingViewers, setLoadingViewers] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const [isReplyFocused, setIsReplyFocused] = useState(false);
+  const [isSendingReply, setIsSendingReply] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const progressRef = useRef(0);
 
   const currentGroup = groups[groupIdx];
   const currentStory = currentGroup?.stories[storyIdx];
   const isOwner = Boolean(currentUserId && currentGroup?.author._id === currentUserId);
+  const isEffectivelyPaused = isPaused || showViewers || isReplyFocused || isSendingReply;
 
   const goNext = useCallback(() => {
     setShowViewers(false);
@@ -89,20 +94,20 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     }
   }, [currentStory, onMarkViewed, onClose]);
 
-  // Sync video pause/play with header pause button and viewers drawer
+  // Sync video pause/play with header pause button, viewers drawer, and reply input
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid || currentStory?.mediaType !== 'video') return;
-    if (isPaused || showViewers) {
+    if (isEffectivelyPaused) {
       vid.pause();
     } else {
       void vid.play().catch(() => {});
     }
-  }, [currentStory?._id, currentStory?.mediaType, isPaused, showViewers]);
+  }, [currentStory?._id, currentStory?.mediaType, isEffectivelyPaused]);
 
   // Auto-advance timer for image & text stories (never calls setState inside another updater)
   useEffect(() => {
-    if (!currentStory || currentStory.mediaType === 'video' || isPaused || showViewers) return;
+    if (!currentStory || currentStory.mediaType === 'video' || isEffectivelyPaused) return;
     const stepMs = 50;
     const increment = (stepMs / STORY_DURATION_MS) * 100;
     const timer = setInterval(() => {
@@ -117,11 +122,18 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
       setProgress(nextValue);
     }, stepMs);
     return () => clearInterval(timer);
-  }, [currentStory, isPaused, showViewers, goNext]);
+  }, [currentStory, isEffectivelyPaused, goNext]);
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (ignored while typing a story reply)
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') {
+          (e.target as HTMLElement).blur();
+        }
+        return;
+      }
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowRight') goNext();
       else if (e.key === 'ArrowLeft') goPrev();
@@ -133,6 +145,30 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [onClose, goNext, goPrev]);
+
+  const handleSendStoryReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentStory || !currentGroup || isOwner || isSendingReply) return;
+    const trimmed = replyText.trim();
+    if (!trimmed) return;
+
+    setIsSendingReply(true);
+    try {
+      const res = await api.post(`/api/stories/${currentStory._id}/reply`, {
+        content: trimmed,
+      });
+      if (res.data?.data) {
+        useMessageStore.getState().appendMessage(currentGroup.author._id, res.data.data);
+      }
+      setReplyText('');
+      setIsReplyFocused(false);
+      toast.success(`Đã gửi phản hồi tin tới ${currentGroup.author.fullname}`);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Không thể gửi phản hồi tin lúc này.'));
+    } finally {
+      setIsSendingReply(false);
+    }
+  };
 
   const handleOpenViewers = async () => {
     if (!currentStory || !isOwner) return;
@@ -305,17 +341,40 @@ const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               )}
             </button>
           ) : (
-            <div className="storyReactionsBar">
-              {STORY_REACTIONS.map((emoji) => (
+            <div className="storyViewerInteractStack">
+              <form className="storyReplyBar" onSubmit={(e) => void handleSendStoryReply(e)}>
+                <input
+                  type="text"
+                  className="storyReplyInput"
+                  placeholder={`Trả lời ${currentGroup.author.fullname}...`}
+                  value={replyText}
+                  maxLength={1000}
+                  onFocus={() => setIsReplyFocused(true)}
+                  onBlur={() => setIsReplyFocused(false)}
+                  onChange={(e) => setReplyText(e.target.value)}
+                />
                 <button
-                  key={emoji}
-                  type="button"
-                  className={`storyReactBtn ${currentStory.myReaction === emoji ? 'active' : ''}`}
-                  onClick={() => void onReact(currentStory._id, emoji)}
+                  type="submit"
+                  className="storyReplySendBtn"
+                  disabled={!replyText.trim() || isSendingReply}
+                  aria-label="Gửi phản hồi tin"
+                  title="Gửi vào tin nhắn"
                 >
-                  {emoji}
+                  <i className="fa-solid fa-paper-plane" />
                 </button>
-              ))}
+              </form>
+              <div className="storyReactionsBar">
+                {STORY_REACTIONS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    className={`storyReactBtn ${currentStory.myReaction === emoji ? 'active' : ''}`}
+                    onClick={() => void onReact(currentStory._id, emoji)}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>

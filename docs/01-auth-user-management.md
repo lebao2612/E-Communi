@@ -242,4 +242,17 @@ const otpSchema = new mongoose.Schema({
 - [x] **Task 1.3:** Tích hợp Đăng nhập Google OAuth 2.0 (Xử lý TH1 vào thẳng & TH2 chọn Username) ✅
 - [x] **Task 1.4:** Xác thực Email OTP khi đăng ký mới & Tự động kích hoạt đăng nhập ✅
 
-> 🏆 **Phân hệ 01: Auth & User Management đã hoàn thiện 100% chuẩn Production! Sẵn sàng chuyển tiếp sang Nhóm 2 (Bài viết & Bình luận).**
+---
+
+## 7. Cập Nhật Phase 16 — Multi-Device Sessions & Quản Lý Thiết Bị (Task A1, 2026-12-31)
+
+- **Mô hình phiên đa thiết bị (`User.sessions[]`)**: Thay vì lưu 1 chuỗi `refreshToken` duy nhất (gây đá văng thiết bị cũ khi đăng nhập máy thứ hai), mỗi lần đăng nhập (Local / Google OAuth / Verify Email) tạo 1 phiên độc lập có `sessionId` (UUID), `tokenHash` (SHA-256 của Refresh Token), `deviceName` (tự phân tích từ `User-Agent`), `ip`, `createdAt`, `lastActiveAt` và `expiresAt` (7 ngày), giới hạn tối đa `10` thiết bị hoạt động song song (tự dọn phiên hết hạn/cũ nhất).
+- **JWT & Token Rotation theo từng phiên**: `backend/utils/jwt.js` gắn `sessionId` và `jwtid` (`jti` UUID) vào cả Access Token và Refresh Token — đảm bảo mỗi lần rotate sinh ra token duy nhất kể cả trong cùng 1 giây, và Reuse Detection chỉ thu hồi đúng phiên bị lộ mà không ảnh hưởng các thiết bị lành mạnh khác.
+- **Thu hồi phiên tức thì (HTTP + Socket.IO)**: `backend/services/auth/sessionRevocationCache.js` lưu cache TTL `16 phút` các `sessionId` bị thu hồi → `authMiddleware` lập tức từ chối bằng `401 SESSION_REVOKED`, đồng thời `realtimeService.forceDisconnectSession(sessionId)` ngắt phòng socket `session:<id>` và đẩy sự kiện `session_revoked` đưa thiết bị đó về `/login`.
+- **API quản lý thiết bị**:
+  - `GET /api/users/sessions`: liệt kê danh sách phiên đang hoạt động (đánh dấu `isCurrent`, tuyệt đối không lộ `tokenHash`).
+  - `DELETE /api/users/sessions/:sessionId`: đăng xuất từ xa 1 thiết bị cụ thể.
+  - `DELETE /api/users/sessions`: đăng xuất tất cả thiết bị khác (giữ lại thiết bị hiện tại).
+- **Frontend UI**: Component `frontend/src/pages/SettingPage/ActiveSessionsPanel.tsx` tích hợp ngay trong trang `/setting` với badge **"Thiết bị này"** và nút đăng xuất từng máy / tất cả máy khác.
+
+> 🏆 **Phân hệ 01: Auth & User Management đã hoàn thiện chuẩn Multi-Device Production!**

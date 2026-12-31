@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { normalizeSearchText } = require('../utils/textNormalize');
 
 const userSchema = new mongoose.Schema({
   username: {
@@ -10,6 +11,12 @@ const userSchema = new mongoose.Schema({
   fullname: {
     type: String,
     required: true,
+  },
+
+  fullnameNormalized: {
+    type: String,
+    default: '',
+    index: true,
   },
 
   email: {
@@ -47,6 +54,43 @@ const userSchema = new mongoose.Schema({
   refreshToken: {
     type: String,
   },
+
+  sessions: [
+    {
+      sessionId: {
+        type: String,
+        required: true,
+      },
+      tokenHash: {
+        type: String,
+        required: true,
+      },
+      deviceName: {
+        type: String,
+        default: 'Thiết bị không xác định',
+      },
+      userAgent: {
+        type: String,
+        default: '',
+      },
+      ip: {
+        type: String,
+        default: '',
+      },
+      createdAt: {
+        type: Date,
+        default: Date.now,
+      },
+      lastActiveAt: {
+        type: Date,
+        default: Date.now,
+      },
+      expiresAt: {
+        type: Date,
+        required: true,
+      },
+    },
+  ],
 
   createdAt: {
     type: Date,
@@ -136,6 +180,12 @@ const userSchema = new mongoose.Schema({
       ref: 'User',
     },
   ],
+});
+
+userSchema.pre('save', function syncNormalizedFullname() {
+  if (this.isModified('fullname') || !this.fullnameNormalized) {
+    this.fullnameNormalized = normalizeSearchText(this.fullname);
+  }
 });
 
 userSchema.index({ username: 'text', fullname: 'text' });

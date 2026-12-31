@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const logger = require('../../utils/logger');
+const Notification = require('../../models/Notification');
+const Message = require('../../models/Message');
 
 const VALID_CALL_TYPES = new Set(['audio', 'video']);
 const CALL_TIMEOUT_MS = 40000; // 40 seconds timeout for unanswered calls (Task 3.3)
@@ -78,6 +80,47 @@ const attachUpgradeMultiplexer = ({ server, peerUpgradeListeners, ioUpgradeListe
   });
 };
 
+const emitAndDisconnectRoom = (ioInstance, room, event, reason, logContext = {}) => {
+  if (!ioInstance || !room) return;
+  try {
+    ioInstance.to(room).emit(event, { reason });
+    ioInstance.in(room).disconnectSockets(true);
+    logger.info({ room, event, ...logContext }, 'Force-disconnected sockets');
+  } catch (err) {
+    logger.warn({ room, event, err: err.message }, 'Failed to force-disconnect sockets');
+  }
+};
+
+const persistCallSystemMessageWithIO = async (
+  io,
+  { callerId, receiverId, type, outcome, durationMs = 0, notifyMissed = false }
+) => {
+  try {
+    if (notifyMissed) {
+      const notification = new Notification({
+        recipient: receiverId,
+        sender: callerId,
+        type: 'missed_call',
+      });
+      await notification.save();
+      await notification.populate('sender', 'username fullname avatar');
+      io.to(receiverId).emit('new_notification', notification);
+    }
+
+    const content = buildCallHistoryLabel({ type, outcome, durationMs });
+    const systemMsg = await Message.create({
+      user1: callerId,
+      user2: receiverId,
+      content,
+      messageType: 'system',
+    });
+    io.to(callerId).emit('receiveMessage', systemMsg);
+    io.to(receiverId).emit('receiveMessage', systemMsg);
+  } catch (err) {
+    logger.error({ outcome, err: err.message }, 'Failed to persist call history');
+  }
+};
+
 module.exports = {
   VALID_CALL_TYPES,
   CALL_TIMEOUT_MS,
@@ -87,4 +130,6 @@ module.exports = {
   emitPayloadError,
   extractSocketToken,
   attachUpgradeMultiplexer,
+  emitAndDisconnectRoom,
+  persistCallSystemMessageWithIO,
 };

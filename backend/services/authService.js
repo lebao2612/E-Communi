@@ -1,4 +1,12 @@
-const { register, login, refreshToken, logout } = require('./auth/authSessionService');
+const {
+  register,
+  login,
+  refreshToken,
+  logout,
+  getActiveSessions,
+  revokeSession,
+  revokeOtherSessions,
+} = require('./auth/authSessionService');
 const {
   forgotPassword,
   verifyOtp,
@@ -13,12 +21,15 @@ module.exports = {
   login,
   refreshToken,
   logout,
+  getActiveSessions,
+  revokeSession,
+  revokeOtherSessions,
   forgotPassword,
   verifyOtp,
   resetPassword,
+  changePassword,
   googleLogin,
   googleCompleteRegistration,
   verifyEmailOtp,
   resendVerificationOtp,
-  changePassword,
 };

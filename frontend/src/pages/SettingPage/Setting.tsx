@@ -11,6 +11,7 @@ import {
   playNotificationSound,
 } from '../../utils/notificationSound';
 import { getApiErrorMessage } from '../../utils/errorUtils';
+import ActiveSessionsPanel from './ActiveSessionsPanel';
 import './setting.scss';
 
 interface SafetyUserItem {
@@ -301,6 +302,8 @@ const Setting = () => {
               </div>
             </form>
           )}
+
+          <ActiveSessionsPanel onCurrentSessionRevoked={logout} />
         </div>
 
         <div className="settingSection">

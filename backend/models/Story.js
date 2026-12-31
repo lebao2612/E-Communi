@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const STORY_TTL_MS = 24 * 60 * 60 * 1000;
+const STORY_PURGE_GRACE_MS = 24 * 60 * 60 * 1000; // 24h grace window after visibility expiry so Cloudinary cleanup runs reliably before MongoDB TTL hard purge
 
 const storySchema = new mongoose.Schema({
   user: {
@@ -76,10 +77,26 @@ const storySchema = new mongoose.Schema({
     required: true,
     default: () => new Date(Date.now() + STORY_TTL_MS),
   },
+  purgeAt: {
+    type: Date,
+    required: true,
+    default: () => new Date(Date.now() + STORY_TTL_MS + STORY_PURGE_GRACE_MS),
+  },
+  mediaCleanedAt: {
+    type: Date,
+    default: null,
+  },
 });
 
-// MongoDB TTL index: automatically purges expired stories after 24 hours
-storySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+storySchema.pre('validate', function syncPurgeAt() {
+  if (!this.purgeAt && this.expiresAt) {
+    this.purgeAt = new Date(new Date(this.expiresAt).getTime() + STORY_PURGE_GRACE_MS);
+  }
+});
+
+// Fail-safe MongoDB TTL index: hard-purges expired stories after the cleanup grace window
+storySchema.index({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+storySchema.index({ expiresAt: 1, mediaCleanedAt: 1 });
 storySchema.index({ user: 1, expiresAt: -1, createdAt: 1 });
 storySchema.index({ expiresAt: -1, createdAt: -1 });
 

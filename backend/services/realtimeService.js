@@ -2,13 +2,12 @@ const { Server } = require('socket.io');
 const { ExpressPeerServer } = require('peer');
 const jwt = require('jsonwebtoken');
 
-const Notification = require('../models/Notification');
-const Message = require('../models/Message');
 const User = require('../models/User');
 const Conversation = require('../models/Conversation');
 const { attachRedisAdapter } = require('../config/redisAdapter');
 const logger = require('../utils/logger');
 const { isUserSuspended } = require('./suspensionGuard');
+const { isSessionRevoked } = require('./auth/sessionRevocationCache');
 const {
   VALID_CALL_TYPES,
   CALL_TIMEOUT_MS,
@@ -18,6 +17,8 @@ const {
   emitPayloadError,
   extractSocketToken,
   attachUpgradeMultiplexer,
+  emitAndDisconnectRoom,
+  persistCallSystemMessageWithIO,
 } = require('./realtime/realtimeHelpers');
 
 let ioInstance = null;
@@ -88,39 +89,7 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     return existing || null;
   };
 
-  const persistCallSystemMessage = async ({
-    callerId,
-    receiverId,
-    type,
-    outcome,
-    durationMs = 0,
-    notifyMissed = false,
-  }) => {
-    try {
-      if (notifyMissed) {
-        const notification = new Notification({
-          recipient: receiverId,
-          sender: callerId,
-          type: 'missed_call',
-        });
-        await notification.save();
-        await notification.populate('sender', 'username fullname avatar');
-        io.to(receiverId).emit('new_notification', notification);
-      }
-
-      const content = buildCallHistoryLabel({ type, outcome, durationMs });
-      const systemMsg = await Message.create({
-        user1: callerId,
-        user2: receiverId,
-        content,
-        messageType: 'system',
-      });
-      io.to(callerId).emit('receiveMessage', systemMsg);
-      io.to(receiverId).emit('receiveMessage', systemMsg);
-    } catch (err) {
-      logger.error({ outcome, err: err.message }, 'Failed to persist call history');
-    }
-  };
+  const persistCallSystemMessage = (params) => persistCallSystemMessageWithIO(io, params);
 
   const handleMissedCallTimeout = async ({ callerId, receiverId, type }) => {
     const key = `${callerId}_${receiverId}`;
@@ -162,12 +131,17 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
         return next(new Error('Authentication error: invalid token'));
       }
 
+      if (payload.sessionId && isSessionRevoked(payload.sessionId)) {
+        return next(new Error('Authentication error: session revoked'));
+      }
+
       const suspended = await isUserSuspended(payload.userId);
       if (suspended) {
         return next(new Error('Authentication error: account suspended'));
       }
 
       socket.userId = String(payload.userId);
+      socket.sessionId = payload.sessionId ? String(payload.sessionId) : null;
       return next();
     });
   });
@@ -175,6 +149,9 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
   io.on('connection', (socket) => {
     logger.debug({ socketId: socket.id, userId: socket.userId }, 'Socket connected');
     socket.join(socket.userId);
+    if (socket.sessionId) {
+      socket.join(`session:${socket.sessionId}`);
+    }
 
     // Presence: Add user to online tracking
     if (!onlineUsers.has(socket.userId)) {
@@ -564,15 +541,20 @@ const forceDisconnectUser = (
   userId,
   reason = 'Tài khoản của bạn đã bị khóa bởi quản trị viên.'
 ) => {
-  if (!ioInstance || !userId) return;
-  const room = String(userId);
-  try {
-    ioInstance.to(room).emit('account_suspended', { reason });
-    ioInstance.in(room).disconnectSockets(true);
-    logger.info({ userId: room }, 'Force-disconnected suspended user sockets');
-  } catch (err) {
-    logger.warn({ userId: room, err: err.message }, 'Failed to force-disconnect user sockets');
-  }
+  if (!userId) return;
+  emitAndDisconnectRoom(ioInstance, String(userId), 'account_suspended', reason, {
+    userId: String(userId),
+  });
+};
+
+const forceDisconnectSession = (
+  sessionId,
+  reason = 'Phiên đăng nhập này đã bị đăng xuất từ thiết bị khác.'
+) => {
+  if (!sessionId) return;
+  emitAndDisconnectRoom(ioInstance, `session:${sessionId}`, 'session_revoked', reason, {
+    sessionId: String(sessionId),
+  });
 };
 
 const closeRealtimeServices = async () => {
@@ -586,6 +568,7 @@ module.exports = {
   getIO,
   getRealtimeAdapterMode,
   forceDisconnectUser,
+  forceDisconnectSession,
   closeRealtimeServices,
   formatCallDuration,
   buildCallHistoryLabel,

@@ -45,6 +45,12 @@ const conversationSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    pinnedMessages: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Message',
+      },
+    ],
   },
   {
     timestamps: true,

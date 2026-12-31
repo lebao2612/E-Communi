@@ -3,10 +3,10 @@ const jwt = require('jsonwebtoken');
 
 const User = require('../../models/User');
 const Otp = require('../../models/Otp');
-const { generateAccessToken, generateRefreshToken } = require('../../utils/jwt');
 const { createHttpError } = require('../../utils/errorHelpers');
 const { sendOtpEmail } = require('../emailService');
 const logger = require('../../utils/logger');
+const { replaceAllSessionsWithCurrent, revokeAllUserSessions } = require('./sessionHelpers');
 
 const forgotPassword = async (identifier) => {
   if (!identifier || typeof identifier !== 'string') {
@@ -126,8 +126,10 @@ const resetPassword = async ({ email, resetToken, newPassword, confirmPassword }
   }
 
   user.password = await bcrypt.hash(newPassword, 10);
-  user.refreshToken = null;
-  await user.save();
+  await revokeAllUserSessions(
+    user,
+    'Mật khẩu đã được đặt lại. Vui lòng đăng nhập lại bằng mật khẩu mới.'
+  );
 
   await Otp.deleteMany({ email: cleanEmail });
 
@@ -136,7 +138,13 @@ const resetPassword = async ({ email, resetToken, newPassword, confirmPassword }
   };
 };
 
-const changePassword = async ({ userId, currentPassword, newPassword, confirmPassword }) => {
+const changePassword = async ({
+  userId,
+  currentPassword,
+  newPassword,
+  confirmPassword,
+  sessionMeta = {},
+}) => {
   if (!currentPassword || !newPassword || !confirmPassword) {
     throw createHttpError('Vui lòng điền đầy đủ tất cả các trường', 400);
   }
@@ -174,12 +182,9 @@ const changePassword = async ({ userId, currentPassword, newPassword, confirmPas
   }
 
   const hashedPassword = await bcrypt.hash(newPassword, 10);
-  const newAccessToken = generateAccessToken(user._id);
-  const newRefreshToken = generateRefreshToken(user._id);
-
   user.password = hashedPassword;
-  user.refreshToken = newRefreshToken;
-  await user.save();
+  const { accessToken: newAccessToken, refreshToken: newRefreshToken } =
+    await replaceAllSessionsWithCurrent(user, sessionMeta);
 
   return {
     message: 'Đổi mật khẩu thành công! Các phiên đăng nhập trên thiết bị khác đã được thu hồi.',

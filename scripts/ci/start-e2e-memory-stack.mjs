@@ -174,6 +174,22 @@ async function seedFixtures() {
     reactions: [{ user: bob._id, emoji: '🔥', createdAt: new Date() }],
   });
 
+  await Story.create({
+    user: bob._id,
+    mediaType: 'text',
+    caption: 'Tin 24h từ Nguyễn Minh Khoa',
+    backgroundColor: 'linear-gradient(135deg, #1f2937, #ca8a04)',
+    privacy: 'public',
+    expiresAt,
+  });
+
+  await Message.create({
+    user1: bob._id,
+    user2: alice._id,
+    content: 'Chào Bảo, gửi link tài liệu https://github.com/bchat/docs nhé!',
+    messageType: 'text',
+  });
+
   const groupConv = await Conversation.create({
     type: 'group',
     name: 'BChat Core Team',

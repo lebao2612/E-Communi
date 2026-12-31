@@ -48,7 +48,9 @@ describe('Phase 15 Group 1 — Production Hardening & Cleanup', () => {
       resourceType: 'raw',
     });
 
-    expect(extractCloudinaryAsset('https://cdn-icons-png.flaticon.com/512/149/149071.png')).toBeNull();
+    expect(
+      extractCloudinaryAsset('https://cdn-icons-png.flaticon.com/512/149/149071.png')
+    ).toBeNull();
     expect(extractCloudinaryAsset('data:image/svg+xml;utf8,<svg/>')).toBeNull();
     expect(extractCloudinaryAsset('')).toBeNull();
     expect(extractCloudinaryAsset(null)).toBeNull();

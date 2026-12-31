@@ -2,6 +2,7 @@ const userService = require('../services/userService');
 const authService = require('../services/authService');
 const asyncHandler = require('../utils/asyncHandler');
 const { getRefreshTokenCookieOptions } = require('../utils/cookieOptions');
+const { extractSessionMeta } = require('../services/auth/sessionHelpers');
 
 // [GET] /api/users/
 exports.getAllUsers = asyncHandler(async (req, res) => {
@@ -45,6 +46,7 @@ exports.login = asyncHandler(async (req, res) => {
     identifier: req.validated.identifier || req.validated.username,
     username: req.validated.username,
     password: req.validated.password,
+    sessionMeta: extractSessionMeta(req),
   });
 
   // Lưu refresh token vào httpOnly Cookie an toàn
@@ -55,7 +57,10 @@ exports.login = asyncHandler(async (req, res) => {
 
 // [POST] /api/users/refresh-token
 exports.refreshToken = asyncHandler(async (req, res) => {
-  const result = await authService.refreshToken(req.validated.refreshToken);
+  const result = await authService.refreshToken(
+    req.validated.refreshToken,
+    extractSessionMeta(req)
+  );
 
   // Ghi đè cookie refreshToken mới vào trình duyệt (Refresh Token Rotation)
   res.cookie('refreshToken', result.refreshToken, getRefreshTokenCookieOptions());
@@ -69,7 +74,7 @@ exports.refreshToken = asyncHandler(async (req, res) => {
 // [POST] /api/users/logout
 exports.logout = asyncHandler(async (req, res) => {
   const token = req.cookies?.refreshToken || req.body?.refreshToken;
-  const result = await authService.logout(token);
+  const result = await authService.logout(token, req.sessionId || null);
 
   // Xóa cookie refreshToken
   res.clearCookie('refreshToken', {
@@ -77,6 +82,40 @@ exports.logout = asyncHandler(async (req, res) => {
     maxAge: 0,
   });
 
+  res.json(result);
+});
+
+// [GET] /api/users/sessions
+exports.getSessions = asyncHandler(async (req, res) => {
+  const result = await authService.getActiveSessions({
+    userId: req.userId,
+    currentSessionId: req.sessionId || null,
+  });
+  res.json(result);
+});
+
+// [DELETE] /api/users/sessions/:sessionId
+exports.revokeSession = asyncHandler(async (req, res) => {
+  const result = await authService.revokeSession({
+    userId: req.userId,
+    targetSessionId: req.params.sessionId,
+    currentSessionId: req.sessionId || null,
+  });
+  if (result.isCurrentRevoked) {
+    res.clearCookie('refreshToken', {
+      ...getRefreshTokenCookieOptions(),
+      maxAge: 0,
+    });
+  }
+  res.json(result);
+});
+
+// [DELETE] /api/users/sessions
+exports.revokeOtherSessions = asyncHandler(async (req, res) => {
+  const result = await authService.revokeOtherSessions({
+    userId: req.userId,
+    currentSessionId: req.sessionId || null,
+  });
   res.json(result);
 });
 
@@ -196,7 +235,7 @@ exports.resetPassword = asyncHandler(async (req, res) => {
 // [POST] /api/users/google-login
 exports.googleLogin = asyncHandler(async (req, res) => {
   const { idToken } = req.body;
-  const result = await authService.googleLogin(idToken);
+  const result = await authService.googleLogin(idToken, extractSessionMeta(req));
 
   // Nếu là TH1 (đã có tài khoản), set cookie refreshToken và trả về accessToken
   if (!result.isNewUser && result.refreshToken) {
@@ -226,6 +265,7 @@ exports.googleCompleteRegistration = asyncHandler(async (req, res) => {
     username,
     fullname,
     bio,
+    sessionMeta: extractSessionMeta(req),
   });
 
   // Set cookie refreshToken
@@ -241,7 +281,11 @@ exports.googleCompleteRegistration = asyncHandler(async (req, res) => {
 // [POST] /api/users/verify-email (Kích hoạt email OTP sau khi đăng ký)
 exports.verifyEmail = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
-  const result = await authService.verifyEmailOtp({ email, otp });
+  const result = await authService.verifyEmailOtp({
+    email,
+    otp,
+    sessionMeta: extractSessionMeta(req),
+  });
 
   // Set cookie refreshToken
   res.cookie('refreshToken', result.refreshToken, getRefreshTokenCookieOptions());
@@ -268,6 +312,7 @@ exports.changePassword = asyncHandler(async (req, res) => {
     currentPassword: req.validated.currentPassword,
     newPassword: req.validated.newPassword,
     confirmPassword: req.validated.confirmPassword,
+    sessionMeta: extractSessionMeta(req),
   });
 
   // Cập nhật refreshToken mới vào httpOnly cookie (thu hồi phiên cũ trên thiết bị khác)

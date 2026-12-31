@@ -16,6 +16,41 @@ router.get('/', authMiddleware, conversationController.getConversations);
 router.post('/group', authMiddleware, validateCreateGroupBody, conversationController.createGroup);
 
 router.get(
+  '/:conversationId/messages/search',
+  authMiddleware,
+  validateConversationIdParam,
+  conversationController.searchGroupMessages
+);
+
+router.get(
+  '/:conversationId/shared-media',
+  authMiddleware,
+  validateConversationIdParam,
+  conversationController.getGroupSharedMedia
+);
+
+router.get(
+  '/:conversationId/pinned',
+  authMiddleware,
+  validateConversationIdParam,
+  conversationController.getPinnedGroupMessages
+);
+
+router.post(
+  '/:conversationId/pin/:messageId',
+  authMiddleware,
+  validateConversationIdParam,
+  conversationController.pinGroupMessage
+);
+
+router.delete(
+  '/:conversationId/pin/:messageId',
+  authMiddleware,
+  validateConversationIdParam,
+  conversationController.unpinGroupMessage
+);
+
+router.get(
   '/:conversationId/messages',
   authMiddleware,
   validateConversationIdParam,

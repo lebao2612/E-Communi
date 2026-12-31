@@ -2,13 +2,13 @@ const bcrypt = require('bcryptjs');
 
 const User = require('../../models/User');
 const Otp = require('../../models/Otp');
-const { generateAccessToken, generateRefreshToken } = require('../../utils/jwt');
 const { createHttpError } = require('../../utils/errorHelpers');
 const { sendOtpEmail } = require('../emailService');
 const logger = require('../../utils/logger');
 const { SAFE_USER_SELECT } = require('./authSessionService');
+const { issueUserSession } = require('./sessionHelpers');
 
-const verifyEmailOtp = async ({ email, otp }) => {
+const verifyEmailOtp = async ({ email, otp, sessionMeta = {} }) => {
   if (!email || !otp) {
     throw createHttpError('Vui lòng cung cấp đầy đủ email và mã OTP', 400);
   }
@@ -48,10 +48,7 @@ const verifyEmailOtp = async ({ email, otp }) => {
 
   user.isEmailVerified = true;
 
-  const accessToken = generateAccessToken(user._id);
-  const refreshToken = generateRefreshToken(user._id);
-  user.refreshToken = refreshToken;
-  await user.save();
+  const { accessToken, refreshToken } = await issueUserSession(user, sessionMeta);
 
   await Otp.deleteMany({ email: cleanEmail, type: 'VERIFY_EMAIL' });
 

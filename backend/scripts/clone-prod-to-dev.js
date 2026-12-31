@@ -34,7 +34,14 @@ const MONGO_URI = process.env.MONGO_URI || '';
 const sourceDbName = getArgValue('--source', 'ecommunity');
 const targetDbName = getArgValue('--target', extractDbName(MONGO_URI) || 'ecommunity_dev');
 
-const FORBIDDEN_TARGET_DBS = new Set(['ecommunity', 'admin', 'local', 'config', 'prod', 'production']);
+const FORBIDDEN_TARGET_DBS = new Set([
+  'ecommunity',
+  'admin',
+  'local',
+  'config',
+  'prod',
+  'production',
+]);
 const ALLOWED_TARGET_SUFFIXES = ['_dev', '_test', '_local', '_staging'];
 const SKIP_COLLECTIONS = new Set(['otps']);
 
@@ -77,7 +84,9 @@ const syncCollectionIndexes = async (sourceCol, targetCol) => {
       await targetCol.createIndex(idx.key, options);
       created += 1;
     } catch (err) {
-      console.warn(`   ⚠️  Skipped index "${idx.name}" on ${targetCol.collectionName}: ${err.message}`);
+      console.warn(
+        `   ⚠️  Skipped index "${idx.name}" on ${targetCol.collectionName}: ${err.message}`
+      );
     }
   }
   return created;
@@ -105,7 +114,9 @@ const run = async () => {
   console.log(`🔄 Prod -> Dev Migration ${isDryRun ? '(DRY RUN — NO WRITES)' : ''}`);
   console.log(`   Source (READ-ONLY): ${sourceDbName}`);
   console.log(`   Target (WRITE)    : ${targetDbName}`);
-  console.log(`   Mode              : ${keepExisting ? 'upsert (--keep)' : 'clean snapshot replace'}`);
+  console.log(
+    `   Mode              : ${keepExisting ? 'upsert (--keep)' : 'clean snapshot replace'}`
+  );
 
   await mongoose.connect(MONGO_URI);
   const client = mongoose.connection.getClient();
@@ -177,7 +188,9 @@ const run = async () => {
     console.log(
       `🎉 Migration complete in ${elapsedSec}s: ${collectionNames.length} collections, ${totalDocsCloned} documents, ${totalIndexesSynced} indexes synced into "${targetDbName}".`
     );
-    console.log('   ℹ️  Production DB was accessed strictly READ-ONLY. User refreshTokens were cleared on dev copy.');
+    console.log(
+      '   ℹ️  Production DB was accessed strictly READ-ONLY. User refreshTokens were cleared on dev copy.'
+    );
   }
 
   await mongoose.disconnect();

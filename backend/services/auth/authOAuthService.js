@@ -3,10 +3,10 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const User = require('../../models/User');
-const { generateAccessToken, generateRefreshToken } = require('../../utils/jwt');
 const { createHttpError } = require('../../utils/errorHelpers');
 const logger = require('../../utils/logger');
 const { SAFE_USER_SELECT } = require('./authSessionService');
+const { issueUserSession } = require('./sessionHelpers');
 
 const verifyGoogleToken = async (idToken) => {
   if (!idToken || typeof idToken !== 'string') {
@@ -67,7 +67,7 @@ const verifyGoogleToken = async (idToken) => {
   };
 };
 
-const googleLogin = async (idToken) => {
+const googleLogin = async (idToken, sessionMeta = {}) => {
   const googleProfile = await verifyGoogleToken(idToken);
   const { email, fullname, avatar, googleId } = googleProfile;
 
@@ -87,10 +87,7 @@ const googleLogin = async (idToken) => {
       user.isEmailVerified = true;
     }
 
-    const accessToken = generateAccessToken(user._id);
-    const refreshToken = generateRefreshToken(user._id);
-    user.refreshToken = refreshToken;
-    await user.save();
+    const { accessToken, refreshToken } = await issueUserSession(user, sessionMeta);
 
     const safeUser = await User.findById(user._id).select(SAFE_USER_SELECT);
 
@@ -140,7 +137,13 @@ const googleLogin = async (idToken) => {
   };
 };
 
-const googleCompleteRegistration = async ({ googleSetupToken, username, fullname, bio }) => {
+const googleCompleteRegistration = async ({
+  googleSetupToken,
+  username,
+  fullname,
+  bio,
+  sessionMeta = {},
+}) => {
   if (!googleSetupToken) {
     throw createHttpError('Thiếu token xác thực Google', 400);
   }
@@ -206,11 +209,7 @@ const googleCompleteRegistration = async ({ googleSetupToken, username, fullname
     throw err;
   }
 
-  const accessToken = generateAccessToken(newUser._id);
-  const refreshToken = generateRefreshToken(newUser._id);
-
-  newUser.refreshToken = refreshToken;
-  await newUser.save();
+  const { accessToken, refreshToken } = await issueUserSession(newUser, sessionMeta);
 
   const safeUser = await User.findById(newUser._id).select(SAFE_USER_SELECT);
 

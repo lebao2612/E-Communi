@@ -64,3 +64,14 @@
 - `StoriesBar.tsx`: Thanh cuộn ngang đặt ngay trên đầu `HomePage` với nút `Tạo tin` và vòng tròn viền Vàng Gold (`#eab308`) cho tin chưa xem.
 - `CreateStoryModal.tsx`: 2 chế độ **Tin chữ** (6 màu gradient Dark/Gold) và **Ảnh / Video** (≤ 25MB), có khung xem trước trực tiếp & chọn quyền riêng tư.
 - `StoryViewerModal.tsx`: Trình xem toàn màn hình với thanh tiến trình tự chạy 5s (video chạy hết tự chuyển), phím tắt (`ArrowLeft`, `ArrowRight`, `Space`, `Escape`), thanh thả cảm xúc nhanh và ngăn kéo `Người đã xem` cho tác giả.
+
+---
+
+## 5. Cập Nhật Phase 16 & 17 — Dọn Cloudinary Story Hết Hạn (A3) & Reply Story → DM (B1)
+
+- **Tách TTL hiển thị vs TTL xóa cứng DB (`Task A3`)**:
+  - `backend/models/Story.js` tách `expiresAt` (+24h — ẩn khỏi feed & API người dùng) và `purgeAt` (`expiresAt + 24h` — TTL index fail-safe `{ purgeAt: 1 }, { expireAfterSeconds: 0 }`) kèm trường `mediaCleanedAt` + index `{ expiresAt: 1, mediaCleanedAt: 1 }`.
+  - `storyService.cleanupExpiredStoriesMedia()` quét tin quá hạn 24h, gọi `cloudinaryCleanupService.destroyCloudinaryUrls()` xóa sạch ảnh/video trên Cloudinary rồi xóa bản ghi hoàn toàn idempotent.
+  - Mở endpoint nội bộ `POST /api/stories/internal/cleanup-expired` bảo vệ bằng `backend/middleware/cronAuth.js` (so sánh `CRON_SECRET` timing-safe với `crypto.timingSafeEqual`, fail-closed `503` nếu chưa cấu hình), đồng thời chạy quét nền cơ hội tối đa 30 phút/lần trong `getStoryFeed`.
+- **Trả lời Story gửi thẳng vào Chat 1-1 (`Task B1`)**:
+  - `StoryViewerModal.tsx` bổ sung ô **"Trả lời tin..."** cho người xem (tự tạm dừng thanh tiến trình & video khi đang nhập, bỏ qua phím tắt Space/Arrow khi đang gõ), gọi `POST /api/stories/:id/reply` và đồng bộ thẳng vào `useMessageStore`.

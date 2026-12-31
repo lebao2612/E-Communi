@@ -261,7 +261,16 @@ const unsendMessage = async ({ messageId, currentUserId }) => {
   msg.content = '';
   msg.attachments = [];
   msg.reactions = [];
+  msg.pinnedAt = null;
+  msg.pinnedBy = null;
   await msg.save();
+
+  if (msg.conversationId) {
+    await Conversation.updateOne(
+      { _id: msg.conversationId },
+      { $pull: { pinnedMessages: msg._id } }
+    );
+  }
 
   const io = getIO();
   if (io) {

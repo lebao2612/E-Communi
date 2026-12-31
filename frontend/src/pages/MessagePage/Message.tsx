@@ -1,8 +1,9 @@
-import { useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import images from '../../assets/images';
 import './message.scss';
 import { useMessageLogic } from '../../scripts/message';
+import { useMessageEditAndPin } from '../../scripts/message/useMessageEditAndPin';
 import { useWebRTC } from '../../hooks/useWebRTC';
 import { usePresenceStore } from '../../stores/presenceStore';
 import { useMessageStore } from '../../stores/messageStore';
@@ -11,6 +12,10 @@ import ChatComposer from './components/ChatComposer';
 import ConversationSidebar from './components/ConversationSidebar';
 import CreateGroupModal from './components/CreateGroupModal';
 import GroupInfoModal from './components/GroupInfoModal';
+import ChatSearchBar from './components/ChatSearchBar';
+import SharedMediaDrawer from './components/SharedMediaDrawer';
+import PinnedMessagesBanner from './components/PinnedMessagesBanner';
+import { toast } from '../../stores/toastStore';
 
 const Message = () => {
   const {
@@ -23,6 +28,7 @@ const Message = () => {
     messages,
     groupMessages,
     inputText,
+    setInputText,
     userChoosen,
     handleChooseFriend,
     handleChooseGroup,
@@ -68,6 +74,16 @@ const Message = () => {
   const [openReactMsgId, setOpenReactMsgId] = useState<string | null>(null);
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
+  const [isChatSearchOpen, setIsChatSearchOpen] = useState(false);
+  const [isSharedDrawerOpen, setIsSharedDrawerOpen] = useState(false);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const navigate = useNavigate();
   const setSelectedFriendId = useMessageStore((state) => state.setSelectedFriendId);
@@ -77,6 +93,36 @@ const Message = () => {
 
   const isGroupMode = Boolean(activeGroup && selectedGroupId);
   const hasActiveChat = Boolean(userChoosen || activeGroup);
+  const activeTargetId = isGroupMode ? selectedGroupId : userChoosen?._id || null;
+
+  const {
+    editingMessage,
+    startEditingMessage,
+    cancelEditingMessage,
+    submitEditedMessage,
+    pinnedMessages,
+    pinnedIdSet,
+    handleTogglePinMessage,
+    handleUnpinById,
+  } = useMessageEditAndPin({
+    isGroupMode,
+    targetId: activeTargetId,
+    setInputText,
+    setReplyingToMessage,
+  });
+
+  const handleJumpToMessage = (messageId: string) => {
+    const container = chatContainerRef.current;
+    const el = container?.querySelector(`[data-message-id="${messageId}"]`) as HTMLElement | null;
+    if (!el) {
+      toast.info('Tin nhắn nằm ở lịch sử cũ hơn — hãy cuộn lên trên để tải thêm rồi bấm lại.');
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setHighlightedMsgId(messageId);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setHighlightedMsgId(null), 2200);
+  };
 
   const handleBackToList = () => {
     setSelectedFriendId(null);
@@ -130,8 +176,8 @@ const Message = () => {
             </div>
             <h3>Tin nhắn BChat</h3>
             <p>
-              Chọn một cuộc trò chuyện bên trái hoặc tạo nhóm mới để nhắn tin, gửi ảnh, tin thoại
-              và gọi video HD.
+              Chọn một cuộc trò chuyện bên trái hoặc tạo nhóm mới để nhắn tin, gửi ảnh, tin thoại và
+              gọi video HD.
             </p>
             <button
               type="button"
@@ -182,6 +228,16 @@ const Message = () => {
                 </div>
                 <div className="actions">
                   <i
+                    className={`fa-solid fa-magnifying-glass ${isChatSearchOpen ? 'activeAction' : ''}`}
+                    onClick={() => setIsChatSearchOpen((prev) => !prev)}
+                    title="Tìm kiếm tin nhắn trong nhóm"
+                  ></i>
+                  <i
+                    className="fa-regular fa-folder-open"
+                    onClick={() => setIsSharedDrawerOpen(true)}
+                    title="Kho ảnh, tệp & liên kết"
+                  ></i>
+                  <i
                     className="fa-solid fa-circle-info"
                     onClick={() => setIsGroupInfoOpen(true)}
                     title="Thông tin & Thành viên nhóm"
@@ -210,6 +266,16 @@ const Message = () => {
                   </div>
                   <div className="actions">
                     <i
+                      className={`fa-solid fa-magnifying-glass ${isChatSearchOpen ? 'activeAction' : ''}`}
+                      onClick={() => setIsChatSearchOpen((prev) => !prev)}
+                      title="Tìm kiếm tin nhắn"
+                    ></i>
+                    <i
+                      className="fa-regular fa-folder-open"
+                      onClick={() => setIsSharedDrawerOpen(true)}
+                      title="Kho ảnh, tệp & liên kết"
+                    ></i>
+                    <i
                       className="fa-solid fa-phone"
                       onClick={() => void callUser(userChoosen, 'audio')}
                       title="Gọi thoại"
@@ -229,6 +295,22 @@ const Message = () => {
               )
             )}
           </div>
+
+          {isChatSearchOpen && activeTargetId && (
+            <ChatSearchBar
+              key={`${isGroupMode ? 'g' : 'd'}-${activeTargetId}`}
+              mode={isGroupMode ? 'group' : 'direct'}
+              targetId={activeTargetId}
+              onJumpToMessage={handleJumpToMessage}
+              onClose={() => setIsChatSearchOpen(false)}
+            />
+          )}
+
+          <PinnedMessagesBanner
+            pinnedMessages={pinnedMessages}
+            onJumpToMessage={handleJumpToMessage}
+            onUnpin={handleUnpinById}
+          />
 
           {!isGroupMode && callStatusMessage && !callAccepted && !isCalling && (
             <div className="callBanner statusNotice">
@@ -285,6 +367,8 @@ const Message = () => {
                 <MessageBubble
                   message={message}
                   isMine={isMine}
+                  nowMs={nowMs}
+                  isPinned={Boolean(message._id && pinnedIdSet.has(message._id))}
                   currentUserId={currentUser?._id}
                   partnerFullname={
                     isGroupMode ? groupSender?.fullname || 'Thành viên' : userChoosen?.fullname
@@ -294,16 +378,28 @@ const Message = () => {
                   onSetOpenReactMsgId={setOpenReactMsgId}
                   onReact={isGroupMode ? handleReactGroupMessage : handleReactMessage}
                   onReply={(msg) => {
+                    cancelEditingMessage();
                     setReplyingToMessage(msg);
                     chatInputRef.current?.focus();
                   }}
+                  onStartEdit={(msg) => {
+                    startEditingMessage(msg);
+                    chatInputRef.current?.focus();
+                  }}
+                  onTogglePin={handleTogglePinMessage}
                   onUnsend={isGroupMode ? handleUnsendGroupMessage : handleUnsendMessage}
                   onOpenImageLightbox={setLightboxImageUrl}
                 />
               );
 
               return isMine ? (
-                <div className="meSendColumn" key={message._id}>
+                <div
+                  className={`meSendColumn ${
+                    message._id && highlightedMsgId === message._id ? 'msgJumpHighlight' : ''
+                  }`}
+                  key={message._id}
+                  data-message-id={message._id}
+                >
                   <div className="meSendWrapper">{bubbleNode}</div>
                   {showReadReceipt && (
                     <span className={`readReceiptStatus ${message.isRead ? 'isRead' : ''}`}>
@@ -316,7 +412,13 @@ const Message = () => {
                   )}
                 </div>
               ) : (
-                <div className="friendSend" key={message._id}>
+                <div
+                  className={`friendSend ${
+                    message._id && highlightedMsgId === message._id ? 'msgJumpHighlight' : ''
+                  }`}
+                  key={message._id}
+                  data-message-id={message._id}
+                >
                   <img src={senderAvatar} alt="avaFriend" className="avaMess" />
                   {bubbleNode}
                 </div>
@@ -350,6 +452,7 @@ const Message = () => {
             pendingFiles={pendingFiles}
             isUploadingFiles={isUploadingFiles}
             replyingToMessage={replyingToMessage}
+            editingMessage={editingMessage}
             isRecordingVoice={isRecordingVoice}
             recordingSeconds={recordingSeconds}
             chatInputRef={chatInputRef}
@@ -359,6 +462,8 @@ const Message = () => {
             onFileSelect={handleFileSelect}
             onRemovePendingFile={handleRemovePendingFile}
             onCancelReply={() => setReplyingToMessage(null)}
+            onCancelEdit={cancelEditingMessage}
+            onSubmitEdit={submitEditedMessage}
             onStartVoice={startVoiceRecording}
             onCancelVoice={cancelVoiceRecording}
             onSendVoice={sendVoiceRecording}
@@ -391,6 +496,16 @@ const Message = () => {
         onClose={() => setIsCreateGroupOpen(false)}
         onCreate={handleCreateGroup}
       />
+
+      {isSharedDrawerOpen && activeTargetId && (
+        <SharedMediaDrawer
+          mode={isGroupMode ? 'group' : 'direct'}
+          targetId={activeTargetId}
+          title={isGroupMode ? activeGroup?.name || 'Nhóm' : userChoosen?.fullname || 'Hội thoại'}
+          onClose={() => setIsSharedDrawerOpen(false)}
+          onOpenImageLightbox={(url) => setLightboxImageUrl(url)}
+        />
+      )}
 
       <GroupInfoModal
         key={activeGroup?._id || 'no-group'}
