@@ -287,14 +287,14 @@ const Admin: React.FC = () => {
                     <div className="barsPair">
                       <div
                         className="bar users"
-                        style={{ height: `${Math.max(8, (day.users / maxBarValue) * 120)}px` }}
+                        style={{ height: `${Math.max(22, (day.users / maxBarValue) * 130)}px` }}
                         title={`${day.users} người dùng mới`}
                       >
                         <span>{day.users}</span>
                       </div>
                       <div
                         className="bar posts"
-                        style={{ height: `${Math.max(8, (day.posts / maxBarValue) * 120)}px` }}
+                        style={{ height: `${Math.max(22, (day.posts / maxBarValue) * 130)}px` }}
                         title={`${day.posts} bài viết mới`}
                       >
                         <span>{day.posts}</span>

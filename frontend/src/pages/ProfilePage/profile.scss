@@ -3,12 +3,18 @@
 .profilePage {
   padding: 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   color: $text-white;
   max-width: 1100px;
   margin: 0 auto;
 
+  > * {
+    min-width: 0;
+  }
+
   .media-container {
+    min-width: 0;
     position: relative;
     z-index: 20;
     background: $glass-bg;
@@ -312,10 +318,15 @@
     margin-top: 10px;
     padding: 0;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
 
+    > * {
+      min-width: 0;
+    }
+
     .friendInfo {
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -394,6 +405,7 @@
     }
 
     .newfeed {
+      min-width: 0;
       margin-bottom: 10px;
 
       .profileTabsBar {
@@ -697,7 +709,7 @@
     }
 
     .listPost {
-      grid-template-columns: 320px 1fr;
+      grid-template-columns: 320px minmax(0, 1fr);
     }
   }
 }

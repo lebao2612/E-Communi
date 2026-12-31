@@ -44,6 +44,7 @@ Tất cả các mô-đun chức năng và dịch vụ cốt lõi đã được k
 | 17 | [12-sentry-observability-and-uptime.md](file:///d:/Project/E-Community/docs/12-sentry-observability-and-uptime.md) | **Sentry Observability (FE + BE Free Tier) & Uptime Cron Guide (Phase 13)** — `@sentry/node`, `@sentry/react`, PII Scrubbing, Truy vết `X-Request-Id`, CORS tracing headers & hướng dẫn cài Cron Ping trên web. | 🟢 Hoàn thiện 100% |
 | 18 | [PHASE-13-QA-REPORT.md](file:///d:/Project/E-Community/docs/PHASE-13-QA-REPORT.md) | **Báo cáo Kỹ thuật & QA Giai đoạn 13** — Nghiệm thu tích hợp Sentry FE + BE (`69/69` Jest pass, `29/29` Vitest pass, 0 lỗi kiến trúc/env/lint/build). | 🟢 Hoàn thiện 100% |
 | 19 | [PROJECT-AUDIT-AND-MASTER-REPORT.md](file:///d:/Project/E-Community/docs/PROJECT-AUDIT-AND-MASTER-REPORT.md) | **Báo cáo Kiểm toán Toàn diện & Tổng quan Dự án (Master Report)** — Tổng hợp 13 giai đoạn, kiểm toán live Atlas, 10 lỗi/lỗ hổng đã sửa triệt để (`70/70` Jest, `30/30` Vitest, `0` cảnh báo bundle). | 🟢 Hoàn thiện 100% |
+| 20 | [UI-UX-AND-FULL-FLOW-QA-REPORT.md](file:///d:/Project/E-Community/docs/UI-UX-AND-FULL-FLOW-QA-REPORT.md) | **Báo cáo Kiểm định UI/UX, Responsive/Zoom & Full-Flow Chrome QA (Phase 14)** — Chuẩn hóa 100% bảng màu Warm Dark & Gold, fix toàn bộ lỗi tràn ngang Mobile/Zoom, nâng cấp Messenger Master-Detail, fix biểu đồ Admin UTC & WebSocket multiplexer (`14/14` Chrome E2E, `36/36` viewport checks `0px overflow`). | 🟢 Hoàn thiện 100% |
 
 ---
 

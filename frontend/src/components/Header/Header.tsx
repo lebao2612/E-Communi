@@ -262,15 +262,15 @@ function Header() {
         <NavLink
           to="/"
           end
-          className={({ isActive }) => `fa-solid fa-house${isActive ? ' active' : ''}`}
+          className={({ isActive }) => `nav-desktop-only fa-solid fa-house${isActive ? ' active' : ''}`}
         ></NavLink>
         <NavLink
           to={`/${user?.username}`}
-          className={({ isActive }) => `fa-solid fa-user${isActive ? ' active' : ''}`}
+          className={({ isActive }) => `nav-desktop-only fa-solid fa-user${isActive ? ' active' : ''}`}
         ></NavLink>
         <NavLink
           to="/message"
-          className={({ isActive }) => `nav-icon message-icon${isActive ? ' active' : ''}`}
+          className={({ isActive }) => `nav-desktop-only nav-icon message-icon${isActive ? ' active' : ''}`}
         >
           <i className="fa-solid fa-message"></i>
           {hasUnreadMessages && <span className="message-badge"></span>}

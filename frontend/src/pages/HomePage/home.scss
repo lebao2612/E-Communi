@@ -16,6 +16,10 @@
     gap: 24px;
     align-items: start;
 
+    > * {
+      min-width: 0;
+    }
+
     .profile-container {
       background: $bg-card;
       backdrop-filter: blur(12px);
@@ -354,10 +358,10 @@
         }
 
         .inputPost {
-          border: none;
-          background-color: rgba(30, 41, 59, 0.7);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          background-color: $bg-input-area;
+          border: 1px solid rgba(255, 255, 255, 0.1);
           width: 100%;
+          min-width: 0;
           padding: 12px 18px;
           border-radius: 24px;
           color: $text-white;
@@ -372,8 +376,8 @@
 
           &:hover,
           &:focus {
-            background-color: rgba(30, 41, 59, 0.95);
-            border-color: rgba(255, 255, 255, 0.2);
+            background-color: #1c1c1c;
+            border-color: rgba(234, 179, 8, 0.45);
             box-shadow: none;
           }
         }
@@ -418,15 +422,22 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 10px 14px;
+            padding: 10px 12px;
             border: none;
             border-radius: 10px;
             background: transparent;
             color: $text-gray-primary;
-            font-size: 0.92rem;
+            font-size: 0.9rem;
             font-weight: 600;
+            white-space: nowrap;
             cursor: pointer;
             transition: all 0.2s ease;
+
+            @include down(xs) {
+              gap: 6px;
+              padding: 9px 8px;
+              font-size: 0.82rem;
+            }
 
             &:hover {
               color: $text-white;
@@ -665,7 +676,7 @@
               width: 12px;
               height: 12px;
               border-radius: 50%;
-              border: 2px solid #161d2c;
+              border: 2px solid $bg-card;
 
               &.online {
                 background-color: $accent-emerald;

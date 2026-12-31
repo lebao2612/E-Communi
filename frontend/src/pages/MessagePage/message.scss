@@ -1,15 +1,51 @@
 @import '../../styles/variables.scss';
 
 .messagePage {
-  padding: 16px;
+  padding: 12px;
   background: $bg-dark;
   display: grid;
   gap: 16px;
-  grid-template-columns: 1fr;
-  grid-template-rows: minmax(260px, 38vh) minmax(0, 1fr);
-  height: calc(100vh - 72px);
-  max-height: calc(100vh - 72px);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: calc(100dvh - 60px);
+  max-height: calc(100dvh - 60px);
   overflow: hidden;
+
+  .messageEmptyPane {
+    display: none;
+  }
+
+  .mobileChatBackBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
+    color: $text-white;
+    font-size: 15px;
+    cursor: pointer;
+    flex-shrink: 0;
+    margin-right: 4px;
+
+    &:hover {
+      background: rgba(234, 179, 8, 0.18);
+      color: $highlight-yellow;
+      border-color: rgba(234, 179, 8, 0.4);
+    }
+  }
+
+  &.hasActiveChat {
+    @include down(sm) {
+      padding: 8px;
+
+      .messageList {
+        display: none;
+      }
+    }
+  }
 
   .messageList {
     background: $glass-bg;
@@ -67,8 +103,8 @@
 
         &:focus {
           background: rgba(255, 255, 255, 0.08);
-          border-color: rgba(99, 102, 241, 0.5);
-          box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+          border-color: rgba(234, 179, 8, 0.55);
+          box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.16);
         }
 
         &::placeholder {
@@ -202,13 +238,14 @@
     box-shadow: $shadow-lg;
 
     .headerMessage {
-      padding: 12px 20px;
-      background: rgba(15, 23, 42, 0.6);
+      padding: 12px 16px;
+      background: #222222;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 20px 20px 0 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
 
       .friendInfo {
         display: flex;
@@ -216,6 +253,8 @@
         border-radius: 12px;
         padding: 4px 8px;
         gap: 12px;
+        min-width: 0;
+        flex: 1;
         cursor: pointer;
         transition: background-color 0.2s ease;
 
@@ -1097,7 +1136,7 @@
       display: flex;
       color: $text-white;
       align-items: center;
-      background: rgba(15, 23, 42, 0.8);
+      background: #212121;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       padding: 14px 16px;
       border-radius: 0 0 20px 20px;
@@ -1218,7 +1257,7 @@
 
         &:hover {
           transform: scale(1.08);
-          box-shadow: 0 6px 18px rgba(99, 102, 241, 0.6);
+          box-shadow: 0 6px 18px rgba(234, 179, 8, 0.45);
         }
       }
     }
@@ -1226,15 +1265,87 @@
 }
 
 .choosenFriend {
-  background: rgba(99, 102, 241, 0.15) !important;
-  border-color: rgba(99, 102, 241, 0.4) !important;
+  background: rgba(234, 179, 8, 0.14) !important;
+  border-color: rgba(234, 179, 8, 0.45) !important;
 }
 
 @include up(sm) {
   .messagePage {
-    padding: 20px;
-    gap: 20px;
-    grid-template-rows: minmax(280px, 42vh) minmax(0, 1fr);
+    padding: 18px;
+    gap: 18px;
+    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100vh - 72px);
+    max-height: calc(100vh - 72px);
+
+    .mobileChatBackBtn {
+      display: none;
+    }
+
+    .messageEmptyPane {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 20px;
+      background: $glass-bg;
+      border: 1px solid $glass-border;
+      box-shadow: $shadow-lg;
+      padding: 32px;
+
+      .emptyPaneInner {
+        max-width: 360px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+
+        .emptyPaneIcon {
+          width: 64px;
+          height: 64px;
+          border-radius: 20px;
+          background: rgba(234, 179, 8, 0.14);
+          border: 1px solid rgba(234, 179, 8, 0.35);
+          color: $highlight-yellow;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.75rem;
+        }
+
+        h3 {
+          margin: 4px 0 0;
+          font-size: 1.2rem;
+          color: $text-white;
+        }
+
+        p {
+          margin: 0;
+          font-size: 0.9rem;
+          color: $text-gray-secondary;
+          line-height: 1.5;
+        }
+
+        .emptyPaneCta {
+          margin-top: 6px;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 18px;
+          border-radius: 999px;
+          border: none;
+          background: $highlight-yellow;
+          color: #1a1a1a;
+          font-weight: 700;
+          font-size: 0.9rem;
+          cursor: pointer;
+
+          &:hover {
+            background: $highlight-yellow-dark;
+          }
+        }
+      }
+    }
 
     .messageList {
       .messageTitle {
@@ -1254,8 +1365,8 @@
 @include up(md) {
   .messagePage {
     padding: 24px;
-    grid-template-columns: 340px 1fr;
-    grid-template-rows: 1fr;
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     height: calc(100vh - 72px);
     max-height: calc(100vh - 72px);
 

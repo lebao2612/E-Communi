@@ -13,6 +13,7 @@ import { usePresenceStore } from '../../stores/presenceStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useMessageStore } from '../../stores/messageStore';
 import { extractEntityId, IdRef } from '../../utils/errorUtils';
+import { hasCustomCoverImage } from '../../utils/coverHelper';
 
 const Home = () => {
   const {
@@ -168,7 +169,11 @@ const Home = () => {
           <div className="main-content">
             <div className="profile-container">
               <div className="profile-header">
-                <img src={user.coverImage} alt="Background" className="bg-image" />
+                {hasCustomCoverImage(user.coverImage) ? (
+                  <img src={user.coverImage} alt="Ảnh bìa" className="bg-image" />
+                ) : (
+                  <div className="bg-image defaultCoverGradient" aria-hidden="true" />
+                )}
                 <div className="profile-info">
                   <div className="avatar-container">
                     <div className="follow-container">

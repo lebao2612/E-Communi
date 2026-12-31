@@ -23,12 +23,18 @@ let realtimeAdapterMode = 'memory';
 let closeAdapterFn = async () => {};
 
 const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
-  // Mount PeerJS server under /peerjs for WebRTC peer signaling.
+  // Mount PeerJS server under /peerjs and multiplex HTTP upgrade cleanly with Socket.IO
+  const existingUpgradeListeners = new Set(server.listeners('upgrade'));
   const peerServer = ExpressPeerServer(server, {
     debug: process.env.NODE_ENV !== 'production',
     path: '/',
   });
   app.use('/peerjs', peerServer);
+
+  const peerUpgradeListeners = server
+    .listeners('upgrade')
+    .filter((fn) => !existingUpgradeListeners.has(fn));
+  peerUpgradeListeners.forEach((fn) => server.removeListener('upgrade', fn));
 
   ioInstance = new Server(server, {
     cors: {
@@ -38,6 +44,22 @@ const initRealtimeServices = async ({ app, server, allowedOrigins }) => {
     },
   });
   const io = ioInstance;
+
+  const ioUpgradeListeners = server
+    .listeners('upgrade')
+    .filter((fn) => !existingUpgradeListeners.has(fn));
+  ioUpgradeListeners.forEach((fn) => server.removeListener('upgrade', fn));
+
+  server.on('upgrade', (req, socket, head) => {
+    const reqUrl = req.url || '';
+    if (reqUrl.startsWith('/peerjs')) {
+      peerUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
+    } else if (reqUrl.startsWith('/socket.io')) {
+      ioUpgradeListeners.forEach((fn) => fn.call(server, req, socket, head));
+    } else {
+      socket.destroy();
+    }
+  });
 
   const adapterResult = await attachRedisAdapter(io);
   realtimeAdapterMode = adapterResult.mode;

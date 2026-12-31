@@ -1,9 +1,11 @@
 import { useRef, useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import images from '../../assets/images';
 import './message.scss';
 import { useMessageLogic } from '../../scripts/message';
 import { useWebRTC } from '../../hooks/useWebRTC';
 import { usePresenceStore } from '../../stores/presenceStore';
+import { useMessageStore } from '../../stores/messageStore';
 import MessageBubble from './components/MessageBubble';
 import ChatComposer from './components/ChatComposer';
 import ConversationSidebar from './components/ConversationSidebar';
@@ -67,10 +69,20 @@ const Message = () => {
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [isGroupInfoOpen, setIsGroupInfoOpen] = useState(false);
 
+  const navigate = useNavigate();
+  const setSelectedFriendId = useMessageStore((state) => state.setSelectedFriendId);
+  const setSelectedGroupId = useMessageStore((state) => state.setSelectedGroupId);
   const { isCalling, callAccepted, callStatusMessage, callUser } = useWebRTC();
   const onlineUserIds = usePresenceStore((state) => state.onlineUserIds);
 
   const isGroupMode = Boolean(activeGroup && selectedGroupId);
+  const hasActiveChat = Boolean(userChoosen || activeGroup);
+
+  const handleBackToList = () => {
+    setSelectedFriendId(null);
+    setSelectedGroupId(null);
+    navigate('/message', { replace: true });
+  };
   const activeMessages = isGroupMode ? groupMessages : messages;
   const activeIsLoadingOlder = isGroupMode ? isLoadingOlderGroup : isLoadingOlderMessages;
   const activeHasMore = isGroupMode ? hasMoreGroupMessages : hasMoreMessages;
@@ -95,7 +107,7 @@ const Message = () => {
   }, [activeGroup?.participants]);
 
   return (
-    <div className="messagePage">
+    <div className={`messagePage ${hasActiveChat ? 'hasActiveChat' : ''}`}>
       <ConversationSidebar
         currentUserId={currentUser?._id}
         conversations={conversations}
@@ -110,9 +122,41 @@ const Message = () => {
         onOpenCreateGroup={() => setIsCreateGroupOpen(true)}
       />
 
-      {(userChoosen || activeGroup) && (
+      {!hasActiveChat && (
+        <div className="messageEmptyPane">
+          <div className="emptyPaneInner">
+            <div className="emptyPaneIcon">
+              <i className="fa-regular fa-comments" aria-hidden="true" />
+            </div>
+            <h3>Tin nhắn BChat</h3>
+            <p>
+              Chọn một cuộc trò chuyện bên trái hoặc tạo nhóm mới để nhắn tin, gửi ảnh, tin thoại
+              và gọi video HD.
+            </p>
+            <button
+              type="button"
+              className="emptyPaneCta"
+              onClick={() => setIsCreateGroupOpen(true)}
+            >
+              <i className="fa-solid fa-users-line" aria-hidden="true" />
+              <span>Tạo nhóm trò chuyện</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hasActiveChat && (
         <div className="messageContent">
           <div className="headerMessage">
+            <button
+              type="button"
+              className="mobileChatBackBtn"
+              onClick={handleBackToList}
+              aria-label="Quay lại danh sách trò chuyện"
+              title="Quay lại danh sách"
+            >
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+            </button>
             {isGroupMode && activeGroup ? (
               <>
                 <div className="friendInfo" onClick={() => setIsGroupInfoOpen(true)}>

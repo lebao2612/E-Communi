@@ -181,32 +181,51 @@
 
     .barChartGrid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 10px;
       align-items: end;
-      min-height: 165px;
+      min-height: 175px;
+
+      @include down(sm) {
+        gap: 4px;
+      }
 
       .barDayCol {
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 8px;
+        min-width: 0;
 
         .barsPair {
           display: flex;
           align-items: flex-end;
+          justify-content: center;
           gap: 5px;
-          height: 132px;
+          height: 140px;
+
+          @include down(sm) {
+            gap: 2px;
+          }
 
           .bar {
-            width: 22px;
+            width: 24px;
+            min-height: 22px;
             border-radius: 6px 6px 2px 2px;
             display: flex;
             align-items: flex-start;
             justify-content: center;
-            padding-top: 2px;
-            font-size: 0.68rem;
+            padding-top: 3px;
+            font-size: 0.7rem;
             font-weight: 700;
+            line-height: 1;
+            transition: height 0.25s ease;
+
+            @include down(sm) {
+              width: 16px;
+              font-size: 0.62rem;
+              padding-top: 4px;
+            }
 
             &.users {
               background: rgba(56, 189, 248, 0.85);
@@ -221,8 +240,12 @@
         }
 
         .barLabel {
-          font-size: 0.76rem;
+          font-size: 0.74rem;
           color: $text-gray-muted;
+
+          @include down(sm) {
+            font-size: 0.66rem;
+          }
         }
       }
     }
